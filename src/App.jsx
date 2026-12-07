@@ -42,7 +42,7 @@ function fromFiatRow(row) {
     : ["review", "underpaid", "overpaid", "reconciliation_pending"].includes(raw) ? "attention" : "pending";
   return {
     id: row.reference, dbId: row.id, fiatIntentId: row.id, reference: row.reference,
-    customer: "Fiat checkout", email: "", amount: Number(row.amount),
+    customer: row.customerName || "Fiat checkout", email: row.customerEmail || "", amount: Number(row.amount),
     currencyCode: row.currencyCode, asset: row.currencyCode, network: "Paystack",
     providerCode: row.providerCode, status, created: new Date(row.createdAt).toLocaleString(),
     tx: row.providerReference || "—", txHash: "", destination: "Paystack hosted checkout",
@@ -130,7 +130,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     if (!demoMode && form.paymentType === "fiat") {
       try {
         const result = await createFiatCheckout(session.access_token, {
-          amount: form.amount, currencyCode: form.currencyCode, email: form.email,
+          amount: form.amount, currencyCode: form.currencyCode, email: form.email, customerName: form.customer,
           idempotencyKey: crypto.randomUUID()
         });
         if (result.checkoutUrl) {
