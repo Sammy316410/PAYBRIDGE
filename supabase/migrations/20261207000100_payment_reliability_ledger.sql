@@ -36,7 +36,7 @@ create index if not exists pb_payment_intents_status_idx
 
 create or replace function public.pb_guard_payment_intent_transition()
 returns trigger language plpgsql set search_path = ''
-as $
+as $pb$
 declare
   v_allowed text[];
 begin
@@ -59,7 +59,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$;
+$pb$;
 drop trigger if exists pb_payment_intent_transition_guard on public.pb_payment_intents;
 create trigger pb_payment_intent_transition_guard
 before update of status on public.pb_payment_intents
@@ -187,7 +187,7 @@ for each row execute function public.pb_prevent_posted_ledger_mutation();
 
 create or replace function public.pb_guard_ledger_transaction_mutation()
 returns trigger language plpgsql set search_path = ''
-as $
+as $pb$
 begin
   if old.status = 'posted' then
     raise exception 'posted_ledger_transaction_is_immutable';
@@ -195,7 +195,7 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$;
+$pb$;
 drop trigger if exists pb_ledger_transaction_immutable_guard on public.pb_ledger_transactions;
 create trigger pb_ledger_transaction_immutable_guard
 before update or delete on public.pb_ledger_transactions
