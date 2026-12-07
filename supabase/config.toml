@@ -13,3 +13,11 @@ verify_jwt = false
 [functions.list-fiat-intents]
 # Merchant JWT authorization is enforced by the @supabase/server wrapper.
 verify_jwt = false
+
+[functions.paystack-webhook]
+# Paystack signature is verified inside the function using the raw request body.
+verify_jwt = false
+
+[functions.process-paystack-webhook]
+# Internal service-key authentication is enforced by withSupabase(auth: "secret").
+verify_jwt = false
