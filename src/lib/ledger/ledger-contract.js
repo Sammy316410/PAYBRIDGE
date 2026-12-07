@@ -1,4 +1,4 @@
-const DECIMAL = /^(?:0|[1-9]\\d*)(?:\\.\\d+)?$/;
+const DECIMAL = /^(?:0|[1-9]\d*)(?:\\.\d+)?$/;
 
 export function normaliseLedgerEntries(entries) {
   if (!Array.isArray(entries) || entries.length < 2) throw new Error("A ledger transaction requires at least two entries.");
@@ -8,7 +8,7 @@ export function normaliseLedgerEntries(entries) {
     const amountMinor = String(entry.amountMinor ?? "");
     if (!["debit", "credit"].includes(direction)) throw new Error(`Entry ${index + 1} has an invalid direction.`);
     if (!/^[A-Z]{3}$/.test(currencyCode)) throw new Error(`Entry ${index + 1} has an invalid currency.`);
-    if (!/^[1-9]\\d*$/.test(amountMinor)) throw new Error(`Entry ${index + 1} must have a positive integer minor-unit amount.`);
+    if (!/^[1-9]\d*$/.test(amountMinor)) throw new Error(`Entry ${index + 1} must have a positive integer minor-unit amount.`);
     return Object.freeze({ accountId: String(entry.accountId || ""), direction, currencyCode, amountMinor: BigInt(amountMinor) });
   });
 }
