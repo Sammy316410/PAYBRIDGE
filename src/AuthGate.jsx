@@ -6,6 +6,7 @@ import "./auth.css";
 
 export default function AuthGate() {
   const [session, setSession] = useState(null);
+  const [demoMode, setDemoMode] = useState(false);
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState("signin");
@@ -78,6 +79,8 @@ export default function AuthGate() {
     return <div className="auth-loading"><div className="auth-spinner" />Checking secure workspace…</div>;
   }
 
+  if (demoMode) return <App demoMode onExitDemo={() => setDemoMode(false)} />;
+
   if (session && user) {
     return <App session={session} user={user} onSignOut={handleSignOut} />;
   }
@@ -123,6 +126,9 @@ export default function AuthGate() {
             {mode === "signup" ? "Sign in" : "Create an account"}
           </button>
         </div>
+        <button type="button" className="auth-demo-button" onClick={() => setDemoMode(true)}>
+          Explore the interactive sandbox demo
+        </button>
         <div className="auth-footnote"><span className="auth-live-dot" />Sandbox environment · No real funds are moved</div>
       </section>
     </main>
