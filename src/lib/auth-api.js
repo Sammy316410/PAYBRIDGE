@@ -118,3 +118,16 @@ export async function signOut() {
     clearSession();
   }
 }
+
+/** Request another signup confirmation email for an existing unconfirmed account. */
+export async function resendConfirmation(email) {
+  const redirectTo = `${window.location.origin}/`;
+  return authRequest("resend", {
+    method: "POST",
+    body: {
+      type: "signup",
+      email: String(email).trim().toLowerCase(),
+      options: { emailRedirectTo: redirectTo }
+    }
+  });
+}
