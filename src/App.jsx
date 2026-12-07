@@ -76,7 +76,7 @@ function App() {
       txHash
     };
     const result = verifyPaymentEvent(target, event, {
-      seenTransactionHashes: requests.map(r => r.txHash).filter(Boolean)
+      seenTransactionHashes: [...requests.map(r => r.txHash).filter(Boolean), ...(scenario === "duplicate" ? [txHash] : [])]
     });
     const reasonLabels = {
       underpayment:"Underpayment detected", overpayment:"Overpayment detected",
