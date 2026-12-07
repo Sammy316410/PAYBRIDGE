@@ -49,3 +49,65 @@ export function evaluatePaystackVerification(providerData, intent) {
   if (!receivedAmount || receivedAmount !== String(intent?.amount_minor || "")) reasons.push("amount_mismatch");
   return Object.freeze({ accepted: reasons.length === 0, reasons });
 }
+
+export function parsePaystackSignatureHeader(header) {
+  const fields = String(header || "").split(",").map(value => value.trim());
+  const timestampField = fields.find(value => value.startsWith("t="));
+  const timestamp = timestampField ? timestampField.slice(2) : "";
+  const signatures = fields.filter(value => value.startsWith("v1=")).map(value => {
+    const raw = value.slice(3);
+    const separator = raw.indexOf(":");
+    return separator >= 0 ? raw.slice(separator + 1) : raw;
+  });
+  if (!/^\\d{10}$/.test(timestamp) || signatures.length === 0 ||
+      signatures.some(value => !/^[0-9a-f]{128}$/.test(value))) return null;
+  return Object.freeze({ timestamp: Number(timestamp), signatures });
+}
+
+export function isPaystackTimestampFresh(timestamp, nowSeconds = Math.floor(Date.now() / 1000)) {
+  return Number.isInteger(timestamp) && Math.abs(nowSeconds - timestamp) <= 300;
+}
+
+export function constantTimeHexEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string" ||
+      !/^[0-9a-f]{128}$/.test(left) || !/^[0-9a-f]{128}$/.test(right)) return false;
+  let difference = 0;
+  for (let index = 0; index < 128; index++) {
+    difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return difference === 0;
+}
+
+async function hmacSha512Hex(secret, message) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
+  return [...signature].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function verifyPaystackWebhookSignature({
+  rawBody,
+  paystackSignature,
+  legacySignature,
+  signingSecret,
+  secretKey,
+  nowSeconds = Math.floor(Date.now() / 1000)
+}) {
+  const body = rawBody instanceof Uint8Array ? rawBody : new TextEncoder().encode(String(rawBody ?? ""));
+  if (signingSecret && paystackSignature) {
+    const parsed = parsePaystackSignatureHeader(paystackSignature);
+    if (!parsed || !isPaystackTimestampFresh(parsed.timestamp, nowSeconds)) return false;
+    const prefix = new TextEncoder().encode(String(parsed.timestamp) + ".");
+    const signed = new Uint8Array(prefix.length + body.length);
+    signed.set(prefix);
+    signed.set(body, prefix.length);
+    const expected = await hmacSha512Hex(signingSecret, signed);
+    return parsed.signatures.some(signature => constantTimeHexEqual(expected, signature));
+  }
+  if (secretKey && legacySignature && /^[0-9a-f]{128}$/.test(legacySignature)) {
+    const expected = await hmacSha512Hex(secretKey, body);
+    return constantTimeHexEqual(expected, legacySignature);
+  }
+  return false;
+}
