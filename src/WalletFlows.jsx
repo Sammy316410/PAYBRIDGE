@@ -23,7 +23,7 @@ const giftCards = [
 const categories = ["All categories","Entertainment","Music","Gaming","Shopping","Food"];
 const money = (value,currency) => new Intl.NumberFormat("en-US",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0);
 
-export default function WalletFlows({action,onClose,onComplete}) {
+export default function WalletFlows({action,onClose,onComplete,receipt,onReceiptClose}) {
   const [step,setStep] = useState(1);
   const [transfer,setTransfer] = useState({recipient:"",account:"",amount:"",currency:"NGN",note:""});
   const [gift,setGift] = useState({brand:null,value:"25",currency:"USD",recipient:"",email:"",message:""});
@@ -33,7 +33,7 @@ export default function WalletFlows({action,onClose,onComplete}) {
   const [language,setLanguage] = useState("EN");
   const [error,setError] = useState("");
   const visibleCards = useMemo(()=>giftCards.filter(card=>(category==="All categories"||card.category===category)&&card.name.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==="A–Z"?a.name.localeCompare(b.name):0),[category,search,sort]);
-  if (!action) return null;
+  if (!action && !receipt) return null;
 
   function finish(kind) {
     const id="PB-"+Date.now().toString(36).toUpperCase();
@@ -51,6 +51,7 @@ export default function WalletFlows({action,onClose,onComplete}) {
     }
   }
 
+  if (!action && receipt) return <div className="pb-flow-backdrop"><section className="pb-flow pb-receipt-flow"><div className="pb-receipt-icon"><CheckCircle2 size={34}/></div><span className="pb-kicker">PAYBRIDGE · DEMO RECEIPT</span><h2>{receipt.kind==="transfer"?"Transfer successful!":"Gift order created!"}</h2><p className="pb-receipt-subtitle">{receipt.kind==="transfer"?"Your transfer demo has been recorded.":"Your gift-card demo order has been recorded."}</p><div className="pb-receipt-total">{money(receipt.amount,receipt.currencyCode||"USD")}</div><div className="pb-review-rows"><div><span>Reference</span><b>{receipt.reference}</b></div><div><span>{receipt.kind==="transfer"?"Recipient":"Gift card"}</span><b>{receipt.kind==="transfer"?receipt.customer:(receipt.note||"Gift card").split(" · ")[0]}</b></div><div><span>Status</span><b>Demo completed</b></div><div><span>Payment status</span><b>Not processed</b></div></div><div className="pb-provider-note"><ShieldCheck size={15}/> {receipt.kind==="transfer"?"No money was moved. No bank or wallet was contacted.":"No redeemable gift-card code was issued and no supplier was charged."}</div><button className="pb-primary" onClick={onReceiptClose}>Return to PAYBRIDGE</button><p className="pb-receipt-ref">Keep this reference for your demo walkthrough: {receipt.reference}</p></section></div>;
   return <div className="pb-flow-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
     <section className={"pb-flow "+(action==="gift"?"pb-gift-flow":"pb-transfer-flow")}>
       <header className="pb-flow-header">
