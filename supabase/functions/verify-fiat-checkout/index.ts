@@ -66,12 +66,26 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   const evaluation = evaluatePaystackVerification(providerBody.data, intent);
   let nextStatus = intent.status;
-  if (evaluation.accepted) nextStatus = "paid";
+  let ledgerTransactionId: string | null = null;
+  if (evaluation.accepted) {
+    const { data: postedLedgerId, error: postingError } = await ctx.supabaseAdmin.rpc("pb_post_verified_payment", {
+      p_intent_id: intent.id,
+      p_provider_transaction_id: String(providerBody.data.id || ""),
+      p_provider_reference: String(providerBody.data.reference || ""),
+      p_provider_currency: String(providerBody.data.currency || ""),
+      p_provider_amount_minor: String(providerBody.data.amount || "")
+    });
+    if (postingError || !postedLedgerId) {
+      return reply({ intentId, reference: intent.reference, status: "reconciliation_pending", error: "verified_payment_ledger_posting_failed" }, 503);
+    }
+    ledgerTransactionId = String(postedLedgerId);
+    nextStatus = "paid";
+  }
   else if (providerBody.data.status === "success") nextStatus = "review";
   else if (["failed", "abandoned"].includes(String(providerBody.data.status || "").toLowerCase())) nextStatus = "failed";
   else if (["pending", "ongoing", "processing"].includes(String(providerBody.data.status || "").toLowerCase())) nextStatus = "processing";
 
-  if (nextStatus !== intent.status) {
+  if (nextStatus !== intent.status && !evaluation.accepted) {
     const { error: updateError } = await ctx.supabaseAdmin.from("pb_payment_intents")
       .update({
         status: nextStatus,
@@ -92,6 +106,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   return reply({
     intentId, reference: intent.reference, status: nextStatus,
     accepted: evaluation.accepted, reasons: evaluation.reasons,
+    ledgerTransactionId,
     verificationMode: "provider_api_authoritative_sandbox"
   }, evaluation.accepted ? 200 : 202);
 });
