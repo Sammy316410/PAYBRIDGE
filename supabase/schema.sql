@@ -173,9 +173,14 @@ with check ((select auth.uid()) = merchant_id);
 
 revoke all on public.merchant_profiles, public.payment_requests, public.payment_events,
   public.webhook_endpoints, public.webhook_deliveries from anon, authenticated;
-grant select, insert on public.merchant_profiles to authenticated;
+grant select on public.merchant_profiles to authenticated;
+grant insert (user_id, business_name, contact_email) on public.merchant_profiles to authenticated;
 grant update (business_name, contact_email) on public.merchant_profiles to authenticated;
-grant select, insert on public.payment_requests to authenticated;
+grant select on public.payment_requests to authenticated;
+grant insert (
+  merchant_id, reference, idempotency_key, amount, asset, network,
+  destination, description, expires_at, metadata
+) on public.payment_requests to authenticated;
 grant update (description, expires_at, metadata) on public.payment_requests to authenticated;
 grant select (id, merchant_id, url, description, enabled, created_at, updated_at)
   on public.webhook_endpoints to authenticated;
