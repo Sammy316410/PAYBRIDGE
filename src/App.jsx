@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFiatCheckout, createPaymentRequest, listFiatPaymentIntents, listPaymentRequests, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
+import { createFiatCheckout, createPaymentRequest, listFiatPaymentIntents, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
 import { verifyPaymentEvent } from "./verification.js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
@@ -70,6 +70,10 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [form, setForm] = useState({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"crypto", currencyCode:"NGN" });
   const [scenario, setScenario] = useState("match");
   const [mobileNav, setMobileNav] = useState(false);
+  const [showReconciliation, setShowReconciliation] = useState(false);
+  const [reconciliationItems, setReconciliationItems] = useState([]);
+  const [loadingReconciliation, setLoadingReconciliation] = useState(false);
+  const [runningReconciliation, setRunningReconciliation] = useState(false);
 
   useEffect(() => {
     if (demoMode) {
@@ -249,6 +253,29 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     }
   }
 
+  async function refreshReconciliation(run = false) {
+    if (demoMode) {
+      setNotice("Reconciliation is available in the authenticated merchant workspace, not the local demo.");
+      return;
+    }
+    if (!session?.access_token) return;
+    setLoadingReconciliation(true);
+    if (run) setRunningReconciliation(true);
+    try {
+      if (run) {
+        const result = await runMerchantReconciliation(session.access_token, 25);
+        setNotice(`Reconciliation ${result.status.replaceAll("_", " ")}: ${result.matched} matched, ${result.exceptions} exceptions.`);
+      }
+      const items = await listMerchantReconciliation(session.access_token);
+      setReconciliationItems(items);
+    } catch (error) {
+      setNotice("Reconciliation could not be loaded: " + error.message);
+    } finally {
+      setLoadingReconciliation(false);
+      setRunningReconciliation(false);
+    }
+  }
+
   async function copyText(value) {
     try { await navigator.clipboard.writeText(value); setNotice("Copied to clipboard."); }
     catch { setNotice("Copy is unavailable in this browser."); }
@@ -263,6 +290,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         <button className="nav-item active"><LayoutDashboard size={18}/>Overview</button>
         <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>
         <button className="nav-item" onClick={() => setNotice("Settlement reporting is planned for a later milestone.")}><ArrowDownLeft size={18}/>Transactions</button>
+        <button className={"nav-item " + (showReconciliation ? "active" : "")} onClick={() => { setShowReconciliation(value => !value); if (!showReconciliation) refreshReconciliation(false); }}><Activity size={18}/>Reconciliation</button>
         <button className="nav-item" onClick={() => setNotice("Network settings are planned for a later milestone.")}><Globe2 size={18}/>Networks</button>
       </nav>
       <div className="side-divider"/>
@@ -293,6 +321,27 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
           <div className="metric-card"><div className="metric-top"><span>Awaiting payment</span><span className="metric-icon amber"><Clock3 size={17}/></span></div><div className="metric-value">{pendingCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Open requests</span><span>Awaiting a matching event</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Needs attention</span><span className="metric-icon red"><CircleAlert size={17}/></span></div><div className="metric-value">{requests.filter(r => r.status === "attention").length.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Manual review</span><span>Exceptions detected</span></div></div>
         </section>
+
+        {showReconciliation && <section className="content-card">
+          <div className="table-heading">
+            <div><h2>Payment reconciliation</h2><p>Compare your Paystack sandbox payments with provider records and posted ledger entries.</p></div>
+            <div className="table-tools">
+              <button className="secondary-button" onClick={() => refreshReconciliation(false)} disabled={loadingReconciliation}><Activity size={15}/>Refresh</button>
+              <button className="primary-button" onClick={() => refreshReconciliation(true)} disabled={runningReconciliation || demoMode}><ShieldCheck size={15}/>{runningReconciliation ? "Checking…" : "Run reconciliation"}</button>
+            </div>
+          </div>
+          {demoMode && <div className="sandbox-notice"><ShieldCheck size={16}/><span>Sign in to run reconciliation against real Paystack sandbox records. Demo examples are not provider transactions.</span></div>}
+          <div className="table-scroll"><table><thead><tr><th>PAYMENT REFERENCE</th><th>FINDING</th><th>LOCAL STATUS</th><th>PROVIDER STATUS</th><th>AMOUNT CHECK</th></tr></thead><tbody>
+            {reconciliationItems.map(item => <tr key={item.id}>
+              <td><b>{item.provider_reference || "Unlinked provider record"}</b><small>{item.provider_transaction_id || "No provider transaction ID"}</small></td>
+              <td><span className={"badge " + (item.finding === "matched" ? "badge-paid" : "badge-attention")}>{item.finding.replaceAll("_", " ")}</span></td>
+              <td>{item.local_status || "—"}</td>
+              <td>{item.provider_status || "Unavailable"}</td>
+              <td>{item.local_amount_minor == null ? "—" : `${item.local_amount_minor} ${item.local_currency_code || ""}`}{item.provider_amount_minor != null ? <small>Provider: {item.provider_amount_minor} {item.provider_currency_code || ""}</small> : null}</td>
+            </tr>)}
+            {reconciliationItems.length === 0 && <tr><td colSpan="5" className="empty-state">{loadingReconciliation ? "Loading reconciliation findings…" : "No reconciliation findings yet. Run a check to compare your Paystack sandbox payments."}</td></tr>}
+          </tbody></table></div>
+        </section>}
 
         <section className="content-card">
           <div className="table-heading"><div><h2>Payment requests</h2><p>Track, verify and manage incoming payments.</p></div><button className="secondary-button" onClick={() => setNotice("Export will be available after the backend milestone.")}><Download size={15}/>Export</button></div>
