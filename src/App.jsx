@@ -321,7 +321,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
           <div className="wallet-action-grid">
             <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); setForm(current => ({...current, paymentType:"fiat"})); }}><span className="wallet-action-icon green"><Plus size={21}/></span><b>Create payment</b><small>Start a new checkout</small></button>
             <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); }}><span className="wallet-action-icon blue"><ArrowDownLeft size={21}/></span><b>Receive payment</b><small>Create a payment request</small></button>
-            <button onClick={() => setActiveScreen("operations")}><span className="wallet-action-icon purple"><Receipt size={21}/></span><b>Transactions</b><small>See payment history</small></button>
+            <button className="wallet-action-disabled" onClick={() => setNotice("Transfers are not available yet. PAYBRIDGE does not currently hold wallet balances or process payouts.")}><span className="wallet-action-icon purple"><Send size={21}/></span><b>Transfer</b><small>Coming soon</small></button>
             <button className="wallet-action-disabled" onClick={() => setNotice("Gift cards are on the PAYBRIDGE roadmap. No gift cards are sold or redeemed yet.")}><span className="wallet-action-icon orange"><Gift size={21}/></span><b>Gift cards</b><small>Coming soon</small></button>
           </div>
         </section>
