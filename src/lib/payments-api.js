@@ -23,7 +23,7 @@ async function parseResponse(response) {
   let data = null;
   try { data = body ? JSON.parse(body) : null; } catch { data = body; }
   if (!response.ok) {
-    const message = data?.message || data?.hint || data?.details || data?.error_description || response.statusText;
+    const message = data?.message || data?.hint || data?.details || data?.error_description || data?.error || response.statusText;
     throw new Error(`PAYBRIDGE API error (${response.status}): ${message}`);
   }
   return data;
