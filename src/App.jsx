@@ -71,6 +71,11 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [scenario, setScenario] = useState("match");
   const [mobileNav, setMobileNav] = useState(false);
   const [activeScreen, setActiveScreen] = useState("home");
+  const [walletAction, setWalletAction] = useState(null);
+  const [walletActionRecords, setWalletActionRecords] = useState([]);
+  const [transferForm, setTransferForm] = useState({ recipient:"", account:"", amount:"", currency:"NGN", note:"" });
+  const [giftForm, setGiftForm] = useState({ category:"Shopping", value:"25", currency:"USD", recipient:"", email:"", message:"" });
+  const [walletReceipt, setWalletReceipt] = useState(null);
   const [showReconciliation, setShowReconciliation] = useState(false);
   const [reconciliationItems, setReconciliationItems] = useState([]);
   const [loadingReconciliation, setLoadingReconciliation] = useState(false);
@@ -289,7 +294,48 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     totals[currency] = (totals[currency] || 0) + Number(item.amount || 0);
     return totals;
   }, {});
-  const recentHomeItems = requests.slice(0, 4);
+  const recentHomeItems = [...walletActionRecords, ...requests].slice(0, 4);
+
+  function completeWalletAction(event) {
+    event.preventDefault();
+    const id = "PB-" + Date.now().toString(36).toUpperCase();
+    const reference = id + "-" + Math.random().toString(36).slice(2,6).toUpperCase();
+    if (walletAction === "transfer") {
+      const amount = Number(transferForm.amount);
+      if (!transferForm.recipient.trim() || !transferForm.account.trim() || !Number.isFinite(amount) || amount <= 0) {
+        setNotice("Enter a recipient, account or wallet reference, and a valid amount.");
+        return;
+      }
+      const record = {
+        id, reference, customer: transferForm.recipient.trim(), email:"", amount,
+        currencyCode:transferForm.currency, asset:transferForm.currency, network:"PAYBRIDGE demo transfer",
+        status:"paid", created:"Just now", tx:"SIM-" + reference.slice(-6),
+        note:transferForm.note || "Sandbox transfer simulation", actionType:"transfer",
+        destination:transferForm.account.trim(), lastCheck:"Simulated successfully — no funds moved"
+      };
+      setWalletActionRecords(prev => [record, ...prev]);
+      setWalletReceipt({ ...record, kind:"transfer", recipientDetail:transferForm.account.trim() });
+      setTransferForm({ recipient:"", account:"", amount:"", currency:"NGN", note:"" });
+    } else if (walletAction === "gift") {
+      const amount = Number(giftForm.value);
+      if (!giftForm.recipient.trim() || !giftForm.email.trim() || !Number.isFinite(amount) || amount <= 0) {
+        setNotice("Enter the recipient's name and a valid email address.");
+        return;
+      }
+      const record = {
+        id, reference, customer:giftForm.recipient.trim(), email:giftForm.email.trim(),
+        amount, currencyCode:giftForm.currency, asset:giftForm.currency, network:"PAYBRIDGE demo gift card",
+        status:"paid", created:"Just now", tx:"GIFT-" + reference.slice(-6),
+        note:giftForm.category + " gift card · " + giftForm.message,
+        actionType:"gift", destination:"Demo gift card catalogue",
+        lastCheck:"Demo purchase completed — not redeemable"
+      };
+      setWalletActionRecords(prev => [record, ...prev]);
+      setWalletReceipt({ ...record, kind:"gift", category:giftForm.category });
+      setGiftForm({ category:"Shopping", value:"25", currency:"USD", recipient:"", email:"", message:"" });
+    }
+    setWalletAction(null);
+  }
 
   if (activeScreen === "home") {
     return <div className="wallet-home">
@@ -321,8 +367,8 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
           <div className="wallet-action-grid">
             <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); setForm(current => ({...current, paymentType:"fiat"})); }}><span className="wallet-action-icon green"><Plus size={21}/></span><b>Create payment</b><small>Start a new checkout</small></button>
             <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); }}><span className="wallet-action-icon blue"><ArrowDownLeft size={21}/></span><b>Receive payment</b><small>Create a payment request</small></button>
-            <button className="wallet-action-disabled" onClick={() => setNotice("Transfers are not available yet. PAYBRIDGE does not currently hold wallet balances or process payouts.")}><span className="wallet-action-icon purple"><Send size={21}/></span><b>Transfer</b><small>Coming soon</small></button>
-            <button className="wallet-action-disabled" onClick={() => setNotice("Gift cards are on the PAYBRIDGE roadmap. No gift cards are sold or redeemed yet.")}><span className="wallet-action-icon orange"><Gift size={21}/></span><b>Gift cards</b><small>Coming soon</small></button>
+            <button onClick={() => { setWalletReceipt(null); setWalletAction("transfer"); }}><span className="wallet-action-icon purple"><Send size={21}/></span><b>Transfer</b><small>Try a sandbox transfer</small></button>
+            <button onClick={() => { setWalletReceipt(null); setWalletAction("gift"); }}><span className="wallet-action-icon orange"><Gift size={21}/></span><b>Gift cards</b><small>Explore demo gift cards</small></button>
           </div>
         </section>
 
@@ -340,6 +386,37 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         <footer className="wallet-footer"><span>PAYBRIDGE</span><span>Sandbox environment · No real funds are transferred</span></footer>
       </main>
       {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
+      {walletAction && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setWalletAction(null);}}>
+        <div className="modal wallet-action-modal">
+          <div className="modal-header"><div><span className="eyebrow">{walletAction === "transfer" ? "SANDBOX TRANSFER" : "GIFT CARD STUDIO"}</span><h2>{walletAction === "transfer" ? "Make a transfer" : "Choose a gift card"}</h2><p>{walletAction === "transfer" ? "Try the complete transfer journey in a safe demo environment." : "Create a demo gift-card order for someone."}</p></div><button className="icon-button" onClick={()=>setWalletAction(null)}><X size={19}/></button></div>
+          <form onSubmit={completeWalletAction}>
+            {walletAction === "transfer" ? <>
+              <label>Recipient name<input required value={transferForm.recipient} onChange={e=>setTransferForm({...transferForm,recipient:e.target.value})} placeholder="e.g. Ada Okafor"/></label>
+              <label>Account number or wallet reference<input required value={transferForm.account} onChange={e=>setTransferForm({...transferForm,account:e.target.value})} placeholder="Enter demo recipient reference"/></label>
+              <div className="form-row"><label>Amount<input required type="number" min="1" step="0.01" value={transferForm.amount} onChange={e=>setTransferForm({...transferForm,amount:e.target.value})} placeholder="5000"/></label><label>Currency<select value={transferForm.currency} onChange={e=>setTransferForm({...transferForm,currency:e.target.value})}><option>NGN</option><option>USD</option><option>EUR</option><option>GBP</option></select></label></div>
+              <label>Payment note <span className="optional">OPTIONAL</span><input value={transferForm.note} onChange={e=>setTransferForm({...transferForm,note:e.target.value})} placeholder="What is this transfer for?"/></label>
+              <div className="sandbox-notice"><ShieldCheck size={16}/><span>Demo simulation only. This records a sample transfer and receipt; it does not contact a bank, wallet or payment network and no funds move.</span></div>
+              <div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setWalletAction(null)}>Cancel</button><button type="submit" className="primary-button"><Send size={15}/>Review and complete</button></div>
+            </> : <>
+              <label>Gift card category<select value={giftForm.category} onChange={e=>setGiftForm({...giftForm,category:e.target.value})}><option>Shopping</option><option>Gaming</option><option>Entertainment</option><option>Food & dining</option><option>Travel</option></select></label>
+              <div className="form-row"><label>Gift value<select value={giftForm.value} onChange={e=>setGiftForm({...giftForm,value:e.target.value})}><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label><label>Currency<select value={giftForm.currency} onChange={e=>setGiftForm({...giftForm,currency:e.target.value})}><option>USD</option><option>NGN</option><option>EUR</option><option>GBP</option></select></label></div>
+              <label>Recipient name<input required value={giftForm.recipient} onChange={e=>setGiftForm({...giftForm,recipient:e.target.value})} placeholder="Who is this for?"/></label>
+              <label>Recipient email<input required type="email" value={giftForm.email} onChange={e=>setGiftForm({...giftForm,email:e.target.value})} placeholder="recipient@example.com"/></label>
+              <label>Gift message <span className="optional">OPTIONAL</span><input value={giftForm.message} onChange={e=>setGiftForm({...giftForm,message:e.target.value})} placeholder="A little something for you"/></label>
+              <div className="sandbox-notice"><Gift size={16}/><span>Demo catalogue only. This creates a sample order and receipt, not a real branded gift card or redeemable code.</span></div>
+              <div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setWalletAction(null)}>Cancel</button><button type="submit" className="primary-button"><Gift size={15}/>Complete demo order</button></div>
+            </>}
+          </form>
+        </div>
+      </div>}
+      {walletReceipt && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setWalletReceipt(null);}}>
+        <div className="modal wallet-receipt-modal"><div className="wallet-receipt-mark"><CheckCircle2 size={30}/></div><span className="eyebrow">DEMO {walletReceipt.kind === "transfer" ? "TRANSFER" : "GIFT CARD ORDER"} COMPLETE</span><h2>{walletReceipt.kind === "transfer" ? "Transfer simulated successfully" : "Gift order created successfully"}</h2><p className="wallet-receipt-subtitle">Your demo activity has been recorded in this session.</p>
+          <div className="wallet-receipt-total">{money(walletReceipt.amount,walletReceipt.currencyCode)}</div>
+          <div className="detail-list"><div><span>{walletReceipt.kind === "transfer" ? "Recipient" : "Gift recipient"}</span><b>{walletReceipt.customer}</b></div>{walletReceipt.kind === "transfer" ? <div><span>Account / reference</span><b>{walletReceipt.recipientDetail}</b></div> : <><div><span>Category</span><b>{walletReceipt.category}</b></div><div><span>Email</span><b>{walletReceipt.email}</b></div></>}<div><span>Reference</span><b>{walletReceipt.reference}</b></div><div><span>Status</span><b>Demo completed</b></div></div>
+          <div className="sandbox-notice"><ShieldCheck size={16}/><span>No real money was transferred and no redeemable gift-card code was issued.</span></div>
+          <div className="modal-actions"><button className="secondary-button" onClick={()=>{setWalletReceipt(null);setActiveScreen("operations");}}>Open activity</button><button className="primary-button" onClick={()=>setWalletReceipt(null)}>Done</button></div>
+        </div>
+      </div>}
     </div>;
   }
 
