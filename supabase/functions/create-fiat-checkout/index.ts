@@ -31,6 +31,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   const currencyCode = String(body.currencyCode || "").trim().toUpperCase();
   const email = String(body.email || "").trim().toLowerCase();
+  const customerName = String(body.customerName || "").trim().slice(0, 120);
   const idempotencyKey = String(body.idempotencyKey || "").trim();
   const countryCode = String(body.countryCode || "").trim().toUpperCase() || null;
   const amountDecimal = String(body.amount ?? "").trim();
@@ -45,7 +46,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   try { amountMinor = parseFiatAmountToMinor(amountDecimal, currencyCode); }
   catch (error) { return reply({ error: error.message }, 400); }
 
-  const canonicalRequest = JSON.stringify({ amountDecimal, amountMinor, currencyCode, email, countryCode, provider: "paystack", mode: "sandbox" });
+  const canonicalRequest = JSON.stringify({ amountDecimal, amountMinor, currencyCode, email, customerName, countryCode, provider: "paystack", mode: "sandbox" });
   const requestHash = await sha256(canonicalRequest);
 
   const { data: existing, error: lookupError } = await ctx.supabaseAdmin
@@ -80,7 +81,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
       provider_code: "paystack",
       country_code: countryCode,
       status: "pending",
-      metadata: { customerEmail: email, environment: "sandbox" }
+      metadata: { customerName, customerEmail: email, environment: "sandbox" }
     })
     .select("id, reference, status")
     .single();
@@ -111,7 +112,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     });
   } catch {
     await ctx.supabaseAdmin.from("pb_payment_intents")
-      .update({ status: "unknown", metadata: { customerEmail: email, environment: "sandbox", reconciliationRequired: true } })
+      .update({ status: "unknown", metadata: { customerName, customerEmail: email, environment: "sandbox", reconciliationRequired: true } })
       .eq("id", intent.id);
     return reply({ intentId: intent.id, reference, status: "unknown", error: "provider_response_unknown_do_not_create_a_new_intent" }, 202);
   }
@@ -122,7 +123,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   if (!providerResponse.ok || providerBody?.status !== true || !providerBody?.data?.authorization_url) {
     await ctx.supabaseAdmin.from("pb_payment_intents")
-      .update({ status: "failed", metadata: { customerEmail: email, environment: "sandbox", providerError: providerBody?.message || "provider_initialization_failed" } })
+      .update({ status: "failed", metadata: { customerName, customerEmail: email, environment: "sandbox", providerError: providerBody?.message || "provider_initialization_failed" } })
       .eq("id", intent.id);
     return reply({ intentId: intent.id, reference, status: "failed", error: "provider_initialization_failed" }, 502);
   }
@@ -137,7 +138,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     .update({
       provider_reference: String(providerBody.data.reference || reference),
       metadata: {
-        customerEmail: email, environment: "sandbox",
+        customerName, customerEmail: email, environment: "sandbox",
         checkoutUrl, accessCode: providerBody.data.access_code || null
       }
     })
