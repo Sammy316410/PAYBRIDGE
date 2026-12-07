@@ -22,17 +22,21 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return reply({ error: "invalid_json" }, 400); }
-  const intentId = String(body.intentId || "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(intentId)) return reply({ error: "invalid_intent_id" }, 400);
+  const requestedIntentId = String(body.intentId || "").trim();
+  const requestedReference = String(body.reference || "").trim();
+  const byId = /^[0-9a-f-]{36}$/i.test(requestedIntentId);
+  const byReference = /^[A-Za-z0-9.=\-]{8,100}$/.test(requestedReference);
+  if (!byId && !byReference) return reply({ error: "invalid_intent_reference" }, 400);
 
-  const { data: intent, error: lookupError } = await ctx.supabaseAdmin
+  let lookup = ctx.supabaseAdmin
     .from("pb_payment_intents")
     .select("id, merchant_id, reference, amount_minor, currency_code, provider_code, status, metadata")
-    .eq("id", intentId)
-    .eq("merchant_id", merchantId)
-    .maybeSingle();
+    .eq("merchant_id", merchantId);
+  lookup = byId ? lookup.eq("id", requestedIntentId) : lookup.eq("reference", requestedReference);
+  const { data: intent, error: lookupError } = await lookup.maybeSingle();
 
   if (lookupError || !intent) return reply({ error: "payment_intent_not_found" }, 404);
+  const intentId = intent.id;
   if (intent.provider_code !== "paystack") return reply({ error: "unsupported_provider" }, 400);
   if (intent.status === "paid" || intent.status === "reconciled") {
     return reply({ intentId, reference: intent.reference, status: intent.status, accepted: true, replayed: true });
