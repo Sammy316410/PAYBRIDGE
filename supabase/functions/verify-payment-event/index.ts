@@ -40,7 +40,7 @@ function normalizeTransactionHash(network: string, value: unknown) {
 const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
 
-  const merchantId = ctx.userClaims?.sub;
+  const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
   if (!merchantId) return reply({ error: "unauthorized" }, 401);
 
   let body: Record<string, unknown>;
