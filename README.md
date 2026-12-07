@@ -12,7 +12,7 @@ The current prototype includes:
 - A persistent merchant workspace for creating and listing payment requests.
 - A server-side sandbox verifier that checks submitted event fields against a merchant-owned request and stores an audit event.
 - A Paystack test-mode fiat checkout path for NGN, USD, GHS, KES and ZAR, with server-side initialization, idempotency, hosted checkout and provider API verification.
-- A signed Paystack webhook receiver using raw-body HMAC verification, a durable deduplicated inbox, background processing and retry scheduling.\n- A sandbox-only Paystack reconciliation worker that compares local intents with provider-side verification and any linked posted ledger transaction, persisting immutable findings.\n- Atomic double-entry ledger posting for newly verified Paystack sandbox payments, linked to both callback verification and signed-webhook processing.
+- A signed Paystack webhook receiver using raw-body HMAC verification, a durable deduplicated inbox, background processing and retry scheduling.\n- A sandbox-only Paystack reconciliation worker that compares local intents with provider-side verification and any linked posted ledger transaction, persisting immutable findings.\n- Atomic double-entry ledger posting for newly verified Paystack sandbox payments, linked to both callback verification and signed-webhook processing.\n- A merchant-only reconciliation dashboard and paginated sandbox reconciliation endpoint.
 - Row-level security and restricted database permissions so browser clients cannot set payment status or write verification events directly.
 
 The public demo is intentionally separate from the authenticated merchant workspace. Demo activity is held in browser memory and is not persisted to the database. Authenticated merchant requests and sandbox verification events are persisted in Supabase.
@@ -84,7 +84,7 @@ Run `npm install`, then `npm run dev`.
 - [x] Sandbox verification wired to the deployed Edge Function
 - [x] Paystack test-mode checkout and provider verification Edge Functions deployed
 - [x] Signed Paystack webhook receiver and internal retry processor deployed
-- [x] Durable webhook retry metadata applied to Supabase\n- [x] Reconciliation run/finding/resolution schema applied to Supabase\n- [x] Sandbox Paystack reconciliation worker deployed (manual invocation; not yet end-to-end tested)
+- [x] Durable webhook retry metadata applied to Supabase\n- [x] Reconciliation run/finding/resolution schema applied to Supabase\n- [x] Sandbox Paystack reconciliation worker deployed (manual invocation; not yet end-to-end tested)\n- [x] Merchant reconciliation endpoint and dashboard view deployed
 - [x] Merchant dashboard fiat checkout form and callback verification wired
 - [ ] Configure Paystack test API key and webhook signing secret, then complete hosted-checkout and webhook end-to-end tests
 - [ ] Configure a scheduled trigger for the durable webhook retry batch
