@@ -105,3 +105,33 @@ export async function verifySandboxPayment(accessToken, input) {
   });
   return parseResponse(response);
 }
+
+/** Create or refresh the signed-in merchant's own profile. */
+export async function ensureMerchantProfile(accessToken, user) {
+  if (!user?.id) throw new Error("A merchant account is required.");
+  const url = new URL(`${SUPABASE_URL}/rest/v1/merchant_profiles`);
+  url.searchParams.set("select", "user_id,business_name,contact_email");
+  url.searchParams.set("user_id", `eq.${user.id}`);
+  const lookup = await fetch(url, { headers: headers(accessToken) });
+  const rows = await parseResponse(lookup);
+  const profile = {
+    business_name: user.user_metadata?.business_name || user.email?.split("@")[0] || "Merchant",
+    contact_email: user.email || null
+  };
+  if (rows?.length) {
+    const updateUrl = new URL(`${SUPABASE_URL}/rest/v1/merchant_profiles`);
+    updateUrl.searchParams.set("user_id", `eq.${user.id}`);
+    const updated = await fetch(updateUrl, {
+      method: "PATCH",
+      headers: headers(accessToken, { Prefer: "return=representation" }),
+      body: JSON.stringify(profile)
+    });
+    return (await parseResponse(updated))?.[0] ?? rows[0];
+  }
+  const created = await fetch(`${SUPABASE_URL}/rest/v1/merchant_profiles`, {
+    method: "POST",
+    headers: headers(accessToken, { Prefer: "return=representation" }),
+    body: JSON.stringify({ user_id: user.id, ...profile })
+  });
+  return (await parseResponse(created))?.[0] ?? null;
+}
