@@ -50,6 +50,8 @@ function App() {
   const verifiedCount = requests.filter(r => r.status === "paid").length;
   const pendingCount = requests.filter(r => r.status === "pending").length;
   const totalVerified = requests.filter(r => r.status === "paid").reduce((sum,r) => sum + r.amount, 0);
+  const networkActivity = ["Base", "Polygon", "Ethereum", "Arbitrum"].map(name => ({name, count:requests.filter(r => r.network === name).length}));
+  const recentVerificationActivity = requests.filter(r => r.verification || r.lastCheck).slice(0, 3);
 
   function createRequest(e) {
     e.preventDefault();
@@ -151,8 +153,8 @@ function App() {
         </section>
 
         <section className="bottom-grid">
-          <div className="content-card network-card"><div className="small-card-heading"><div><h3>Network activity</h3><p>Sandbox request distribution</p></div><button className="icon-button"><MoreHorizontal size={18}/></button></div><div className="network-list">{[["Base","base",4],["Polygon","polygon",3],["Ethereum","ethereum",2],["Arbitrum","arbitrum",1]].map(([name,cls,count])=><div className="network-row" key={name}><span className={"network-dot "+cls}/><b>{name}</b><div className="bar-track"><div className="bar-fill" style={{width:(count/4*100)+"%"}}/></div><span>{count}</span></div>)}</div></div>
-          <div className="content-card activity-card"><div className="small-card-heading"><div><h3>Verification activity</h3><p>Recent sandbox events</p></div><span className="activity-label"><span className="live-dot"/>LIVE DEMO</span></div><div className="activity-item"><span className="activity-icon success"><Check size={15}/></span><div><b>Payment verified</b><small>Northstar Studio · Base</small></div><time>10:42 AM</time></div><div className="activity-item"><span className="activity-icon warning"><CircleAlert size={15}/></span><div><b>Mismatch detected</b><small>Aster Creative · Ethereum</small></div><time>9:56 AM</time></div><div className="activity-item"><span className="activity-icon success"><Check size={15}/></span><div><b>Payment verified</b><small>Kora Logistics · Arbitrum</small></div><time>9:21 AM</time></div></div>
+          <div className="content-card network-card"><div className="small-card-heading"><div><h3>Network activity</h3><p>Sandbox request distribution</p></div><button className="icon-button"><MoreHorizontal size={18}/></button></div><div className="network-list">{networkActivity.map(({name,count})=><div className="network-row" key={name}><span className={"network-dot "+name.toLowerCase()}/><b>{name}</b><div className="bar-track"><div className="bar-fill" style={{width:(count/Math.max(1,...networkActivity.map(n=>n.count))*100)+"%"}}/></div><span>{count}</span></div>)}</div></div>
+          <div className="content-card activity-card"><div className="small-card-heading"><div><h3>Verification activity</h3><p>Recent sandbox events</p></div><span className="activity-label"><span className="live-dot"/>LIVE DEMO</span></div>{recentVerificationActivity.length ? recentVerificationActivity.map(r=><div className="activity-item" key={r.id}><span className={"activity-icon "+(r.status === "paid" ? "success" : "warning")}>{r.status === "paid" ? <Check size={15}/> : <CircleAlert size={15}/>}</span><div><b>{r.status === "paid" ? "Payment verified" : "Verification requires review"}</b><small>{r.customer} · {r.network}</small></div><time>{r.id}</time></div>) : <div className="empty-state">No verification events yet. Run a sandbox check to see activity here.</div>}</div>
         </section>
         <footer className="page-footer"><span>PAYBRIDGE <span>·</span> Payment verification, made clear.</span><span><ShieldCheck size={13}/> Sandbox environment — no real funds are transferred.</span></footer>
       </div>
