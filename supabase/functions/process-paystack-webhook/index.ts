@@ -94,12 +94,22 @@ async function processOne(ctx: any, inboxId: string) {
   const evaluation = evaluatePaystackVerification(verifiedData, intent);
   const providerStatus = String(verifiedData.status || "").toLowerCase();
   let nextStatus = intent.status;
-  if (evaluation.accepted) nextStatus = "paid";
+  if (evaluation.accepted) {
+    const { data: postedLedgerId, error: postingError } = await ctx.supabaseAdmin.rpc("pb_post_verified_payment", {
+      p_intent_id: intent.id,
+      p_provider_transaction_id: String(verifiedData.id || ""),
+      p_provider_reference: String(verifiedData.reference || ""),
+      p_provider_currency: String(verifiedData.currency || ""),
+      p_provider_amount_minor: String(verifiedData.amount || "")
+    });
+    if (postingError || !postedLedgerId) return await fail("verified_payment_ledger_posting_failed");
+    nextStatus = "paid";
+  }
   else if (providerStatus === "success") nextStatus = "review";
   else if (["failed", "abandoned"].includes(providerStatus)) nextStatus = "failed";
   else if (["pending", "ongoing", "processing"].includes(providerStatus)) nextStatus = "processing";
 
-  if (nextStatus !== intent.status) {
+  if (nextStatus !== intent.status && !evaluation.accepted) {
     const { error: updateError } = await ctx.supabaseAdmin.from("pb_payment_intents").update({
       status: nextStatus,
       metadata: {
