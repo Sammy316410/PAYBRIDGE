@@ -61,12 +61,13 @@ export default {
     let body: Record<string, unknown> = {};
     try { body = await req.json(); } catch { return reply({ error: "invalid_json" }, 400); }
     const limit = Math.min(25, Math.max(1, Number.isInteger(body.limit) ? Number(body.limit) : 25));
+    const offset = Math.min(1000000, Math.max(0, Number.isInteger(body.offset) ? Number(body.offset) : 0));
 
     const { data: intents, error: intentError } = await ctx.supabaseAdmin.from("pb_payment_intents")
       .select("id,reference,amount_minor,currency_code,status,provider_transaction_id,ledger_transaction_id")
       .eq("merchant_id", merchantId).eq("provider_code", "paystack")
       .in("status", ["pending","processing","unknown","review","underpaid","overpaid","paid","reconciliation_pending","reconciled"])
-      .order("created_at", { ascending: true }).limit(limit);
+      .order("created_at", { ascending: true }).range(offset, offset + limit - 1);
     if (intentError) return reply({ error: "merchant_payment_intents_load_failed" }, 500);
 
     const { data: run, error: runError } = await ctx.supabaseAdmin.from("pb_reconciliation_runs")
@@ -133,6 +134,10 @@ export default {
       status, completed_at: new Date().toISOString(),
       summary: { total: results.length, matched: results.length - exceptions, exceptions, byFinding: counts }
     }).eq("id", run.id);
-    return reply({ runId: run.id, status, total: results.length, matched: results.length - exceptions, exceptions, byFinding: counts });
+    return reply({
+      runId: run.id, status, total: results.length, matched: results.length - exceptions,
+      exceptions, byFinding: counts,
+      nextOffset: results.length === limit ? offset + results.length : null
+    });
   })
 };
