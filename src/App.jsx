@@ -1,0 +1,159 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
+  ChevronLeft, ChevronRight, CircleAlert, Clipboard, Clock3, Copy, CreditCard,
+  Download, ExternalLink, Filter, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
+  Plus, Search, ShieldCheck, Sparkles, Wallet, X, Zap
+} from "lucide-react";
+
+const seedRequests = [
+  { id:"PB-20841", customer:"Northstar Studio", email:"accounts@northstar.studio", amount:1250, asset:"USDC", network:"Base", reference:"PB-20841-X7K2", status:"paid", created:"Today, 10:42 AM", tx:"0x8c1d…a91f", note:"Website redesign — milestone 2" },
+  { id:"PB-20840", customer:"Morrow Supply Co.", email:"finance@morrowsupply.co", amount:480, asset:"USDT", network:"Polygon", reference:"PB-20840-M3Q8", status:"pending", created:"Today, 10:18 AM", tx:"—", note:"Wholesale order #MS-1048" },
+  { id:"PB-20839", customer:"Aster Creative", email:"hello@astercreative.io", amount:320, asset:"USDC", network:"Ethereum", reference:"PB-20839-R9W1", status:"attention", created:"Today, 9:56 AM", tx:"0x7af2…0c3b", note:"Brand identity package" },
+  { id:"PB-20838", customer:"Kora Logistics", email:"payables@koralogistics.com", amount:2100, asset:"USDT", network:"Arbitrum", reference:"PB-20838-L2P6", status:"paid", created:"Today, 9:21 AM", tx:"0x31b9…ee04", note:"Freight invoice #KL-220" },
+  { id:"PB-20837", customer:"Fieldnote Labs", email:"ops@fieldnote.dev", amount:89, asset:"USDC", network:"Base", reference:"PB-20837-C5N4", status:"expired", created:"Yesterday, 4:08 PM", tx:"—", note:"Monthly workspace plan" },
+  { id:"PB-20836", customer:"Juniper Market", email:"team@junipermarket.co", amount:760, asset:"USDT", network:"Polygon", reference:"PB-20836-H8D1", status:"paid", created:"Yesterday, 2:33 PM", tx:"0x9de0…7b12", note:"Inventory restock" }
+];
+
+const money = (value) => new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:2 }).format(value);
+const statusLabel = { paid:"Verified", pending:"Awaiting payment", attention:"Needs review", expired:"Expired" };
+
+function Badge({ status }) {
+  const Icon = status === "paid" ? CheckCircle2 : status === "pending" ? Clock3 : status === "attention" ? CircleAlert : X;
+  return <span className={"badge badge-" + status}><Icon size={13}/>{statusLabel[status]}</span>;
+}
+
+function App() {
+  const [requests, setRequests] = useState(() => {
+    try { const saved = localStorage.getItem("paybridge-requests"); return saved ? JSON.parse(saved) : seedRequests; }
+    catch { return seedRequests; }
+  });
+  const [activeTab, setActiveTab] = useState("All requests");
+  const [query, setQuery] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [showVerify, setShowVerify] = useState(null);
+  const [showDetails, setShowDetails] = useState(null);
+  const [notice, setNotice] = useState("");
+  const [form, setForm] = useState({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"" });
+  const [scenario, setScenario] = useState("match");
+  const [mobileNav, setMobileNav] = useState(false);
+
+  useEffect(() => { localStorage.setItem("paybridge-requests", JSON.stringify(requests)); }, [requests]);
+
+  const filtered = useMemo(() => requests.filter((r) => {
+    const tabMatch = activeTab === "All requests" || (activeTab === "Verified" && r.status === "paid") || (activeTab === "Pending" && r.status === "pending") || (activeTab === "Needs review" && r.status === "attention");
+    const q = query.toLowerCase();
+    return tabMatch && [r.id,r.customer,r.email,r.reference,r.network].some((v) => String(v).toLowerCase().includes(q));
+  }), [requests, activeTab, query]);
+
+  const verifiedCount = requests.filter(r => r.status === "paid").length;
+  const pendingCount = requests.filter(r => r.status === "pending").length;
+  const totalVerified = requests.filter(r => r.status === "paid").reduce((sum,r) => sum + r.amount, 0);
+
+  function createRequest(e) {
+    e.preventDefault();
+    const amount = Number(form.amount);
+    if (!form.customer.trim() || !Number.isFinite(amount) || amount <= 0) return;
+    const id = "PB-" + String(20842 + requests.length - seedRequests.length).padStart(5,"0");
+    const item = { ...form, id, amount, reference:id + "-" + Math.random().toString(36).slice(2,6).toUpperCase(), status:"pending", created:"Just now", tx:"—" };
+    setRequests(prev => [item, ...prev]);
+    setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"" });
+    setShowCreate(false);
+    setNotice("Payment request created in sandbox.");
+  }
+
+  function runVerification() {
+    const target = requests.find(r => r.id === showVerify);
+    if (!target) return;
+    const event = {
+      amount: scenario === "underpay" ? target.amount - 12 : scenario === "overpay" ? target.amount + 12 : target.amount,
+      asset: target.asset,
+      network: scenario === "wrong-network" ? (target.network === "Base" ? "Polygon" : "Base") : target.network,
+      reference: target.reference,
+      tx: "0x" + Math.random().toString(16).slice(2,10) + "…" + Math.random().toString(16).slice(2,6)
+    };
+    const duplicate = scenario === "duplicate";
+    const amountMatch = event.amount === target.amount;
+    const networkMatch = event.network === target.network;
+    const alreadyPaid = target.status === "paid" || duplicate;
+    const passed = amountMatch && networkMatch && !alreadyPaid;
+    const nextStatus = passed ? "paid" : "attention";
+    setRequests(prev => prev.map(r => r.id === target.id ? { ...r, status:nextStatus, tx:event.tx, lastCheck: passed ? "All checks passed" : !amountMatch ? "Amount mismatch" : !networkMatch ? "Network mismatch" : "Duplicate event detected" } : r));
+    setShowVerify(null);
+    setNotice(passed ? "Sandbox event matched. Request marked verified." : "Sandbox event flagged for review. No automatic approval.");
+  }
+
+  async function copyText(value) {
+    try { await navigator.clipboard.writeText(value); setNotice("Copied to clipboard."); }
+    catch { setNotice("Copy is unavailable in this browser."); }
+  }
+
+  return <div className="app-shell">
+    <aside className={"sidebar " + (mobileNav ? "sidebar-open" : "")}>
+      <div className="brand"><div className="brand-mark"><ArrowDownLeft size={20}/></div><span>paybridge</span><button className="mobile-close icon-button" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
+      <div className="workspace-label">WORKSPACE</div>
+      <button className="workspace-switch"><div className="workspace-avatar">N</div><span><b>Northstar Commerce</b><small>Business workspace</small></span><ChevronDown size={15}/></button>
+      <nav className="side-nav">
+        <button className="nav-item active"><LayoutDashboard size={18}/>Overview</button>
+        <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>
+        <button className="nav-item" onClick={() => setNotice("Settlement reporting is planned for a later milestone.")}><ArrowDownLeft size={18}/>Transactions</button>
+        <button className="nav-item" onClick={() => setNotice("Network settings are planned for a later milestone.")}><Globe2 size={18}/>Networks</button>
+      </nav>
+      <div className="side-divider"/>
+      <div className="workspace-label">PREFERENCES</div>
+      <button className="nav-item" onClick={() => setNotice("Settings are planned for a later milestone.")}><Wallet size={18}/>Account settings</button>
+      <div className="sidebar-bottom">
+        <div className="sandbox-card"><div className="sandbox-icon"><ShieldCheck size={17}/></div><div><b>Sandbox mode</b><small>Demo environment active</small></div><span className="live-dot"/></div>
+        <div className="profile"><div className="profile-avatar">OS</div><div><b>Obinna Samuel</b><small>Owner account</small></div><MoreHorizontal size={18}/></div>
+      </div>
+    </aside>
+
+    <main className="main-content">
+      <header className="topbar">
+        <button className="icon-button mobile-menu" onClick={() => setMobileNav(true)}><Menu size={20}/></button>
+        <div className="breadcrumbs">Workspace <ChevronRight size={14}/> <b>Overview</b></div>
+        <div className="top-actions"><span className="environment-pill"><span className="live-dot"/>SANDBOX</span><button className="icon-button notification" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/><i/></button><div className="top-avatar">OS</div></div>
+      </header>
+
+      <div className="page-wrap">
+        <section className="welcome-row">
+          <div><div className="eyebrow"><Sparkles size={13}/> PAYMENT OPERATIONS</div><h1>Good morning, Obinna</h1><p>Here's what's happening with your payment activity.</p></div>
+          <button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/>Create payment request</button>
+        </section>
+
+        <section className="metric-grid">
+          <div className="metric-card"><div className="metric-top"><span>Total verified volume</span><span className="metric-icon purple"><Activity size={17}/></span></div><div className="metric-value">{money(totalVerified)}</div><div className="metric-foot"><span className="trend-up"><ArrowUpRight size={14}/>Sandbox data</span><span>Across verified requests</span></div></div>
+          <div className="metric-card"><div className="metric-top"><span>Verified requests</span><span className="metric-icon green"><CheckCircle2 size={17}/></span></div><div className="metric-value">{verifiedCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span className="trend-up">All checks passed</span><span>Payment requests</span></div></div>
+          <div className="metric-card"><div className="metric-top"><span>Awaiting payment</span><span className="metric-icon amber"><Clock3 size={17}/></span></div><div className="metric-value">{pendingCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Open requests</span><span>Awaiting a matching event</span></div></div>
+          <div className="metric-card"><div className="metric-top"><span>Needs attention</span><span className="metric-icon red"><CircleAlert size={17}/></span></div><div className="metric-value">{requests.filter(r => r.status === "attention").length.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Manual review</span><span>Exceptions detected</span></div></div>
+        </section>
+
+        <section className="content-card">
+          <div className="table-heading"><div><h2>Payment requests</h2><p>Track, verify and manage incoming payments.</p></div><button className="secondary-button" onClick={() => setNotice("Export will be available after the backend milestone.")}><Download size={15}/>Export</button></div>
+          <div className="table-toolbar"><div className="tabs">{["All requests","Verified","Pending","Needs review"].map(t => <button key={t} className={activeTab===t?"tab active-tab":"tab"} onClick={() => setActiveTab(t)}>{t}<span>{t==="All requests"?requests.length:t==="Verified"?requests.filter(r=>r.status==="paid").length:t==="Pending"?pendingCount:requests.filter(r=>r.status==="attention").length}</span></button>)}</div><div className="table-tools"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search requests..."/></div><button className="filter-button" onClick={() => setNotice("Use the status tabs to filter payment requests.")}><Filter size={15}/><span>Filter</span></button></div></div>
+          <div className="table-scroll"><table><thead><tr><th>REQUEST</th><th>AMOUNT</th><th>NETWORK</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody>
+            {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td><b className="amount">{money(r.amount)} <small>{r.asset}</small></b></td><td><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td><Badge status={r.status}/></td><td className="date-cell">{r.created}</td><td><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
+            {filtered.length===0 && <tr><td colSpan="6" className="empty-state">No payment requests match this view.</td></tr>}
+          </tbody></table></div>
+          <div className="table-footer"><span>Showing <b>{filtered.length}</b> of <b>{requests.length}</b> requests</span><div><button className="pager-button" disabled><ChevronLeft size={16}/></button><button className="pager-button selected-page">1</button><button className="pager-button" disabled><ChevronRight size={16}/></button></div></div>
+        </section>
+
+        <section className="bottom-grid">
+          <div className="content-card network-card"><div className="small-card-heading"><div><h3>Network activity</h3><p>Sandbox request distribution</p></div><button className="icon-button"><MoreHorizontal size={18}/></button></div><div className="network-list">{[["Base","base",4],["Polygon","polygon",3],["Ethereum","ethereum",2],["Arbitrum","arbitrum",1]].map(([name,cls,count])=><div className="network-row" key={name}><span className={"network-dot "+cls}/><b>{name}</b><div className="bar-track"><div className="bar-fill" style={{width:(count/4*100)+"%"}}/></div><span>{count}</span></div>)}</div></div>
+          <div className="content-card activity-card"><div className="small-card-heading"><div><h3>Verification activity</h3><p>Recent sandbox events</p></div><span className="activity-label"><span className="live-dot"/>LIVE DEMO</span></div><div className="activity-item"><span className="activity-icon success"><Check size={15}/></span><div><b>Payment verified</b><small>Northstar Studio · Base</small></div><time>10:42 AM</time></div><div className="activity-item"><span className="activity-icon warning"><CircleAlert size={15}/></span><div><b>Mismatch detected</b><small>Aster Creative · Ethereum</small></div><time>9:56 AM</time></div><div className="activity-item"><span className="activity-icon success"><Check size={15}/></span><div><b>Payment verified</b><small>Kora Logistics · Arbitrum</small></div><time>9:21 AM</time></div></div>
+        </section>
+        <footer className="page-footer"><span>PAYBRIDGE <span>·</span> Payment verification, made clear.</span><span><ShieldCheck size={13}/> Sandbox environment — no real funds are transferred.</span></footer>
+      </div>
+    </main>
+
+    {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
+
+    {showCreate && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCreate(false)}}><div className="modal"><div className="modal-header"><div><span className="eyebrow">NEW REQUEST</span><h2>Create payment request</h2><p>Generate a unique sandbox checkout reference.</p></div><button className="icon-button" onClick={()=>setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createRequest}><label>Customer or business name<input required value={form.customer} onChange={e=>setForm({...form,customer:e.target.value})} placeholder="e.g. Acme Studio"/></label><label>Customer email <span className="optional">OPTIONAL</span><input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="accounts@example.com"/></label><div className="form-row"><label>Amount (USD)<input required type="number" min="0.01" step="0.01" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="250.00"/></label><label>Asset<select value={form.asset} onChange={e=>setForm({...form,asset:e.target.value})}><option>USDC</option><option>USDT</option></select></label></div><label>Network<select value={form.network} onChange={e=>setForm({...form,network:e.target.value})}><option>Base</option><option>Polygon</option><option>Ethereum</option><option>Arbitrum</option></select></label><label>Payment description <span className="optional">OPTIONAL</span><input value={form.note} onChange={e=>setForm({...form,note:e.target.value})} placeholder="What is this payment for?"/></label><div className="sandbox-notice"><ShieldCheck size={16}/><span>This creates a sandbox request only. No wallet connection or real payment is involved.</span></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button"><Plus size={16}/>Create request</button></div></form></div></div>}
+
+    {showVerify && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowVerify(null)}}><div className="modal compact-modal"><div className="modal-header"><div><span className="eyebrow">SANDBOX SIMULATOR</span><h2>Simulate payment event</h2><p>Choose an event to test the verification checks.</p></div><button className="icon-button" onClick={()=>setShowVerify(null)}><X size={19}/></button></div><div className="request-summary"><b>{requests.find(r=>r.id===showVerify)?.customer}</b><span>{money(requests.find(r=>r.id===showVerify)?.amount||0)} {requests.find(r=>r.id===showVerify)?.asset} · {requests.find(r=>r.id===showVerify)?.network}</span><small>Reference: {requests.find(r=>r.id===showVerify)?.reference}</small></div><label>Test scenario<select value={scenario} onChange={e=>setScenario(e.target.value)}><option value="match">Matching payment — should verify</option><option value="underpay">Underpayment — should be flagged</option><option value="overpay">Overpayment — should be flagged</option><option value="wrong-network">Wrong network — should be flagged</option><option value="duplicate">Duplicate event — should be flagged</option></select></label><div className="sandbox-notice"><ShieldCheck size={16}/><span>Simulated event only. This does not query a blockchain or move funds.</span></div><div className="modal-actions"><button className="secondary-button" onClick={()=>setShowVerify(null)}>Cancel</button><button className="primary-button" onClick={runVerification}><Zap size={16}/>Run verification</button></div></div></div>}
+
+    {showDetails && (()=>{const r=requests.find(x=>x.id===showDetails);if(!r)return null;return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowDetails(null)}}><div className="modal details-modal"><div className="modal-header"><div><span className="eyebrow">PAYMENT REQUEST</span><h2>{r.id}</h2><p>Created {r.created.toLowerCase()}</p></div><button className="icon-button" onClick={()=>setShowDetails(null)}><X size={19}/></button></div><div className="detail-amount">{money(r.amount)} <span>{r.asset}</span></div><Badge status={r.status}/><div className="detail-list"><div><span>Customer</span><b>{r.customer}</b></div><div><span>Email</span><b>{r.email||"Not provided"}</b></div><div><span>Network</span><b>{r.network}</b></div><div><span>Payment reference</span><b>{r.reference}</b></div><div><span>Transaction reference</span><b>{r.tx}</b></div><div><span>Description</span><b>{r.note||"—"}</b></div>{r.lastCheck&&<div><span>Last verification</span><b>{r.lastCheck}</b></div>}</div><div className="detail-actions"><button className="secondary-button" onClick={()=>copyText(r.reference)}><Copy size={15}/>Copy reference</button>{r.status!=="paid"&&r.status!=="expired"&&<button className="primary-button" onClick={()=>{setShowDetails(null);setShowVerify(r.id);setScenario("match")}}><ShieldCheck size={16}/>Run sandbox check</button>}</div></div></div>})()}
+  </div>;
+}
+
+export default App;
