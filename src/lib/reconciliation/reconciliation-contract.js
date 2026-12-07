@@ -14,7 +14,7 @@ export function normaliseProviderSnapshot(input) {
   const amountMinor = String(input.amountMinor ?? "");
   if (!reference) throw new Error("Provider reference is required.");
   if (!/^[a-z]{3}$/.test(currencyCode.toLowerCase())) throw new Error("Provider currency is invalid.");
-  if (!/^(0|[1-9]\\d*)$/.test(amountMinor)) throw new Error("Provider amount must be integer minor units.");
+  if (!/^(0|[1-9]\d*)$/.test(amountMinor)) throw new Error("Provider amount must be integer minor units.");
   if (!status) throw new Error("Provider status is required.");
   return Object.freeze({
     reference, status, currencyCode, amountMinor,
