@@ -74,6 +74,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [reconciliationItems, setReconciliationItems] = useState([]);
   const [loadingReconciliation, setLoadingReconciliation] = useState(false);
   const [runningReconciliation, setRunningReconciliation] = useState(false);
+  const [reconciliationOffset, setReconciliationOffset] = useState(0);
 
   useEffect(() => {
     if (demoMode) {
@@ -263,8 +264,9 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     if (run) setRunningReconciliation(true);
     try {
       if (run) {
-        const result = await runMerchantReconciliation(session.access_token, 25);
-        setNotice(`Reconciliation ${result.status.replaceAll("_", " ")}: ${result.matched} matched, ${result.exceptions} exceptions.`);
+        const result = await runMerchantReconciliation(session.access_token, 25, reconciliationOffset);
+        setReconciliationOffset(result.nextOffset ?? 0);
+        setNotice(`Reconciliation batch complete: ${result.matched} matched, ${result.exceptions} exceptions.`);
       }
       const items = await listMerchantReconciliation(session.access_token);
       setReconciliationItems(items);
@@ -327,7 +329,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
             <div><h2>Payment reconciliation</h2><p>Compare your Paystack sandbox payments with provider records and posted ledger entries.</p></div>
             <div className="table-tools">
               <button className="secondary-button" onClick={() => refreshReconciliation(false)} disabled={loadingReconciliation}><Activity size={15}/>Refresh</button>
-              <button className="primary-button" onClick={() => refreshReconciliation(true)} disabled={runningReconciliation || demoMode}><ShieldCheck size={15}/>{runningReconciliation ? "Checking…" : "Run reconciliation"}</button>
+              <button className="primary-button" onClick={() => refreshReconciliation(true)} disabled={runningReconciliation || demoMode}><ShieldCheck size={15}/>{runningReconciliation ? "Checking…" : reconciliationOffset ? "Run next batch" : "Run reconciliation"}</button>
             </div>
           </div>
           {demoMode && <div className="sandbox-notice"><ShieldCheck size={16}/><span>Sign in to run reconciliation against real Paystack sandbox records. Demo examples are not provider transactions.</span></div>}
