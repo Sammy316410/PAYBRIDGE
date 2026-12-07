@@ -177,3 +177,26 @@ export async function listFiatPaymentIntents(accessToken) {
   const data = await parseResponse(response);
   return data?.intents ?? [];
 }
+
+
+/** Load reconciliation findings belonging only to the signed-in merchant. */
+export async function listMerchantReconciliation(accessToken) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/merchant-reconciliation`, {
+    method: "GET",
+    headers: headers(accessToken)
+  });
+  const data = await parseResponse(response);
+  return data?.items ?? [];
+}
+
+/** Run a bounded Paystack sandbox reconciliation for the signed-in merchant. */
+export async function runMerchantReconciliation(accessToken, limit = 25) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/merchant-reconciliation`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({ limit: Math.min(25, Math.max(1, Number(limit) || 25)) })
+  });
+  return parseResponse(response);
+}
