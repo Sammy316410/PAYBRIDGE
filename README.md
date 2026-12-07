@@ -24,6 +24,22 @@ The current prototype includes an **interactive, sandbox-only dashboard** with s
 4. The deterministic verifier checks the event against the request and reports specific mismatch reasons.
 5. The dashboard records a clear result and audit trail.
 
+## Backend
+
+PAYBRIDGE has a dedicated Supabase project in the EU West region. The current schema contains merchant profiles, payment requests, payment events, webhook endpoints, and webhook delivery records.
+
+- Project reference: `rlksruiwklwgrekcsngx`
+- SQL schema snapshot: `supabase/schema.sql`
+- Edge Function source: `supabase/functions/verify-payment-event/index.ts`
+- Deployed function: `verify-payment-event`
+- Function authentication: Supabase user JWT validated by `@supabase/server`
+- Merchant rows are isolated with RLS. Payment status and verification events are server-controlled.
+- Browser configuration uses only the publishable key. Never place a Supabase secret key in a `VITE_*` variable.
+
+Copy `.env.example` to `.env.local` and add the project's publishable key before connecting the frontend.
+
+**Verification boundary:** the deployed function validates a submitted sandbox event against a payment request and records the result. It does not independently query a blockchain, prove a real transfer, custody assets, or move funds. Real network adapters remain a separate milestone.
+
 ## Development
 
 Run `npm install`, then `npm run dev`.
@@ -36,7 +52,11 @@ Run `npm install`, then `npm run dev`.
 - [x] Sandbox verification scenario UI
 - [x] Deterministic sandbox verification engine (amount, asset, network, reference, destination, duplicate hash and request state)
 - [x] Automated verifier tests and CI test command
-- [ ] Server-side validation and persistent storage
+- [x] Dedicated Supabase project and PostgreSQL schema
+- [x] Row-level security and least-privilege merchant permissions
+- [x] Server-side sandbox verification Edge Function
+- [x] Frontend API helpers for persistent requests and verification
+- [ ] Merchant authentication UI and live dashboard integration
 - [ ] Deployment and recorded demo
 
 ## Track
