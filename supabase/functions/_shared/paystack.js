@@ -59,7 +59,7 @@ export function parsePaystackSignatureHeader(header) {
     const separator = raw.indexOf(":");
     return separator >= 0 ? raw.slice(separator + 1) : raw;
   });
-  if (!/^\\d{10}$/.test(timestamp) || signatures.length === 0 ||
+  if (!/^\d{10}$/.test(timestamp) || signatures.length === 0 ||
       signatures.some(value => !/^[0-9a-f]{128}$/.test(value))) return null;
   return Object.freeze({ timestamp: Number(timestamp), signatures });
 }
