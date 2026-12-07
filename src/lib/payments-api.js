@@ -83,3 +83,25 @@ export async function updatePaymentRequest(accessToken, id, changes) {
   const rows = await parseResponse(response);
   return rows?.[0] ?? null;
 }
+
+/** Submit a sandbox event to the authenticated server-side verifier. */
+export async function verifySandboxPayment(accessToken, input) {
+  requireConfig();
+  if (!accessToken) throw new Error("A signed-in merchant session is required.");
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/verify-payment-event`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({
+      paymentRequestId: input.paymentRequestId,
+      transactionHash: input.transactionHash,
+      amount: input.amount,
+      asset: input.asset,
+      network: input.network,
+      destination: input.destination,
+      reference: input.reference,
+      confirmations: input.confirmations ?? 0,
+      blockNumber: input.blockNumber ?? null
+    })
+  });
+  return parseResponse(response);
+}
