@@ -1,0 +1,100 @@
+import { withSupabase } from "npm:@supabase/server";
+import { evaluatePaystackVerification } from "../_shared/paystack.js";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json"
+};
+
+function reply(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
+}
+
+const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
+  if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
+  const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
+  if (!merchantId) return reply({ error: "unauthorized" }, 401);
+
+  const secretKey = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+  if (!secretKey.startsWith("sk_test_")) return reply({ error: "paystack_sandbox_not_configured" }, 503);
+
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return reply({ error: "invalid_json" }, 400); }
+  const intentId = String(body.intentId || "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(intentId)) return reply({ error: "invalid_intent_id" }, 400);
+
+  const { data: intent, error: lookupError } = await ctx.supabaseAdmin
+    .from("pb_payment_intents")
+    .select("id, merchant_id, reference, amount_minor, currency_code, provider_code, status, metadata")
+    .eq("id", intentId)
+    .eq("merchant_id", merchantId)
+    .maybeSingle();
+
+  if (lookupError || !intent) return reply({ error: "payment_intent_not_found" }, 404);
+  if (intent.provider_code !== "paystack") return reply({ error: "unsupported_provider" }, 400);
+  if (intent.status === "paid" || intent.status === "reconciled") {
+    return reply({ intentId, reference: intent.reference, status: intent.status, accepted: true, replayed: true });
+  }
+  if (["failed", "expired", "cancelled"].includes(intent.status)) {
+    return reply({ intentId, reference: intent.reference, status: intent.status, accepted: false, terminal: true }, 409);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(intent.reference), {
+      headers: { Authorization: "Bearer " + secretKey },
+      signal: AbortSignal.timeout(12000)
+    });
+  } catch {
+    if (intent.status === "pending" || intent.status === "processing") {
+      await ctx.supabaseAdmin.from("pb_payment_intents").update({ status: "unknown" }).eq("id", intent.id);
+    }
+    return reply({ intentId, reference: intent.reference, status: "unknown", error: "provider_verification_unavailable_retry_same_intent" }, 202);
+  }
+
+  let providerBody: any;
+  try { providerBody = await response.json(); } catch { providerBody = null; }
+  if (!response.ok || providerBody?.status !== true || !providerBody?.data) {
+    return reply({ intentId, reference: intent.reference, status: intent.status, error: "provider_verification_failed" }, 502);
+  }
+
+  const evaluation = evaluatePaystackVerification(providerBody.data, intent);
+  let nextStatus = intent.status;
+  if (evaluation.accepted) nextStatus = "paid";
+  else if (providerBody.data.status === "success") nextStatus = "review";
+  else if (["failed", "abandoned"].includes(String(providerBody.data.status || "").toLowerCase())) nextStatus = "failed";
+  else if (["pending", "ongoing", "processing"].includes(String(providerBody.data.status || "").toLowerCase())) nextStatus = "processing";
+
+  if (nextStatus !== intent.status) {
+    const { error: updateError } = await ctx.supabaseAdmin.from("pb_payment_intents")
+      .update({
+        status: nextStatus,
+        metadata: {
+          ...(intent.metadata || {}),
+          lastProviderVerification: {
+            checkedAt: new Date().toISOString(),
+            providerStatus: providerBody.data.status,
+            transactionId: providerBody.data.id || null,
+            reasons: evaluation.reasons
+          }
+        }
+      })
+      .eq("id", intent.id);
+    if (updateError) return reply({ intentId, reference: intent.reference, status: "unknown", error: "status_persistence_failed" }, 500);
+  }
+
+  return reply({
+    intentId, reference: intent.reference, status: nextStatus,
+    accepted: evaluation.accepted, reasons: evaluation.reasons,
+    verificationMode: "provider_api_authoritative_sandbox"
+  }, evaluation.accepted ? 200 : 202);
+});
+
+export default {
+  fetch(req: Request) {
+    if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+    return handler(req);
+  }
+};
