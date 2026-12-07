@@ -65,6 +65,7 @@ export default function AuthGate() {
         setUser(result.user);
       }
     } catch (err) {
+      if (mode === "signup") setCanResend(true);
       setError(err instanceof Error ? err.message : "Authentication failed. Please try again.");
     } finally {
       setLoading(false);
