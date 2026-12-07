@@ -38,7 +38,9 @@ PAYBRIDGE has a dedicated Supabase project in the EU West region. The current sc
 
 Copy `.env.example` to `.env.local` and add the project's publishable key before connecting the frontend.
 
-**Verification boundary:** the deployed function validates a submitted sandbox event against a payment request and records the result. It does not independently query a blockchain, prove a real transfer, custody assets, or move funds. Real network adapters remain a separate milestone.
+**Verification boundary:** the deployed function validates a submitted sandbox event against a payment request and records the result. It does not independently query a blockchain, prove a real transfer, custody assets, or move funds. The hackathon build is intentionally limited to ordinary merchant invoice demos and simulated events.
+
+**Session note:** the current Vite prototype keeps the short-lived auth session in tab-scoped `sessionStorage`. Treat this as a hackathon implementation, not a production-ready session design; a production release needs a formal security review and a supported server-managed session approach.
 
 ## Development
 
@@ -56,7 +58,10 @@ Run `npm install`, then `npm run dev`.
 - [x] Row-level security and least-privilege merchant permissions
 - [x] Server-side sandbox verification Edge Function
 - [x] Frontend API helpers for persistent requests and verification
-- [ ] Merchant authentication UI and live dashboard integration
+- [x] Merchant registration/sign-in UI and session handling
+- [x] Persistent dashboard request loading and creation
+- [x] Sandbox verification wired to the deployed Edge Function
+- [ ] Production-grade session architecture and security review
 - [ ] Deployment and recorded demo
 
 ## Track
