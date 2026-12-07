@@ -191,12 +191,12 @@ export async function listMerchantReconciliation(accessToken) {
 }
 
 /** Run a bounded Paystack sandbox reconciliation for the signed-in merchant. */
-export async function runMerchantReconciliation(accessToken, limit = 25) {
+export async function runMerchantReconciliation(accessToken, limit = 25, offset = 0) {
   requireConfig();
   const response = await fetch(`${SUPABASE_URL}/functions/v1/merchant-reconciliation`, {
     method: "POST",
     headers: headers(accessToken),
-    body: JSON.stringify({ limit: Math.min(25, Math.max(1, Number(limit) || 25)) })
+    body: JSON.stringify({ limit: Math.min(25, Math.max(1, Number(limit) || 25)), offset: Math.max(0, Number(offset) || 0) })
   });
   return parseResponse(response);
 }
