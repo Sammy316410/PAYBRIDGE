@@ -12,7 +12,7 @@ The current prototype includes:
 - A persistent merchant workspace for creating and listing payment requests.
 - A server-side sandbox verifier that checks submitted event fields against a merchant-owned request and stores an audit event.
 - A Paystack test-mode fiat checkout path for NGN, USD, GHS, KES and ZAR, with server-side initialization, idempotency, hosted checkout and provider API verification.
-- A signed Paystack webhook receiver using raw-body HMAC verification, a durable deduplicated inbox, background processing and retry scheduling.\n- A sandbox-only Paystack reconciliation worker that compares local intents with provider-side verification and any linked posted ledger transaction, persisting immutable findings.
+- A signed Paystack webhook receiver using raw-body HMAC verification, a durable deduplicated inbox, background processing and retry scheduling.\n- A sandbox-only Paystack reconciliation worker that compares local intents with provider-side verification and any linked posted ledger transaction, persisting immutable findings.\n- Atomic double-entry ledger posting for newly verified Paystack sandbox payments, linked to both callback verification and signed-webhook processing.
 - Row-level security and restricted database permissions so browser clients cannot set payment status or write verification events directly.
 
 The public demo is intentionally separate from the authenticated merchant workspace. Demo activity is held in browser memory and is not persisted to the database. Authenticated merchant requests and sandbox verification events are persisted in Supabase.
