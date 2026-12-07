@@ -32,7 +32,7 @@ async function parseResponse(response) {
 /** Load only the signed-in merchant's requests; RLS enforces ownership. */
 export async function listPaymentRequests(accessToken) {
   const url = new URL(`${SUPABASE_URL}/rest/v1/payment_requests`);
-  url.searchParams.set("select", "id,reference,amount,asset,network,destination,description,status,expires_at,created_at,updated_at");
+  url.searchParams.set("select", "id,reference,amount,asset,network,destination,description,status,expires_at,metadata,created_at,updated_at");
   url.searchParams.set("order", "created_at.desc");
   const response = await fetch(url, { headers: headers(accessToken) });
   return parseResponse(response);
