@@ -1,0 +1,127 @@
+import { useEffect, useState } from "react";
+import App from "./App.jsx";
+import { getCurrentUser, signIn, signOut, signUp } from "./lib/auth-api.js";
+import "./auth.css";
+
+export default function AuthGate() {
+  const [session, setSession] = useState(null);
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(true);
+  const [mode, setMode] = useState("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser()
+      .then((result) => {
+        if (!active) return;
+        if (result) {
+          setSession(result.session);
+          setUser(result.user);
+        }
+      })
+      .catch(() => {})
+      .finally(() => { if (active) setChecking(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function submit(event) {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    if (!email.trim() || !password) {
+      setError("Enter your email and password.");
+      return;
+    }
+    if (mode === "signup" && !businessName.trim()) {
+      setError("Enter your business name.");
+      return;
+    }
+    setLoading(true);
+    try {
+      if (mode === "signup") {
+        const result = await signUp(email, password, businessName);
+        if (result.session) {
+          setSession(result.session);
+          setUser(result.user);
+        } else {
+          setMessage("Account created. Check your email to confirm your address, then sign in.");
+        }
+      } else {
+        const result = await signIn(email, password);
+        setSession(result.session);
+        setUser(result.user);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Authentication failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSignOut() {
+    await signOut();
+    setSession(null);
+    setUser(null);
+    setMode("signin");
+  }
+
+  if (checking) {
+    return <div className="auth-loading"><div className="auth-spinner" />Checking secure workspace…</div>;
+  }
+
+  if (session && user) {
+    return <App session={session} user={user} onSignOut={handleSignOut} />;
+  }
+
+  return (
+    <main className="auth-shell">
+      <section className="auth-panel">
+        <div className="auth-brand">
+          <span className="auth-brand-mark">↙</span>
+          <span>paybridge</span>
+        </div>
+        <div className="auth-eyebrow">MERCHANT WORKSPACE</div>
+        <h1>{mode === "signup" ? "Create your workspace" : "Welcome back"}</h1>
+        <p className="auth-intro">
+          {mode === "signup"
+            ? "Set up a secure workspace to create and verify payment requests."
+            : "Sign in to manage your payment requests and verification activity."}
+        </p>
+        <form className="auth-form" onSubmit={submit}>
+          {mode === "signup" && (
+            <label>
+              Business name
+              <input value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Your business" autoComplete="organization" />
+            </label>
+          )}
+          <label>
+            Email address
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" autoComplete="email" required />
+          </label>
+          <label>
+            Password
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" autoComplete={mode === "signup" ? "new-password" : "current-password"} required />
+          </label>
+          {error && <div className="auth-alert auth-error" role="alert">{error}</div>}
+          {message && <div className="auth-alert auth-message" role="status">{message}</div>}
+          <button className="auth-submit" type="submit" disabled={loading}>
+            {loading ? "Please wait…" : mode === "signup" ? "Create workspace" : "Sign in"}
+          </button>
+        </form>
+        <div className="auth-switch">
+          {mode === "signup" ? "Already have a workspace?" : "New to PAYBRIDGE?"}
+          <button type="button" onClick={() => { setMode(mode === "signup" ? "signin" : "signup"); setError(""); setMessage(""); }}>
+            {mode === "signup" ? "Sign in" : "Create an account"}
+          </button>
+        </div>
+        <div className="auth-footnote"><span className="auth-live-dot" />Sandbox environment · No real funds are moved</div>
+      </section>
+    </main>
+  );
+}
