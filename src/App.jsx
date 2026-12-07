@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { verifyPaymentEvent } from "./verification.js";
+import { createPaymentRequest, listPaymentRequests, verifySandboxPayment } from "./lib/payments-api.js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
   ChevronLeft, ChevronRight, CircleAlert, Clipboard, Clock3, Copy, CreditCard,
@@ -19,16 +20,31 @@ const seedRequests = [
 const money = (value) => new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:2 }).format(value);
 const statusLabel = { paid:"Verified", pending:"Awaiting payment", attention:"Needs review", expired:"Expired" };
 
+function fromDbRow(row) {
+  const metadata = row.metadata || {};
+  const rawStatus = row.status;
+  return {
+    id: row.reference, dbId: row.id, reference: row.reference,
+    customer: metadata.customer || row.description || "Customer payment",
+    email: metadata.email || "", amount: Number(row.amount), asset: row.asset,
+    network: row.network,
+    status: rawStatus === "paid" ? "paid" : rawStatus === "pending" ? "pending" : rawStatus === "expired" || rawStatus === "cancelled" ? "expired" : "attention",
+    created: new Date(row.created_at).toLocaleString(), tx: "—", txHash: "",
+    note: row.description || metadata.note || "", destination: row.destination,
+    lastCheck: rawStatus === "pending" ? "" : "Verification result stored"
+  };
+}
+
 function Badge({ status }) {
   const Icon = status === "paid" ? CheckCircle2 : status === "pending" ? Clock3 : status === "attention" ? CircleAlert : X;
   return <span className={"badge badge-" + status}><Icon size={13}/>{statusLabel[status]}</span>;
 }
 
-function App() {
-  const [requests, setRequests] = useState(() => {
-    try { const saved = localStorage.getItem("paybridge-requests"); return saved ? JSON.parse(saved) : seedRequests; }
-    catch { return seedRequests; }
-  });
+function App({ session, user, onSignOut }) {
+  const [requests, setRequests] = useState([]);
+  const [loadingRequests, setLoadingRequests] = useState(true);
+  const businessName = user?.user_metadata?.business_name || user?.email?.split("@")[0] || "Merchant";
+  const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Merchant";
   const [activeTab, setActiveTab] = useState("All requests");
   const [query, setQuery] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -39,7 +55,15 @@ function App() {
   const [scenario, setScenario] = useState("match");
   const [mobileNav, setMobileNav] = useState(false);
 
-  useEffect(() => { localStorage.setItem("paybridge-requests", JSON.stringify(requests)); }, [requests]);
+  useEffect(() => {
+    let active = true;
+    setLoadingRequests(true);
+    listPaymentRequests(session.access_token)
+      .then((rows) => { if (active) setRequests(rows.map(fromDbRow)); })
+      .catch((error) => { if (active) setNotice("Could not load payment requests: " + error.message); })
+      .finally(() => { if (active) setLoadingRequests(false); });
+    return () => { active = false; };
+  }, [session.access_token]);
 
   const filtered = useMemo(() => requests.filter((r) => {
     const tabMatch = activeTab === "All requests" || (activeTab === "Verified" && r.status === "paid") || (activeTab === "Pending" && r.status === "pending") || (activeTab === "Needs review" && r.status === "attention");
@@ -53,48 +77,70 @@ function App() {
   const networkActivity = ["Base", "Polygon", "Ethereum", "Arbitrum"].map(name => ({name, count:requests.filter(r => r.network === name).length}));
   const recentVerificationActivity = requests.filter(r => r.verification || r.lastCheck).slice(0, 3);
 
-  function createRequest(e) {
+  async function createRequest(e) {
     e.preventDefault();
     const amount = Number(form.amount);
     if (!form.customer.trim() || !Number.isFinite(amount) || amount <= 0) return;
-    const id = "PB-" + String(20842 + requests.length - seedRequests.length).padStart(5,"0");
-    const item = { ...form, id, amount, reference:id + "-" + Math.random().toString(36).slice(2,6).toUpperCase(), destination:"sandbox:merchant:" + form.network.toLowerCase(), status:"pending", created:"Just now", tx:"—" };
-    setRequests(prev => [item, ...prev]);
-    setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"" });
-    setShowCreate(false);
-    setNotice("Payment request created in sandbox.");
+    try {
+      const reference = "PB-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2,6).toUpperCase();
+      const row = await createPaymentRequest(session.access_token, {
+        merchantId: user.id, reference, idempotencyKey: crypto.randomUUID(), amount,
+        asset: form.asset, network: form.network,
+        destination: "sandbox:merchant:" + form.network.toLowerCase(),
+        description: form.note || null,
+        metadata: { customer: form.customer, email: form.email, note: form.note }
+      });
+      if (row) setRequests(prev => [fromDbRow(row), ...prev]);
+      setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"" });
+      setShowCreate(false);
+      setNotice("Payment request saved to the PAYBRIDGE database.");
+    } catch (error) {
+      setNotice("Request creation failed: " + error.message);
+    }
   }
 
-  function runVerification() {
+  async function runVerification() {
     const target = requests.find(r => r.id === showVerify);
-    if (!target) return;
-    const txHash = "0x" + Array.from({length:64}, () => Math.floor(Math.random()*16).toString(16)).join("");
+    if (!target?.dbId) return;
+    const duplicateTarget = requests.find(r => r.txHash && r.network.toLowerCase() === target.network.toLowerCase());
+    if (scenario === "duplicate" && !duplicateTarget) {
+      setNotice("Verify a payment on this network first, then test the duplicate scenario.");
+      return;
+    }
+    const txHash = scenario === "duplicate"
+      ? duplicateTarget.txHash
+      : "0x" + Array.from({length:64}, () => Math.floor(Math.random()*16).toString(16)).join("");
     const event = {
       amount: scenario === "underpay" ? Math.max(0.01, target.amount - 12) : scenario === "overpay" ? target.amount + 12 : target.amount,
       asset: scenario === "wrong-asset" ? (target.asset === "USDC" ? "USDT" : "USDC") : target.asset,
       network: scenario === "wrong-network" ? (target.network === "Base" ? "Polygon" : "Base") : target.network,
       reference: scenario === "wrong-reference" ? "PB-INVALID-REFERENCE" : target.reference,
-      destination: scenario === "wrong-destination" ? "sandbox:merchant:wrong" : target.destination,
-      txHash
+      destination: scenario === "wrong-destination" ? "sandbox:merchant:wrong" : target.destination
     };
-    const result = verifyPaymentEvent(target, event, {
-      seenTransactionHashes: [...requests.map(r => r.txHash).filter(Boolean), ...(scenario === "duplicate" ? [txHash] : [])]
-    });
-    const reasonLabels = {
-      underpayment:"Underpayment detected", overpayment:"Overpayment detected",
-      asset_mismatch:"Asset mismatch", network_mismatch:"Network mismatch",
-      reference_mismatch:"Payment reference mismatch", destination_mismatch:"Destination mismatch",
-      duplicate_transaction:"Duplicate transaction detected", request_already_paid:"Request already paid",
-      request_expired:"Request expired", missing_transaction_hash:"Missing transaction hash",
-      invalid_amount:"Invalid amount"
-    };
-    const summary = result.accepted ? "All verification checks passed" : result.reasons.map(reason => reasonLabels[reason] || reason).join(", ");
-    setRequests(prev => prev.map(r => r.id === target.id ? {
-      ...r, status:result.status, tx:txHash.slice(0,6) + "…" + txHash.slice(-4),
-      txHash, lastCheck:summary, verification:result
-    } : r));
-    setShowVerify(null);
-    setNotice(result.accepted ? "Sandbox event matched. Request marked verified." : "Sandbox event flagged: " + summary + ".");
+    try {
+      const result = await verifySandboxPayment(session.access_token, {
+        paymentRequestId: target.dbId, transactionHash: txHash,
+        amount: event.amount, asset: event.asset, network: event.network,
+        destination: event.destination, reference: event.reference, confirmations: 1
+      });
+      const reasonLabels = {
+        underpayment:"Underpayment detected", overpayment:"Overpayment detected",
+        asset_mismatch:"Asset mismatch", network_mismatch:"Network mismatch",
+        reference_mismatch:"Payment reference mismatch", destination_mismatch:"Destination mismatch",
+        request_already_paid:"Request already paid", request_expired:"Request expired",
+        request_cancelled:"Request cancelled"
+      };
+      const summary = result.accepted ? "All verification checks passed" : result.reasons.map(reason => reasonLabels[reason] || reason).join(", ");
+      const nextStatus = result.requestStatus === "paid" ? "paid" : result.requestStatus === "expired" ? "expired" : "attention";
+      setRequests(prev => prev.map(r => r.id === target.id ? {
+        ...r, status:nextStatus, tx:txHash.slice(0,6) + "…" + txHash.slice(-4),
+        txHash, lastCheck:summary, verification:result
+      } : r));
+      setShowVerify(null);
+      setNotice(result.accepted ? "Sandbox event verified and saved." : "Sandbox event recorded for review: " + summary + ".");
+    } catch (error) {
+      setNotice("Verification failed: " + error.message);
+    }
   }
 
   async function copyText(value) {
@@ -106,7 +152,7 @@ function App() {
     <aside className={"sidebar " + (mobileNav ? "sidebar-open" : "")}>
       <div className="brand"><div className="brand-mark"><ArrowDownLeft size={20}/></div><span>paybridge</span><button className="mobile-close icon-button" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
       <div className="workspace-label">WORKSPACE</div>
-      <button className="workspace-switch"><div className="workspace-avatar">N</div><span><b>Northstar Commerce</b><small>Business workspace</small></span><ChevronDown size={15}/></button>
+      <button className="workspace-switch"><div className="workspace-avatar">N</div><span><b>{businessName}</b><small>Business workspace</small></span><ChevronDown size={15}/></button>
       <nav className="side-nav">
         <button className="nav-item active"><LayoutDashboard size={18}/>Overview</button>
         <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>
@@ -118,7 +164,7 @@ function App() {
       <button className="nav-item" onClick={() => setNotice("Settings are planned for a later milestone.")}><Wallet size={18}/>Account settings</button>
       <div className="sidebar-bottom">
         <div className="sandbox-card"><div className="sandbox-icon"><ShieldCheck size={17}/></div><div><b>Sandbox mode</b><small>Demo environment active</small></div><span className="live-dot"/></div>
-        <div className="profile"><div className="profile-avatar">OS</div><div><b>Obinna Samuel</b><small>Owner account</small></div><MoreHorizontal size={18}/></div>
+        <button type="button" className="profile profile-action" onClick={onSignOut}><div className="profile-avatar">{displayName.slice(0,2).toUpperCase()}</div><div><b>{displayName}</b><small>Sign out</small></div><MoreHorizontal size={18}/></button>
       </div>
     </aside>
 
@@ -126,12 +172,12 @@ function App() {
       <header className="topbar">
         <button className="icon-button mobile-menu" onClick={() => setMobileNav(true)}><Menu size={20}/></button>
         <div className="breadcrumbs">Workspace <ChevronRight size={14}/> <b>Overview</b></div>
-        <div className="top-actions"><span className="environment-pill"><span className="live-dot"/>SANDBOX</span><button className="icon-button notification" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/><i/></button><div className="top-avatar">OS</div></div>
+        <div className="top-actions"><span className="environment-pill"><span className="live-dot"/>SANDBOX</span><button className="icon-button notification" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/><i/></button><div className="top-avatar">{displayName.slice(0,2).toUpperCase()}</div></div>
       </header>
 
       <div className="page-wrap">
         <section className="welcome-row">
-          <div><div className="eyebrow"><Sparkles size={13}/> PAYMENT OPERATIONS</div><h1>Good morning, Obinna</h1><p>Here's what's happening with your payment activity.</p></div>
+          <div><div className="eyebrow"><Sparkles size={13}/> PAYMENT OPERATIONS</div><h1>Welcome, {displayName}</h1><p>Here's what's happening with your payment activity.</p></div>
           <button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/>Create payment request</button>
         </section>
 
@@ -147,7 +193,7 @@ function App() {
           <div className="table-toolbar"><div className="tabs">{["All requests","Verified","Pending","Needs review"].map(t => <button key={t} className={activeTab===t?"tab active-tab":"tab"} onClick={() => setActiveTab(t)}>{t}<span>{t==="All requests"?requests.length:t==="Verified"?requests.filter(r=>r.status==="paid").length:t==="Pending"?pendingCount:requests.filter(r=>r.status==="attention").length}</span></button>)}</div><div className="table-tools"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search requests..."/></div><button className="filter-button" onClick={() => setNotice("Use the status tabs to filter payment requests.")}><Filter size={15}/><span>Filter</span></button></div></div>
           <div className="table-scroll"><table><thead><tr><th>REQUEST</th><th>AMOUNT</th><th>NETWORK</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody>
             {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td><b className="amount">{money(r.amount)} <small>{r.asset}</small></b></td><td><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td><Badge status={r.status}/></td><td className="date-cell">{r.created}</td><td><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
-            {filtered.length===0 && <tr><td colSpan="6" className="empty-state">No payment requests match this view.</td></tr>}
+            {filtered.length===0 && <tr><td colSpan="6" className="empty-state">{loadingRequests ? "Loading payment requests…" : "No payment requests match this view."}</td></tr>}
           </tbody></table></div>
           <div className="table-footer"><span>Showing <b>{filtered.length}</b> of <b>{requests.length}</b> requests</span><div><button className="pager-button" disabled><ChevronLeft size={16}/></button><button className="pager-button selected-page">1</button><button className="pager-button" disabled><ChevronRight size={16}/></button></div></div>
         </section>
