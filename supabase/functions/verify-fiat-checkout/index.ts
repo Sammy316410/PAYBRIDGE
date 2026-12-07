@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
-import { evaluatePaystackVerification } from "../_shared/paystack.js";
+import { evaluatePaystackVerification } from "./_shared/paystack.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
