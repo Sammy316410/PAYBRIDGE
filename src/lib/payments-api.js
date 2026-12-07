@@ -1,0 +1,85 @@
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+function requireConfig() {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY === "YOUR_SUPABASE_PUBLISHABLE_KEY") {
+    throw new Error("PAYBRIDGE backend is not configured. Add the Supabase URL and publishable key to your environment.");
+  }
+}
+
+function headers(accessToken, extra = {}) {
+  requireConfig();
+  if (!accessToken) throw new Error("A signed-in merchant session is required.");
+  return {
+    apikey: SUPABASE_PUBLISHABLE_KEY,
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+    ...extra
+  };
+}
+
+async function parseResponse(response) {
+  const body = await response.text();
+  let data = null;
+  try { data = body ? JSON.parse(body) : null; } catch { data = body; }
+  if (!response.ok) {
+    const message = data?.message || data?.hint || data?.details || data?.error_description || response.statusText;
+    throw new Error(`PAYBRIDGE API error (${response.status}): ${message}`);
+  }
+  return data;
+}
+
+/** Load only the signed-in merchant's requests; RLS enforces ownership. */
+export async function listPaymentRequests(accessToken) {
+  const url = new URL(`${SUPABASE_URL}/rest/v1/payment_requests`);
+  url.searchParams.set("select", "id,reference,amount,asset,network,destination,description,status,expires_at,created_at,updated_at");
+  url.searchParams.set("order", "created_at.desc");
+  const response = await fetch(url, { headers: headers(accessToken) });
+  return parseResponse(response);
+}
+
+/** Create a request for the currently authenticated merchant. */
+export async function createPaymentRequest(accessToken, input) {
+  const amount = Number(input.amount);
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Amount must be greater than zero.");
+  const payload = {
+    merchant_id: input.merchantId,
+    reference: input.reference,
+    idempotency_key: input.idempotencyKey || null,
+    amount,
+    asset: String(input.asset || "").trim().toUpperCase(),
+    network: String(input.network || "").trim(),
+    destination: String(input.destination || "").trim(),
+    description: input.description || null,
+    expires_at: input.expiresAt || null,
+    metadata: input.metadata || {}
+  };
+  if (!payload.merchant_id || !payload.reference || !payload.asset || !payload.network || !payload.destination) {
+    throw new Error("Merchant, reference, asset, network and destination are required.");
+  }
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/payment_requests`, {
+    method: "POST",
+    headers: headers(accessToken, { Prefer: "return=representation" }),
+    body: JSON.stringify(payload)
+  });
+  const rows = await parseResponse(response);
+  return rows?.[0] ?? null;
+}
+
+/** Update merchant-editable metadata only; payment status is server-controlled. */
+export async function updatePaymentRequest(accessToken, id, changes) {
+  const allowed = {};
+  if (Object.hasOwn(changes, "description")) allowed.description = changes.description;
+  if (Object.hasOwn(changes, "expiresAt")) allowed.expires_at = changes.expiresAt;
+  if (Object.hasOwn(changes, "metadata")) allowed.metadata = changes.metadata;
+  if (Object.keys(allowed).length === 0) throw new Error("No editable fields supplied.");
+  const url = new URL(`${SUPABASE_URL}/rest/v1/payment_requests`);
+  url.searchParams.set("id", `eq.${id}`);
+  const response = await fetch(url, {
+    method: "PATCH",
+    headers: headers(accessToken, { Prefer: "return=representation" }),
+    body: JSON.stringify(allowed)
+  });
+  const rows = await parseResponse(response);
+  return rows?.[0] ?? null;
+}
