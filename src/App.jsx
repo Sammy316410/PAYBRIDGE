@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { verifyPaymentEvent } from "./verification.js";
 import { createPaymentRequest, listPaymentRequests, verifySandboxPayment } from "./lib/payments-api.js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
@@ -7,15 +6,6 @@ import {
   Download, ExternalLink, Filter, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
   Plus, Search, ShieldCheck, Sparkles, Wallet, X, Zap
 } from "lucide-react";
-
-const seedRequests = [
-  { id:"PB-20841", customer:"Northstar Studio", email:"accounts@northstar.studio", amount:1250, asset:"USDC", network:"Base", reference:"PB-20841-X7K2", status:"paid", created:"Today, 10:42 AM", tx:"0x8c1d…a91f", note:"Website redesign — milestone 2" },
-  { id:"PB-20840", customer:"Morrow Supply Co.", email:"finance@morrowsupply.co", amount:480, asset:"USDT", network:"Polygon", reference:"PB-20840-M3Q8", status:"pending", created:"Today, 10:18 AM", tx:"—", note:"Wholesale order #MS-1048" },
-  { id:"PB-20839", customer:"Aster Creative", email:"hello@astercreative.io", amount:320, asset:"USDC", network:"Ethereum", reference:"PB-20839-R9W1", status:"attention", created:"Today, 9:56 AM", tx:"0x7af2…0c3b", note:"Brand identity package" },
-  { id:"PB-20838", customer:"Kora Logistics", email:"payables@koralogistics.com", amount:2100, asset:"USDT", network:"Arbitrum", reference:"PB-20838-L2P6", status:"paid", created:"Today, 9:21 AM", tx:"0x31b9…ee04", note:"Freight invoice #KL-220" },
-  { id:"PB-20837", customer:"Fieldnote Labs", email:"ops@fieldnote.dev", amount:89, asset:"USDC", network:"Base", reference:"PB-20837-C5N4", status:"expired", created:"Yesterday, 4:08 PM", tx:"—", note:"Monthly workspace plan" },
-  { id:"PB-20836", customer:"Juniper Market", email:"team@junipermarket.co", amount:760, asset:"USDT", network:"Polygon", reference:"PB-20836-H8D1", status:"paid", created:"Yesterday, 2:33 PM", tx:"0x9de0…7b12", note:"Inventory restock" }
-];
 
 const money = (value) => new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:2 }).format(value);
 const statusLabel = { paid:"Verified", pending:"Awaiting payment", attention:"Needs review", expired:"Expired" };
