@@ -375,10 +375,10 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         <section className="wallet-lower-grid">
           <div className="wallet-panel">
             <div className="wallet-section-heading"><div><h2>Recent activity</h2><span>Your latest payment requests</span></div><button onClick={() => setActiveScreen("operations")}>See all <ChevronRight size={15}/></button></div>
-            {recentHomeItems.length ? <div className="wallet-activity-list">{recentHomeItems.map(item => <button key={item.id} className="wallet-activity-row" onClick={() => { setActiveScreen("operations"); setShowDetails(item.id); }}>
+            {recentHomeItems.length ? <div className="wallet-activity-list">{recentHomeItems.map(item => <button key={item.id} className="wallet-activity-row" onClick={() => { if (item.actionType) setWalletReceipt({ ...item, kind:item.actionType, recipientDetail:item.destination, category:item.note }); else { setActiveScreen("operations"); setShowDetails(item.id); } }}>
               <span className={"wallet-activity-icon " + (item.status === "paid" ? "is-paid" : item.status === "attention" ? "is-attention" : "is-pending")}>{item.status === "paid" ? <CheckCircle2 size={17}/> : item.status === "attention" ? <CircleAlert size={17}/> : <Clock3 size={17}/>}</span>
               <span className="wallet-activity-copy"><b>{item.customer}</b><small>{item.created} · {item.network}</small></span>
-              <span className="wallet-activity-amount"><b>{money(item.amount, item.currencyCode || "USD")}</b><small>{statusLabel[item.status] || item.status}</small></span>
+              <span className="wallet-activity-amount"><b>{money(item.amount, item.currencyCode || "USD")}</b><small>{item.actionType ? "Demo completed" : (statusLabel[item.status] || item.status)}</small></span>
             </button>)}</div> : <div className="wallet-empty-activity">Your payment activity will appear here once you create a request.</div>}
           </div>
           <aside className="wallet-help-panel"><span className="wallet-help-icon"><ShieldCheck size={22}/></span><h3>Payments, made clearer.</h3><p>Every payment request has a reference and a verification status, so you can see what has been confirmed and what still needs attention.</p><button onClick={() => setActiveScreen("operations")}>Open payment workspace <ChevronRight size={15}/></button></aside>
@@ -414,7 +414,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
           <div className="wallet-receipt-total">{money(walletReceipt.amount,walletReceipt.currencyCode)}</div>
           <div className="detail-list"><div><span>{walletReceipt.kind === "transfer" ? "Recipient" : "Gift recipient"}</span><b>{walletReceipt.customer}</b></div>{walletReceipt.kind === "transfer" ? <div><span>Account / reference</span><b>{walletReceipt.recipientDetail}</b></div> : <><div><span>Category</span><b>{walletReceipt.category}</b></div><div><span>Email</span><b>{walletReceipt.email}</b></div></>}<div><span>Reference</span><b>{walletReceipt.reference}</b></div><div><span>Status</span><b>Demo completed</b></div></div>
           <div className="sandbox-notice"><ShieldCheck size={16}/><span>No real money was transferred and no redeemable gift-card code was issued.</span></div>
-          <div className="modal-actions"><button className="secondary-button" onClick={()=>{setWalletReceipt(null);setActiveScreen("operations");}}>Open activity</button><button className="primary-button" onClick={()=>setWalletReceipt(null)}>Done</button></div>
+          <div className="modal-actions"><button className="primary-button" onClick={()=>setWalletReceipt(null)}>Done</button></div>
         </div>
       </div>}
     </div>;
