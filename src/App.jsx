@@ -4,8 +4,8 @@ import { verifyPaymentEvent } from "./verification.js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
   ChevronLeft, ChevronRight, CircleAlert, Clipboard, Clock3, Copy, CreditCard,
-  Download, ExternalLink, Filter, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
-  Plus, Search, ShieldCheck, Sparkles, Wallet, X, Zap
+  Download, ExternalLink, Filter, Gift, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
+  Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, X, Zap
 } from "lucide-react";
 
 const seedRequests = [
@@ -70,6 +70,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [form, setForm] = useState({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"crypto", currencyCode:"NGN" });
   const [scenario, setScenario] = useState("match");
   const [mobileNav, setMobileNav] = useState(false);
+  const [activeScreen, setActiveScreen] = useState("home");
   const [showReconciliation, setShowReconciliation] = useState(false);
   const [reconciliationItems, setReconciliationItems] = useState([]);
   const [loadingReconciliation, setLoadingReconciliation] = useState(false);
@@ -283,12 +284,72 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     catch { setNotice("Copy is unavailable in this browser."); }
   }
 
+  const verifiedByCurrency = requests.filter(r => r.status === "paid").reduce((totals, item) => {
+    const currency = item.currencyCode || item.asset || "USD";
+    totals[currency] = (totals[currency] || 0) + Number(item.amount || 0);
+    return totals;
+  }, {});
+  const recentHomeItems = requests.slice(0, 4);
+
+  if (activeScreen === "home") {
+    return <div className="wallet-home">
+      <header className="wallet-header">
+        <div className="wallet-brand"><span className="wallet-brand-mark"><ArrowDownLeft size={19}/></span><span>paybridge</span></div>
+        <div className="wallet-header-actions">
+          <span className="wallet-sandbox"><i/>SANDBOX</span>
+          <button className="wallet-avatar" onClick={() => setNotice("Account settings are coming in a later update.")} aria-label="Account">{displayName.slice(0,2).toUpperCase()}</button>
+        </div>
+      </header>
+      <main className="wallet-main">
+        <section className="wallet-greeting">
+          <div><p>YOUR PAYMENT SPACE</p><h1>Hello, {displayName.split(/[\s@]/)[0]} 👋</h1><span>Everything you need to manage payments, in one place.</span></div>
+          <button className="wallet-dashboard-link" onClick={() => setActiveScreen("operations")}><LayoutDashboard size={16}/> Business dashboard <ChevronRight size={16}/></button>
+        </section>
+
+        <section className="wallet-balance-card">
+          <div className="wallet-balance-top"><span>PAYMENT ACTIVITY</span><span className="wallet-secure"><ShieldCheck size={14}/> Secure sandbox</span></div>
+          <div className="wallet-balance-label">Verified incoming payments</div>
+          {Object.keys(verifiedByCurrency).length
+            ? <div className="wallet-currency-totals">{Object.entries(verifiedByCurrency).slice(0,3).map(([currency, amount]) => <div key={currency}><strong>{money(amount, currency.length === 3 ? currency : "USD")}</strong><small>{currency} · verified</small></div>)}</div>
+            : <div className="wallet-no-balance">No verified payments yet</div>}
+          <p className="wallet-balance-note">These are sandbox payment records, not a spendable wallet balance. PAYBRIDGE does not hold customer funds.</p>
+          <button className="wallet-history-link" onClick={() => setActiveScreen("operations")}>View payment activity <ChevronRight size={16}/></button>
+        </section>
+
+        <section className="wallet-actions-section">
+          <div className="wallet-section-heading"><h2>Quick actions</h2><span>Simple tools to get started</span></div>
+          <div className="wallet-action-grid">
+            <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); setForm(current => ({...current, paymentType:"fiat"})); }}><span className="wallet-action-icon green"><Plus size={21}/></span><b>Create payment</b><small>Start a new checkout</small></button>
+            <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); }}><span className="wallet-action-icon blue"><ArrowDownLeft size={21}/></span><b>Receive payment</b><small>Create a payment request</small></button>
+            <button onClick={() => setActiveScreen("operations")}><span className="wallet-action-icon purple"><Receipt size={21}/></span><b>Transactions</b><small>See payment history</small></button>
+            <button className="wallet-action-disabled" onClick={() => setNotice("Gift cards are on the PAYBRIDGE roadmap. No gift cards are sold or redeemed yet.")}><span className="wallet-action-icon orange"><Gift size={21}/></span><b>Gift cards</b><small>Coming soon</small></button>
+          </div>
+        </section>
+
+        <section className="wallet-lower-grid">
+          <div className="wallet-panel">
+            <div className="wallet-section-heading"><div><h2>Recent activity</h2><span>Your latest payment requests</span></div><button onClick={() => setActiveScreen("operations")}>See all <ChevronRight size={15}/></button></div>
+            {recentHomeItems.length ? <div className="wallet-activity-list">{recentHomeItems.map(item => <button key={item.id} className="wallet-activity-row" onClick={() => { setActiveScreen("operations"); setShowDetails(item.id); }}>
+              <span className={"wallet-activity-icon " + (item.status === "paid" ? "is-paid" : item.status === "attention" ? "is-attention" : "is-pending")}>{item.status === "paid" ? <CheckCircle2 size={17}/> : item.status === "attention" ? <CircleAlert size={17}/> : <Clock3 size={17}/>}</span>
+              <span className="wallet-activity-copy"><b>{item.customer}</b><small>{item.created} · {item.network}</small></span>
+              <span className="wallet-activity-amount"><b>{money(item.amount, item.currencyCode || "USD")}</b><small>{statusLabel[item.status] || item.status}</small></span>
+            </button>)}</div> : <div className="wallet-empty-activity">Your payment activity will appear here once you create a request.</div>}
+          </div>
+          <aside className="wallet-help-panel"><span className="wallet-help-icon"><ShieldCheck size={22}/></span><h3>Payments, made clearer.</h3><p>Every payment request has a reference and a verification status, so you can see what has been confirmed and what still needs attention.</p><button onClick={() => setActiveScreen("operations")}>Open payment workspace <ChevronRight size={15}/></button></aside>
+        </section>
+        <footer className="wallet-footer"><span>PAYBRIDGE</span><span>Sandbox environment · No real funds are transferred</span></footer>
+      </main>
+      {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
+    </div>;
+  }
+
   return <div className="app-shell">
     <aside className={"sidebar " + (mobileNav ? "sidebar-open" : "")}>
       <div className="brand"><div className="brand-mark"><ArrowDownLeft size={20}/></div><span>paybridge</span><button className="mobile-close icon-button" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
       <div className="workspace-label">WORKSPACE</div>
       <button className="workspace-switch"><div className="workspace-avatar">N</div><span><b>{businessName}</b><small>Business workspace</small></span><ChevronDown size={15}/></button>
       <nav className="side-nav">
+        <button className="nav-item" onClick={() => setActiveScreen("home")}><Wallet size={18}/>Home</button>
         <button className="nav-item active"><LayoutDashboard size={18}/>Overview</button>
         <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>
         <button className="nav-item" onClick={() => setNotice("Settlement reporting is planned for a later milestone.")}><ArrowDownLeft size={18}/>Transactions</button>
@@ -307,7 +368,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     <main className="main-content">
       <header className="topbar">
         <button className="icon-button mobile-menu" onClick={() => setMobileNav(true)}><Menu size={20}/></button>
-        <div className="breadcrumbs">Workspace <ChevronRight size={14}/> <b>Overview</b></div>
+        <div className="breadcrumbs"><button className="breadcrumbs-home" onClick={() => setActiveScreen("home")}>Home</button><ChevronRight size={14}/> Workspace <ChevronRight size={14}/> <b>Overview</b></div>
         <div className="top-actions"><span className="environment-pill"><span className="live-dot"/>SANDBOX</span><button className="icon-button notification" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/><i/></button><div className="top-avatar">{displayName.slice(0,2).toUpperCase()}</div></div>
       </header>
 
