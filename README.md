@@ -19,7 +19,7 @@ The first milestone is an **interactive, sandbox-only dashboard** with sample pa
 ## MVP workflow
 
 1. Merchant creates a payment request.
-2. PAYBRIDGE generates a unique reference and checkout URL.
+2. PAYBRIDGE generates a unique payment reference.
 3. A sandbox payment event is submitted.
 4. The verification engine checks the event against the request.
 5. The dashboard records a clear result and audit trail.
