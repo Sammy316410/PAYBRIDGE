@@ -43,3 +43,63 @@ test("idempotent retries replay the original result but reject changed payloads"
     action: "reject", reason: "idempotency_key_reused_with_different_request"
   });
 });
+
+
+import {
+  constantTimeHexEqual,
+  isPaystackTimestampFresh,
+  parsePaystackSignatureHeader,
+  verifyPaystackWebhookSignature
+} from "../supabase/functions/_shared/paystack.js";
+import { createHmac } from "node:crypto";
+
+test("parses Paystack's versioned signature header and rejects malformed values", () => {
+  const signature = "a".repeat(128);
+  assert.deepEqual(parsePaystackSignatureHeader(`t=1760270400,v1=whk_key:${signature}`), {
+    timestamp: 1760270400, signatures: [signature]
+  });
+  assert.equal(parsePaystackSignatureHeader("t=bad,v1=not-hex"), null);
+  assert.equal(parsePaystackSignatureHeader("v1=" + signature), null);
+});
+
+test("enforces the five-minute Paystack webhook replay window", () => {
+  assert.equal(isPaystackTimestampFresh(1000, 1300), true);
+  assert.equal(isPaystackTimestampFresh(1000, 1301), false);
+  assert.equal(isPaystackTimestampFresh(1000, 699), false);
+});
+
+test("constant-time signature comparator rejects malformed or unequal digests", () => {
+  const signature = "a".repeat(128);
+  assert.equal(constantTimeHexEqual(signature, signature), true);
+  assert.equal(constantTimeHexEqual(signature, "b".repeat(128)), false);
+  assert.equal(constantTimeHexEqual("bad", signature), false);
+});
+
+test("verifies Paystack timestamped raw-body signatures and rejects tampering", async () => {
+  const secret = "whsec_test_signing_secret";
+  const raw = '{"event":"charge.success","data":{"amount":12500}}';
+  const timestamp = 1760270400;
+  const digest = createHmac("sha512", secret).update(String(timestamp) + "." + raw).digest("hex");
+  const header = `t=${timestamp},v1=whk_demo:${digest}`;
+  assert.equal(await verifyPaystackWebhookSignature({
+    rawBody: raw, paystackSignature: header, signingSecret: secret, nowSeconds: timestamp
+  }), true);
+  assert.equal(await verifyPaystackWebhookSignature({
+    rawBody: raw + " ", paystackSignature: header, signingSecret: secret, nowSeconds: timestamp
+  }), false);
+  assert.equal(await verifyPaystackWebhookSignature({
+    rawBody: raw, paystackSignature: header, signingSecret: secret, nowSeconds: timestamp + 301
+  }), false);
+});
+
+test("verifies legacy Paystack signatures over the exact raw body", async () => {
+  const secret = "sk_test_demo_secret";
+  const raw = '{"event":"charge.success"}';
+  const digest = createHmac("sha512", secret).update(raw).digest("hex");
+  assert.equal(await verifyPaystackWebhookSignature({
+    rawBody: raw, legacySignature: digest, secretKey: secret
+  }), true);
+  assert.equal(await verifyPaystackWebhookSignature({
+    rawBody: raw + " ", legacySignature: digest, secretKey: secret
+  }), false);
+});
