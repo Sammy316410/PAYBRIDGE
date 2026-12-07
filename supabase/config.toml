@@ -9,3 +9,7 @@ verify_jwt = false
 [functions.verify-fiat-checkout]
 # The @supabase/server wrapper validates the merchant JWT and scopes the user context.
 verify_jwt = false
+
+[functions.list-fiat-intents]
+# Merchant JWT authorization is enforced by the @supabase/server wrapper.
+verify_jwt = false
