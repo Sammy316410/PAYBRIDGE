@@ -135,3 +135,42 @@ export async function ensureMerchantProfile(accessToken, user) {
   });
   return (await parseResponse(created))?.[0] ?? null;
 }
+
+/** Create a Paystack sandbox checkout from the authenticated merchant workspace. */
+export async function createFiatCheckout(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/create-fiat-checkout`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({
+      amount: String(input.amount),
+      currencyCode: String(input.currencyCode || "").toUpperCase(),
+      email: String(input.email || "").trim().toLowerCase(),
+      countryCode: input.countryCode || null,
+      idempotencyKey: input.idempotencyKey
+    })
+  });
+  return parseResponse(response);
+}
+
+/** Ask the provider-backed verifier to reconcile one previously created intent. */
+export async function verifyFiatCheckout(accessToken, intentId) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/verify-fiat-checkout`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({ intentId })
+  });
+  return parseResponse(response);
+}
+
+/** Load the signed-in merchant's provider-backed fiat intents. */
+export async function listFiatPaymentIntents(accessToken) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/list-fiat-intents`, {
+    method: "GET",
+    headers: headers(accessToken)
+  });
+  const data = await parseResponse(response);
+  return data?.intents ?? [];
+}
