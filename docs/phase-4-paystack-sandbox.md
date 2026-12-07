@@ -32,6 +32,13 @@ Set these in Supabase Edge Function Secrets (never in Vite variables or Git):
 
 No secret value belongs in this repository. The Edge Functions can be deployed without provider credentials, but checkout calls return a clear configuration error until a test key is supplied.
 
-## Current limitation
+## Current implementation status
 
-The current merchant dashboard still uses the earlier crypto sandbox request form. The new fiat checkout endpoints are backend-ready but are not yet wired into the merchant UI or verified against a real Paystack test account. Do not describe fiat checkout as end-to-end complete until that test is performed.
+- The create, verify and list Edge Functions are deployed to the PAYBRIDGE Supabase project.
+- The authenticated merchant dashboard now offers a fiat checkout option and lists provider-backed fiat intents.
+- The Paystack callback reference is sent back to the server-side verifier; the browser redirect itself is never treated as proof of payment.
+- Automated tests cover amount conversion, currency precision, payload validation and exact provider verification matching.
+
+## Remaining verification gate
+
+A Paystack test secret must be added through Supabase Edge Function Secrets before the hosted checkout can be exercised. The end-to-end test has not yet been performed, so the feature must still be labelled **sandbox integration pending provider credentials and live test**. The currently enabled provider route is limited to NGN, USD, GHS, KES and ZAR. It does not imply universal fiat coverage, FX conversion, payouts, live settlement or crypto-to-fiat conversion.
