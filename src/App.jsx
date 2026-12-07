@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPaymentRequest, listPaymentRequests, verifySandboxPayment } from "./lib/payments-api.js";
+import { verifyPaymentEvent } from "./verification.js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
   ChevronLeft, ChevronRight, CircleAlert, Clipboard, Clock3, Copy, CreditCard,
   Download, ExternalLink, Filter, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
   Plus, Search, ShieldCheck, Sparkles, Wallet, X, Zap
 } from "lucide-react";
+
+const seedRequests = [
+  { id:"PB-20841", customer:"Northstar Studio", email:"accounts@northstar.studio", amount:1250, asset:"USDC", network:"Base", reference:"PB-20841-X7K2", status:"paid", created:"Today, 10:42 AM", tx:"0x8c1d…a91f", txHash:"0x" + "a".repeat(64), destination:"sandbox:merchant:base", note:"Website redesign — milestone 2", lastCheck:"All checks passed" },
+  { id:"PB-20840", customer:"Morrow Supply Co.", email:"finance@morrowsupply.co", amount:480, asset:"USDT", network:"Polygon", reference:"PB-20840-M3Q8", status:"pending", created:"Today, 10:18 AM", tx:"—", txHash:"", destination:"sandbox:merchant:polygon", note:"Wholesale order #MS-1048" },
+  { id:"PB-20839", customer:"Aster Creative", email:"hello@astercreative.io", amount:320, asset:"USDC", network:"Ethereum", reference:"PB-20839-R9W1", status:"attention", created:"Today, 9:56 AM", tx:"0x7af2…0c3b", txHash:"0x" + "b".repeat(64), destination:"sandbox:merchant:ethereum", note:"Brand identity package", lastCheck:"Network mismatch" },
+  { id:"PB-20838", customer:"Kora Logistics", email:"payables@koralogistics.com", amount:2100, asset:"USDT", network:"Arbitrum", reference:"PB-20838-L2P6", status:"paid", created:"Today, 9:21 AM", tx:"0x31b9…ee04", txHash:"0x" + "c".repeat(64), destination:"sandbox:merchant:arbitrum", note:"Freight invoice #KL-220", lastCheck:"All checks passed" },
+  { id:"PB-20837", customer:"Fieldnote Labs", email:"ops@fieldnote.dev", amount:89, asset:"USDC", network:"Base", reference:"PB-20837-C5N4", status:"expired", created:"Yesterday, 4:08 PM", tx:"—", txHash:"", destination:"sandbox:merchant:base", note:"Monthly workspace plan" },
+  { id:"PB-20836", customer:"Juniper Market", email:"team@junipermarket.co", amount:760, asset:"USDT", network:"Polygon", reference:"PB-20836-H8D1", status:"paid", created:"Yesterday, 2:33 PM", tx:"0x9de0…7b12", txHash:"0x" + "d".repeat(64), destination:"sandbox:merchant:polygon", note:"Inventory restock", lastCheck:"All checks passed" }
+];
 
 const money = (value) => new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:2 }).format(value);
 const statusLabel = { paid:"Verified", pending:"Awaiting payment", attention:"Needs review", expired:"Expired" };
@@ -30,11 +40,11 @@ function Badge({ status }) {
   return <span className={"badge badge-" + status}><Icon size={13}/>{statusLabel[status]}</span>;
 }
 
-function App({ session, user, onSignOut }) {
-  const [requests, setRequests] = useState([]);
-  const [loadingRequests, setLoadingRequests] = useState(true);
-  const businessName = user?.user_metadata?.business_name || user?.email?.split("@")[0] || "Merchant";
-  const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Merchant";
+function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
+  const [requests, setRequests] = useState(() => demoMode ? seedRequests : []);
+  const [loadingRequests, setLoadingRequests] = useState(!demoMode);
+  const businessName = demoMode ? "Northstar Commerce" : user?.user_metadata?.business_name || user?.email?.split("@")[0] || "Merchant";
+  const displayName = demoMode ? "Demo Merchant" : user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Merchant";
   const [activeTab, setActiveTab] = useState("All requests");
   const [query, setQuery] = useState("");
   const [showCreate, setShowCreate] = useState(false);
@@ -46,6 +56,10 @@ function App({ session, user, onSignOut }) {
   const [mobileNav, setMobileNav] = useState(false);
 
   useEffect(() => {
+    if (demoMode) {
+      setLoadingRequests(false);
+      return;
+    }
     let active = true;
     setLoadingRequests(true);
     listPaymentRequests(session.access_token)
@@ -53,7 +67,7 @@ function App({ session, user, onSignOut }) {
       .catch((error) => { if (active) setNotice("Could not load payment requests: " + error.message); })
       .finally(() => { if (active) setLoadingRequests(false); });
     return () => { active = false; };
-  }, [session.access_token]);
+  }, [demoMode, session?.access_token]);
 
   const filtered = useMemo(() => requests.filter((r) => {
     const tabMatch = activeTab === "All requests" || (activeTab === "Verified" && r.status === "paid") || (activeTab === "Pending" && r.status === "pending") || (activeTab === "Needs review" && r.status === "attention");
@@ -71,6 +85,19 @@ function App({ session, user, onSignOut }) {
     e.preventDefault();
     const amount = Number(form.amount);
     if (!form.customer.trim() || !Number.isFinite(amount) || amount <= 0) return;
+    if (demoMode) {
+      const id = "PB-" + Date.now().toString(36).toUpperCase();
+      const item = {
+        ...form, id, amount, reference:id + "-" + Math.random().toString(36).slice(2,6).toUpperCase(),
+        destination:"sandbox:merchant:" + form.network.toLowerCase(), status:"pending",
+        created:"Just now", tx:"—", txHash:""
+      };
+      setRequests(prev => [item, ...prev]);
+      setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"" });
+      setShowCreate(false);
+      setNotice("Demo payment request created locally.");
+      return;
+    }
     try {
       const reference = "PB-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2,6).toUpperCase();
       const row = await createPaymentRequest(session.access_token, {
@@ -91,7 +118,7 @@ function App({ session, user, onSignOut }) {
 
   async function runVerification() {
     const target = requests.find(r => r.id === showVerify);
-    if (!target?.dbId) return;
+    if (!target) return;
     const duplicateTarget = requests.find(r => r.txHash && r.network.toLowerCase() === target.network.toLowerCase());
     if (scenario === "duplicate" && !duplicateTarget) {
       setNotice("Verify a payment on this network first, then test the duplicate scenario.");
@@ -105,8 +132,21 @@ function App({ session, user, onSignOut }) {
       asset: scenario === "wrong-asset" ? (target.asset === "USDC" ? "USDT" : "USDC") : target.asset,
       network: scenario === "wrong-network" ? (target.network === "Base" ? "Polygon" : "Base") : target.network,
       reference: scenario === "wrong-reference" ? "PB-INVALID-REFERENCE" : target.reference,
-      destination: scenario === "wrong-destination" ? "sandbox:merchant:wrong" : target.destination
+      destination: scenario === "wrong-destination" ? "sandbox:merchant:wrong" : target.destination,
+      txHash
     };
+    if (demoMode) {
+      const result = verifyPaymentEvent(target, event, { seenTransactionHashes: requests.map(r => r.txHash).filter(Boolean) });
+      const summary = result.accepted ? "All verification checks passed" : result.reasons.join(", ");
+      setRequests(prev => prev.map(r => r.id === target.id ? {
+        ...r, status:result.status, tx:txHash.slice(0,6) + "…" + txHash.slice(-4),
+        txHash, lastCheck:summary, verification:result
+      } : r));
+      setShowVerify(null);
+      setNotice(result.accepted ? "Demo event verified locally." : "Demo event flagged: " + summary + ".");
+      return;
+    }
+    if (!target.dbId) return;
     try {
       const result = await verifySandboxPayment(session.access_token, {
         paymentRequestId: target.dbId, transactionHash: txHash,
@@ -154,7 +194,7 @@ function App({ session, user, onSignOut }) {
       <button className="nav-item" onClick={() => setNotice("Settings are planned for a later milestone.")}><Wallet size={18}/>Account settings</button>
       <div className="sidebar-bottom">
         <div className="sandbox-card"><div className="sandbox-icon"><ShieldCheck size={17}/></div><div><b>Sandbox mode</b><small>Demo environment active</small></div><span className="live-dot"/></div>
-        <button type="button" className="profile profile-action" onClick={onSignOut}><div className="profile-avatar">{displayName.slice(0,2).toUpperCase()}</div><div><b>{displayName}</b><small>Sign out</small></div><MoreHorizontal size={18}/></button>
+        <button type="button" className="profile profile-action" onClick={demoMode ? onExitDemo : onSignOut}><div className="profile-avatar">{displayName.slice(0,2).toUpperCase()}</div><div><b>{displayName}</b><small>{demoMode ? "Exit demo" : "Sign out"}</small></div><MoreHorizontal size={18}/></button>
       </div>
     </aside>
 
