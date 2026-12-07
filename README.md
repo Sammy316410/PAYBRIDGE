@@ -36,7 +36,7 @@ PAYBRIDGE has a dedicated Supabase project in the EU West region. The current sc
 - Merchant rows are isolated with RLS. Payment status and verification events are server-controlled.
 - Browser configuration uses only the publishable key. Never place a Supabase secret key in a `VITE_*` variable.
 
-Copy `.env.example` to `.env.local` and add the project's publishable key before connecting the frontend.
+Copy `.env.example` to `.env.local` and add the project's publishable key before connecting the authenticated merchant workspace. The public demo mode runs locally in the browser and does not require backend credentials.
 
 **Verification boundary:** the deployed function validates a submitted sandbox event against a payment request and records the result. It does not independently query a blockchain, prove a real transfer, custody assets, or move funds. The hackathon build is intentionally limited to ordinary merchant invoice demos and simulated events.
 
@@ -58,6 +58,7 @@ Run `npm install`, then `npm run dev`.
 - [x] Row-level security and least-privilege merchant permissions
 - [x] Server-side sandbox verification Edge Function
 - [x] Frontend API helpers for persistent requests and verification
+- [x] Public interactive sandbox demo (no signup required)
 - [x] Merchant registration/sign-in UI and session handling
 - [x] Persistent dashboard request loading and creation
 - [x] Sandbox verification wired to the deployed Edge Function
