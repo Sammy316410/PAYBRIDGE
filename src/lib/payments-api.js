@@ -154,12 +154,14 @@ export async function createFiatCheckout(accessToken, input) {
 }
 
 /** Ask the provider-backed verifier to reconcile one previously created intent. */
-export async function verifyFiatCheckout(accessToken, intentId) {
+export async function verifyFiatCheckout(accessToken, intentIdOrReference) {
   requireConfig();
+  const value = String(intentIdOrReference || "").trim();
+  const body = /^[0-9a-f-]{36}$/i.test(value) ? { intentId: value } : { reference: value };
   const response = await fetch(`${SUPABASE_URL}/functions/v1/verify-fiat-checkout`, {
     method: "POST",
     headers: headers(accessToken),
-    body: JSON.stringify({ intentId })
+    body: JSON.stringify(body)
   });
   return parseResponse(response);
 }
