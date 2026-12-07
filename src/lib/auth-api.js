@@ -57,7 +57,9 @@ async function authRequest(path, { method = "GET", body, accessToken } = {}) {
 }
 
 export async function signUp(email, password, businessName) {
-  const data = await authRequest("signup", {
+  // Return email-confirmation links to this deployed app, not the local dev server.
+  const redirectTo = `${window.location.origin}/`;
+  const data = await authRequest(`signup?redirect_to=${encodeURIComponent(redirectTo)}`, {
     method: "POST",
     body: {
       email: String(email).trim().toLowerCase(),
