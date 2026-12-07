@@ -34,6 +34,37 @@ create index if not exists pb_payment_intents_merchant_created_idx
 create index if not exists pb_payment_intents_status_idx
   on public.pb_payment_intents (status, updated_at);
 
+create or replace function public.pb_guard_payment_intent_transition()
+returns trigger language plpgsql set search_path = ''
+as $
+declare
+  v_allowed text[];
+begin
+  if new.status = old.status then return new; end if;
+  v_allowed := case old.status
+    when 'created' then array['pending','cancelled','expired']
+    when 'pending' then array['processing','unknown','review','underpaid','overpaid','paid','failed','expired','cancelled','reconciliation_pending']
+    when 'processing' then array['unknown','review','underpaid','overpaid','paid','failed','reconciliation_pending']
+    when 'unknown' then array['processing','review','paid','failed','reconciliation_pending']
+    when 'review' then array['pending','processing','paid','failed','underpaid','overpaid','reconciliation_pending']
+    when 'underpaid' then array['pending','review','paid','failed','reconciliation_pending']
+    when 'overpaid' then array['review','paid','reconciliation_pending']
+    when 'paid' then array['reconciliation_pending','reconciled']
+    when 'reconciliation_pending' then array['paid','failed','reconciled']
+    else array[]::text[]
+  end;
+  if not (new.status = any(v_allowed)) then
+    raise exception 'invalid_payment_status_transition:%->%', old.status, new.status;
+  end if;
+  new.updated_at = now();
+  return new;
+end;
+$;
+drop trigger if exists pb_payment_intent_transition_guard on public.pb_payment_intents;
+create trigger pb_payment_intent_transition_guard
+before update of status on public.pb_payment_intents
+for each row execute function public.pb_guard_payment_intent_transition();
+
 create table if not exists public.pb_idempotency_records (
   id uuid primary key default gen_random_uuid(),
   scope text not null,
@@ -154,6 +185,22 @@ create trigger pb_ledger_entry_immutable_guard
 before update or delete on public.pb_ledger_entries
 for each row execute function public.pb_prevent_posted_ledger_mutation();
 
+create or replace function public.pb_guard_ledger_transaction_mutation()
+returns trigger language plpgsql set search_path = ''
+as $
+begin
+  if old.status = 'posted' then
+    raise exception 'posted_ledger_transaction_is_immutable';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$;
+drop trigger if exists pb_ledger_transaction_immutable_guard on public.pb_ledger_transactions;
+create trigger pb_ledger_transaction_immutable_guard
+before update or delete on public.pb_ledger_transactions
+for each row execute function public.pb_guard_ledger_transaction_mutation();
+
 create or replace function public.pb_post_ledger_transaction(p_transaction_id uuid)
 returns public.pb_ledger_transactions
 language plpgsql security definer set search_path = ''
@@ -203,5 +250,10 @@ revoke all on public.pb_payment_intents, public.pb_idempotency_records,
   from anon, authenticated;
 revoke all on function public.pb_post_ledger_transaction(uuid) from public, anon, authenticated;
 grant execute on function public.pb_post_ledger_transaction(uuid) to service_role;
+grant all on public.pb_payment_intents, public.pb_idempotency_records,
+  public.pb_provider_webhook_inbox, public.pb_ledger_accounts,
+  public.pb_ledger_transactions, public.pb_ledger_entries to service_role;
 revoke all on function public.pb_check_ledger_entry_currency() from public, anon, authenticated;
+revoke all on function public.pb_guard_payment_intent_transition() from public, anon, authenticated;
+revoke all on function public.pb_guard_ledger_transaction_mutation() from public, anon, authenticated;
 revoke all on function public.pb_prevent_posted_ledger_mutation() from public, anon, authenticated;
