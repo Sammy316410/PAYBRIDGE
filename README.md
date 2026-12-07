@@ -12,6 +12,7 @@ The current prototype includes:
 - A persistent merchant workspace for creating and listing payment requests.
 - A server-side sandbox verifier that checks submitted event fields against a merchant-owned request and stores an audit event.
 - A Paystack test-mode fiat checkout path for NGN, USD, GHS, KES and ZAR, with server-side initialization, idempotency, hosted checkout and provider API verification.
+- A signed Paystack webhook receiver using raw-body HMAC verification, a durable deduplicated inbox, background processing and retry scheduling.
 - Row-level security and restricted database permissions so browser clients cannot set payment status or write verification events directly.
 
 The public demo is intentionally separate from the authenticated merchant workspace. Demo activity is held in browser memory and is not persisted to the database. Authenticated merchant requests and sandbox verification events are persisted in Supabase.
@@ -46,6 +47,7 @@ PAYBRIDGE has a dedicated Supabase project in the EU West region. The current sc
 - Payment status and verification events are server-controlled.
 - Fiat checkout uses dedicated authenticated Edge Functions: `create-fiat-checkout`, `verify-fiat-checkout` and `list-fiat-intents`.
 - Paystack secret credentials are read only from Supabase Edge Function secrets; the deployed functions reject non-test keys.
+- Paystack webhook events are persisted before acknowledgement; only signed test-mode events are accepted, and charge-success events are verified again against Paystack's API before marking an intent paid.
 - Browser configuration uses only the publishable key. Never place a Supabase secret key in a `VITE_*` variable.
 
 Copy `.env.example` to `.env.local` and add the project's publishable key before connecting the authenticated merchant workspace. The public demo does not require backend credentials.
@@ -81,8 +83,11 @@ Run `npm install`, then `npm run dev`.
 - [x] Persistent dashboard request loading and creation
 - [x] Sandbox verification wired to the deployed Edge Function
 - [x] Paystack test-mode checkout and provider verification Edge Functions deployed
+- [x] Signed Paystack webhook receiver and internal retry processor deployed
+- [x] Durable webhook retry metadata applied to Supabase
 - [x] Merchant dashboard fiat checkout form and callback verification wired
-- [ ] Configure Paystack test secret and complete hosted-checkout end-to-end test
+- [ ] Configure Paystack test API key and webhook signing secret, then complete hosted-checkout and webhook end-to-end tests
+- [ ] Configure a scheduled trigger for the durable webhook retry batch
 - [ ] End-to-end merchant flow test
 - [ ] Production-grade session architecture and security review
 - [ ] Public deployment and recorded demo
