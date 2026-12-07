@@ -1,0 +1,118 @@
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const SESSION_KEY = "paybridge-auth-session-v1";
+
+function requireConfig() {
+  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY === "YOUR_SUPABASE_PUBLISHABLE_KEY") {
+    throw new Error("PAYBRIDGE authentication is not configured.");
+  }
+}
+
+function readStoredSession() {
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(session) {
+  if (!session?.access_token || !session?.refresh_token) return null;
+  const expiresAt = session.expires_at
+    ? Number(session.expires_at) * 1000
+    : Date.now() + Number(session.expires_in || 3600) * 1000;
+  const value = {
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    expires_at: expiresAt,
+    user: session.user ?? null
+  };
+  window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(value));
+  return value;
+}
+
+function clearSession() {
+  window.sessionStorage.removeItem(SESSION_KEY);
+}
+
+async function authRequest(path, { method = "GET", body, accessToken } = {}) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...(body ? { "Content-Type": "application/json" } : {})
+    },
+    ...(body ? { body: JSON.stringify(body) } : {})
+  });
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+  if (!response.ok) {
+    throw new Error(data?.msg || data?.message || data?.error_description || data?.error || response.statusText);
+  }
+  return data;
+}
+
+export async function signUp(email, password, businessName) {
+  const data = await authRequest("signup", {
+    method: "POST",
+    body: {
+      email: String(email).trim().toLowerCase(),
+      password,
+      data: { business_name: String(businessName || "").trim() }
+    }
+  });
+  const session = data?.access_token ? saveSession(data) : null;
+  return { user: data?.user ?? null, session, confirmationRequired: !session };
+}
+
+export async function signIn(email, password) {
+  const data = await authRequest("token?grant_type=password", {
+    method: "POST",
+    body: { email: String(email).trim().toLowerCase(), password }
+  });
+  const session = saveSession(data);
+  return { user: data.user, session };
+}
+
+export async function getSession() {
+  const session = readStoredSession();
+  if (!session?.refresh_token) return null;
+  if (session.expires_at > Date.now() + 60_000) return session;
+  try {
+    const refreshed = await authRequest("token?grant_type=refresh_token", {
+      method: "POST",
+      body: { refresh_token: session.refresh_token }
+    });
+    return saveSession(refreshed);
+  } catch {
+    clearSession();
+    return null;
+  }
+}
+
+export async function getCurrentUser() {
+  const session = await getSession();
+  if (!session) return null;
+  try {
+    const user = await authRequest("user", { accessToken: session.access_token });
+    return { session: { ...session, user }, user };
+  } catch {
+    clearSession();
+    return null;
+  }
+}
+
+export async function signOut() {
+  const session = await getSession();
+  try {
+    if (session?.access_token) {
+      await authRequest("logout", { method: "POST", accessToken: session.access_token });
+    }
+  } finally {
+    clearSession();
+  }
+}
