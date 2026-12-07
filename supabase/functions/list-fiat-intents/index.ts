@@ -35,6 +35,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     status: row.status,
     providerReference: row.provider_reference,
     checkoutUrl: row.metadata?.checkoutUrl || null,
+    customerName: row.metadata?.customerName || "Fiat checkout",
+    customerEmail: row.metadata?.customerEmail || "",
     createdAt: row.created_at,
     updatedAt: row.updated_at
   }));
