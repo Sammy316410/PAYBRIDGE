@@ -9,13 +9,13 @@ This phase establishes a durable, auditable comparison between a local payment i
 - Immutable reconciliation findings with local/provider amount, currency and status snapshots.
 - Append-only operator resolution history. A resolution never overwrites the original finding.
 - A pure reconciliation contract for missing records, amount/currency/status mismatches, unavailable provider states, and missing/unposted/mismatched ledger entries.
-- A deployed sandbox-only `reconcile-paystack` Edge Function. It verifies each selected local Paystack intent directly against Paystack's API, compares exact minor-unit amounts and currency, checks any linked ledger transaction and persists a run plus findings.
+- A deployed sandbox-only `reconcile-paystack` Edge Function. It verifies each selected local Paystack intent directly against Paystack's API, compares exact minor-unit amounts and currency, checks any linked ledger transaction and persists a run plus findings.\n- An atomic `pb_post_verified_payment` database function that creates merchant-scoped provider-clearing and merchant-payable accounts, writes balanced double-entry journal entries, posts the journal and links it to the payment intent in one transaction.\n- Both the hosted-checkout verification path and webhook processor now call the atomic ledger-posting function before treating a verified Paystack payment as paid.
 - Bounded batch size (maximum 25 local intents per invocation), optional ISO date window, and service-secret-only invocation.
 
 ## Important limits
 
 - This first worker reconciles local intents against provider verification by reference. It does not yet import the provider's full transaction/settlement report, so it cannot independently discover provider transactions that have no local intent.
-- Existing successful payments without a linked posted ledger transaction are intentionally recorded as `ledger_missing`; the worker does not invent or post ledger entries.
+- Existing successful payments without a linked posted ledger transaction are intentionally recorded as `ledger_missing`. New verified Paystack successes are posted to the ledger atomically by the provider verification paths.
 - Provider reversals/refunds are routed to manual review. No automatic refund, reversal, payout, FX conversion or settlement is performed.
 - The worker is deployed but has not yet completed an end-to-end test against configured Paystack sandbox credentials.
 - Scheduled reconciliation is not configured. It must be added only after manual verification and retry policy review.
