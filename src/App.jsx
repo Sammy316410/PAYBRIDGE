@@ -115,7 +115,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
 
   const verifiedCount = requests.filter(r => r.status === "paid").length;
   const pendingCount = requests.filter(r => r.status === "pending").length;
-  const totalVerified = requests.filter(r => r.status === "paid" && (!r.currencyCode || r.currencyCode === "USD")).reduce((sum,r) => sum + r.amount, 0);
+  const totalVerified = requests.filter(r => r.status === "paid" && r.currencyCode === "USD").reduce((sum,r) => sum + r.amount, 0);
   const networkActivity = ["Base", "Polygon", "Ethereum", "Arbitrum"].map(name => ({name, count:requests.filter(r => r.network === name).length}));
   const recentVerificationActivity = requests.filter(r => r.verification || r.lastCheck).slice(0, 3);
 
@@ -288,7 +288,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         </section>
 
         <section className="metric-grid">
-          <div className="metric-card"><div className="metric-top"><span>USD-denominated verified volume</span><span className="metric-icon purple"><Activity size={17}/></span></div><div className="metric-value">{money(totalVerified)}</div><div className="metric-foot"><span className="trend-up"><ArrowUpRight size={14}/>Sandbox data</span><span>Across verified requests</span></div></div>
+          <div className="metric-card"><div className="metric-top"><span>Verified USD volume</span><span className="metric-icon purple"><Activity size={17}/></span></div><div className="metric-value">{money(totalVerified)}</div><div className="metric-foot"><span className="trend-up"><ArrowUpRight size={14}/>Sandbox data</span><span>USD fiat payments only</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Verified requests</span><span className="metric-icon green"><CheckCircle2 size={17}/></span></div><div className="metric-value">{verifiedCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span className="trend-up">All checks passed</span><span>Payment requests</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Awaiting payment</span><span className="metric-icon amber"><Clock3 size={17}/></span></div><div className="metric-value">{pendingCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Open requests</span><span>Awaiting a matching event</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Needs attention</span><span className="metric-icon red"><CircleAlert size={17}/></span></div><div className="metric-value">{requests.filter(r => r.status === "attention").length.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Manual review</span><span>Exceptions detected</span></div></div>
