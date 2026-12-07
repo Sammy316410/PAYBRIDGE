@@ -24,9 +24,15 @@ function classify(intent: any, provider: any, ledger: any) {
   if (providerStatus === "success") {
     if (!ledger) return { finding: "ledger_missing", details: { reason: "successful_payment_has_no_linked_ledger_transaction" } };
     if (ledger.status !== "posted") return { finding: "ledger_unposted", details: { reason: "linked_ledger_transaction_not_posted" } };
+    if (String(ledger.currencyCode || "").toUpperCase() !== String(provider.currency || "").toUpperCase()) {
+      return { finding: "currency_mismatch", details: { reason: "ledger_currency_differs_from_provider" } };
+    }
     if (String(ledger.amountMinor) !== providerAmount) return { finding: "ledger_amount_mismatch", details: { reason: "ledger_amount_differs" } };
   }
-  if (["failed", "abandoned", "reversed", "refunded"].includes(providerStatus) &&
+  if (["reversed", "refunded"].includes(providerStatus)) {
+    return { finding: "manual_review", details: { reason: "provider_reports_reversal_or_refund_requiring_separate_workflow", providerStatus } };
+  }
+  if (["failed", "abandoned"].includes(providerStatus) &&
       ["paid", "reconciled"].includes(String(intent.status))) {
     return { finding: "status_mismatch", details: { reason: "local_paid_state_conflicts_with_provider_final_state", providerStatus } };
   }
