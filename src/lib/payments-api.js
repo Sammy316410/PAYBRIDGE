@@ -146,6 +146,7 @@ export async function createFiatCheckout(accessToken, input) {
       amount: String(input.amount),
       currencyCode: String(input.currencyCode || "").toUpperCase(),
       email: String(input.email || "").trim().toLowerCase(),
+      customerName: String(input.customerName || "").trim(),
       countryCode: input.countryCode || null,
       idempotencyKey: input.idempotencyKey
     })
