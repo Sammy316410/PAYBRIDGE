@@ -141,12 +141,11 @@ export async function signOut() {
 /** Request another signup confirmation email for an existing unconfirmed account. */
 export async function resendConfirmation(email) {
   const redirectTo = `${window.location.origin}/`;
-  return authRequest("resend", {
+  return authRequest(`resend?redirect_to=${encodeURIComponent(redirectTo)}`, {
     method: "POST",
     body: {
       type: "signup",
-      email: String(email).trim().toLowerCase(),
-      options: { emailRedirectTo: redirectTo }
+      email: String(email).trim().toLowerCase()
     }
   });
 }
