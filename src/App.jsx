@@ -387,7 +387,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         <footer className="wallet-footer"><span>PAYBRIDGE</span><span>Sandbox environment · No real funds are transferred</span></footer>
       </main>
       {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
-      <WalletFlows action={walletAction} onClose={()=>setWalletAction(null)} onComplete={(record,receipt)=>{setWalletActionRecords(prev=>[record,...prev]);setWalletReceipt(receipt);setWalletAction(null);}}/>
+      <WalletFlows action={walletAction} receipt={walletReceipt} onClose={()=>setWalletAction(null)} onReceiptClose={()=>setWalletReceipt(null)} onComplete={(record,receipt)=>{setWalletActionRecords(prev=>[record,...prev]);setWalletReceipt(receipt);setWalletAction(null);}}/>
     </div>;
   }
 
