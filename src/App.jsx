@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { verifyPaymentEvent } from "./verification.js";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
   ChevronLeft, ChevronRight, CircleAlert, Clipboard, Clock3, Copy, CreditCard,
@@ -55,7 +56,7 @@ function App() {
     const amount = Number(form.amount);
     if (!form.customer.trim() || !Number.isFinite(amount) || amount <= 0) return;
     const id = "PB-" + String(20842 + requests.length - seedRequests.length).padStart(5,"0");
-    const item = { ...form, id, amount, reference:id + "-" + Math.random().toString(36).slice(2,6).toUpperCase(), status:"pending", created:"Just now", tx:"—" };
+    const item = { ...form, id, amount, reference:id + "-" + Math.random().toString(36).slice(2,6).toUpperCase(), destination:"sandbox:merchant:" + form.network.toLowerCase(), status:"pending", created:"Just now", tx:"—" };
     setRequests(prev => [item, ...prev]);
     setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"" });
     setShowCreate(false);
@@ -65,22 +66,33 @@ function App() {
   function runVerification() {
     const target = requests.find(r => r.id === showVerify);
     if (!target) return;
+    const txHash = "0x" + Array.from({length:64}, () => Math.floor(Math.random()*16).toString(16)).join("");
     const event = {
-      amount: scenario === "underpay" ? target.amount - 12 : scenario === "overpay" ? target.amount + 12 : target.amount,
-      asset: target.asset,
+      amount: scenario === "underpay" ? Math.max(0.01, target.amount - 12) : scenario === "overpay" ? target.amount + 12 : target.amount,
+      asset: scenario === "wrong-asset" ? (target.asset === "USDC" ? "USDT" : "USDC") : target.asset,
       network: scenario === "wrong-network" ? (target.network === "Base" ? "Polygon" : "Base") : target.network,
-      reference: target.reference,
-      tx: "0x" + Math.random().toString(16).slice(2,10) + "…" + Math.random().toString(16).slice(2,6)
+      reference: scenario === "wrong-reference" ? "PB-INVALID-REFERENCE" : target.reference,
+      destination: scenario === "wrong-destination" ? "sandbox:merchant:wrong" : target.destination,
+      txHash
     };
-    const duplicate = scenario === "duplicate";
-    const amountMatch = event.amount === target.amount;
-    const networkMatch = event.network === target.network;
-    const alreadyPaid = target.status === "paid" || duplicate;
-    const passed = amountMatch && networkMatch && !alreadyPaid;
-    const nextStatus = passed ? "paid" : "attention";
-    setRequests(prev => prev.map(r => r.id === target.id ? { ...r, status:nextStatus, tx:event.tx, lastCheck: passed ? "All checks passed" : !amountMatch ? "Amount mismatch" : !networkMatch ? "Network mismatch" : "Duplicate event detected" } : r));
+    const result = verifyPaymentEvent(target, event, {
+      seenTransactionHashes: requests.map(r => r.txHash).filter(Boolean)
+    });
+    const reasonLabels = {
+      underpayment:"Underpayment detected", overpayment:"Overpayment detected",
+      asset_mismatch:"Asset mismatch", network_mismatch:"Network mismatch",
+      reference_mismatch:"Payment reference mismatch", destination_mismatch:"Destination mismatch",
+      duplicate_transaction:"Duplicate transaction detected", request_already_paid:"Request already paid",
+      request_expired:"Request expired", missing_transaction_hash:"Missing transaction hash",
+      invalid_amount:"Invalid amount"
+    };
+    const summary = result.accepted ? "All verification checks passed" : result.reasons.map(reason => reasonLabels[reason] || reason).join(", ");
+    setRequests(prev => prev.map(r => r.id === target.id ? {
+      ...r, status:result.status, tx:txHash.slice(0,6) + "…" + txHash.slice(-4),
+      txHash, lastCheck:summary, verification:result
+    } : r));
     setShowVerify(null);
-    setNotice(passed ? "Sandbox event matched. Request marked verified." : "Sandbox event flagged for review. No automatic approval.");
+    setNotice(result.accepted ? "Sandbox event matched. Request marked verified." : "Sandbox event flagged: " + summary + ".");
   }
 
   async function copyText(value) {
@@ -150,7 +162,7 @@ function App() {
 
     {showCreate && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCreate(false)}}><div className="modal"><div className="modal-header"><div><span className="eyebrow">NEW REQUEST</span><h2>Create payment request</h2><p>Generate a unique sandbox checkout reference.</p></div><button className="icon-button" onClick={()=>setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createRequest}><label>Customer or business name<input required value={form.customer} onChange={e=>setForm({...form,customer:e.target.value})} placeholder="e.g. Acme Studio"/></label><label>Customer email <span className="optional">OPTIONAL</span><input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="accounts@example.com"/></label><div className="form-row"><label>Amount (USD)<input required type="number" min="0.01" step="0.01" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="250.00"/></label><label>Asset<select value={form.asset} onChange={e=>setForm({...form,asset:e.target.value})}><option>USDC</option><option>USDT</option></select></label></div><label>Network<select value={form.network} onChange={e=>setForm({...form,network:e.target.value})}><option>Base</option><option>Polygon</option><option>Ethereum</option><option>Arbitrum</option></select></label><label>Payment description <span className="optional">OPTIONAL</span><input value={form.note} onChange={e=>setForm({...form,note:e.target.value})} placeholder="What is this payment for?"/></label><div className="sandbox-notice"><ShieldCheck size={16}/><span>This creates a sandbox request only. No wallet connection or real payment is involved.</span></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button"><Plus size={16}/>Create request</button></div></form></div></div>}
 
-    {showVerify && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowVerify(null)}}><div className="modal compact-modal"><div className="modal-header"><div><span className="eyebrow">SANDBOX SIMULATOR</span><h2>Simulate payment event</h2><p>Choose an event to test the verification checks.</p></div><button className="icon-button" onClick={()=>setShowVerify(null)}><X size={19}/></button></div><div className="request-summary"><b>{requests.find(r=>r.id===showVerify)?.customer}</b><span>{money(requests.find(r=>r.id===showVerify)?.amount||0)} {requests.find(r=>r.id===showVerify)?.asset} · {requests.find(r=>r.id===showVerify)?.network}</span><small>Reference: {requests.find(r=>r.id===showVerify)?.reference}</small></div><label>Test scenario<select value={scenario} onChange={e=>setScenario(e.target.value)}><option value="match">Matching payment — should verify</option><option value="underpay">Underpayment — should be flagged</option><option value="overpay">Overpayment — should be flagged</option><option value="wrong-network">Wrong network — should be flagged</option><option value="duplicate">Duplicate event — should be flagged</option></select></label><div className="sandbox-notice"><ShieldCheck size={16}/><span>Simulated event only. This does not query a blockchain or move funds.</span></div><div className="modal-actions"><button className="secondary-button" onClick={()=>setShowVerify(null)}>Cancel</button><button className="primary-button" onClick={runVerification}><Zap size={16}/>Run verification</button></div></div></div>}
+    {showVerify && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowVerify(null)}}><div className="modal compact-modal"><div className="modal-header"><div><span className="eyebrow">SANDBOX SIMULATOR</span><h2>Simulate payment event</h2><p>Choose an event to test the verification checks.</p></div><button className="icon-button" onClick={()=>setShowVerify(null)}><X size={19}/></button></div><div className="request-summary"><b>{requests.find(r=>r.id===showVerify)?.customer}</b><span>{money(requests.find(r=>r.id===showVerify)?.amount||0)} {requests.find(r=>r.id===showVerify)?.asset} · {requests.find(r=>r.id===showVerify)?.network}</span><small>Reference: {requests.find(r=>r.id===showVerify)?.reference}</small></div><label>Test scenario<select value={scenario} onChange={e=>setScenario(e.target.value)}><option value="match">Matching payment — should verify</option><option value="underpay">Underpayment — should be flagged</option><option value="overpay">Overpayment — should be flagged</option><option value="wrong-network">Wrong network — should be flagged</option><option value="duplicate">Duplicate event — should be flagged</option><option value="wrong-asset">Wrong asset — should be flagged</option><option value="wrong-reference">Wrong payment reference — should be flagged</option><option value="wrong-destination">Wrong destination — should be flagged</option></select></label><div className="sandbox-notice"><ShieldCheck size={16}/><span>Simulated event only. This does not query a blockchain or move funds.</span></div><div className="modal-actions"><button className="secondary-button" onClick={()=>setShowVerify(null)}>Cancel</button><button className="primary-button" onClick={runVerification}><Zap size={16}/>Run verification</button></div></div></div>}
 
     {showDetails && (()=>{const r=requests.find(x=>x.id===showDetails);if(!r)return null;return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowDetails(null)}}><div className="modal details-modal"><div className="modal-header"><div><span className="eyebrow">PAYMENT REQUEST</span><h2>{r.id}</h2><p>Created {r.created.toLowerCase()}</p></div><button className="icon-button" onClick={()=>setShowDetails(null)}><X size={19}/></button></div><div className="detail-amount">{money(r.amount)} <span>{r.asset}</span></div><Badge status={r.status}/><div className="detail-list"><div><span>Customer</span><b>{r.customer}</b></div><div><span>Email</span><b>{r.email||"Not provided"}</b></div><div><span>Network</span><b>{r.network}</b></div><div><span>Payment reference</span><b>{r.reference}</b></div><div><span>Transaction reference</span><b>{r.tx}</b></div><div><span>Description</span><b>{r.note||"—"}</b></div>{r.lastCheck&&<div><span>Last verification</span><b>{r.lastCheck}</b></div>}</div><div className="detail-actions"><button className="secondary-button" onClick={()=>copyText(r.reference)}><Copy size={15}/>Copy reference</button>{r.status!=="paid"&&r.status!=="expired"&&<button className="primary-button" onClick={()=>{setShowDetails(null);setShowVerify(r.id);setScenario("match")}}><ShieldCheck size={16}/>Run sandbox check</button>}</div></div></div>})()}
   </div>;
