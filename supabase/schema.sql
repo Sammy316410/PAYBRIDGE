@@ -63,10 +63,12 @@ create table if not exists public.payment_events (
 );
 
 create unique index if not exists payment_events_network_tx_hash_uidx
-  on public.payment_events (lower(network), lower(transaction_hash))
+  on public.payment_events (lower(network), transaction_hash)
   where transaction_hash is not null;
 create index if not exists payment_events_request_created_idx
   on public.payment_events (payment_request_id, created_at desc);
+create index if not exists payment_events_merchant_idx
+  on public.payment_events (merchant_id, created_at desc);
 
 create table if not exists public.webhook_endpoints (
   id uuid primary key default gen_random_uuid(),
@@ -78,6 +80,9 @@ create table if not exists public.webhook_endpoints (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+create index if not exists webhook_endpoints_merchant_idx
+  on public.webhook_endpoints (merchant_id, created_at desc);
 
 create table if not exists public.webhook_deliveries (
   id uuid primary key default gen_random_uuid(),
@@ -95,6 +100,13 @@ create table if not exists public.webhook_deliveries (
   created_at timestamptz not null default now(),
   delivered_at timestamptz
 );
+
+create index if not exists webhook_deliveries_endpoint_idx
+  on public.webhook_deliveries (endpoint_id, created_at desc);
+create index if not exists webhook_deliveries_event_idx
+  on public.webhook_deliveries (event_id);
+create index if not exists webhook_deliveries_merchant_idx
+  on public.webhook_deliveries (merchant_id, created_at desc);
 
 create index if not exists webhook_deliveries_queue_idx
   on public.webhook_deliveries (status, next_attempt_at)
