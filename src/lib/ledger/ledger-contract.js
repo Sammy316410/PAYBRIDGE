@@ -1,5 +1,3 @@
-const DECIMAL = /^(?:0|[1-9]\d*)(?:\\.\d+)?$/;
-
 export function normaliseLedgerEntries(entries) {
   if (!Array.isArray(entries) || entries.length < 2) throw new Error("A ledger transaction requires at least two entries.");
   return entries.map((entry, index) => {
