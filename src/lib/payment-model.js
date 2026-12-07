@@ -35,22 +35,36 @@ export function parseAmountToMinorUnits(value, minorUnit) {
   if (minor <= 0n) throw new Error("Amount must be greater than zero.");
   return minor;
 }
+
 export function formatMinorUnits(minorUnits, currencyCode, locale = "en") {
   const currency = FIAT_CURRENCIES[String(currencyCode || "").toUpperCase()];
   if (!currency) throw new Error("Currency is not in the PAYBRIDGE display catalogue.");
   const value = typeof minorUnits === "bigint" ? minorUnits : BigInt(minorUnits);
+  if (value < 0n) throw new Error("Minor units cannot be negative.");
   const scale = 10n ** BigInt(currency.minorUnit);
   const whole = value / scale;
   const fraction = value % scale;
-  const decimal = currency.minorUnit ? `${whole}.${fraction.toString().padStart(currency.minorUnit, "0")}` : whole.toString();
-  return new Intl.NumberFormat(locale, { style: "currency", currency: currency.code, minimumFractionDigits: currency.minorUnit, maximumFractionDigits: currency.minorUnit }).format(Number(decimal));
+  const formatter = new Intl.NumberFormat(locale, {
+    style: "currency", currency: currency.code,
+    minimumFractionDigits: 0, maximumFractionDigits: 0
+  });
+  const parts = formatter.formatToParts(whole);
+  if (currency.minorUnit === 0) return parts.map(part => part.value).join("");
+  const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find(part => part.type === "decimal")?.value || ".";
+  const lastNumericPart = parts.reduce((last, part, index) => ["integer", "group"].includes(part.type) ? index : last, -1);
+  parts.splice(lastNumericPart + 1, 0, { type: "decimal", value: decimal }, {
+    type: "fraction", value: fraction.toString().padStart(currency.minorUnit, "0")
+  });
+  return parts.map(part => part.value).join("");
 }
+
 export function getCurrencyCapability(currencyCode) {
   const code = String(currencyCode || "").trim().toUpperCase();
   const currency = FIAT_CURRENCIES[code];
   if (!currency) return { code, known: false, display: false, transaction: false, settlement: false };
   return { ...currency, known: true };
 }
+
 export function createPaymentIntent(input) {
   if (!input || typeof input !== "object") throw new Error("Payment intent input is required.");
   const amount = String(input.amount ?? "").trim();
@@ -77,7 +91,8 @@ export function createPaymentIntent(input) {
   const assetCode = String(input.assetCode ?? "").trim().toUpperCase();
   const networkCode = String(input.networkCode ?? "").trim().toLowerCase();
   if (!assetCode || !networkCode) throw new Error("Digital-asset payments require both an asset and a network.");
-  if (!/^(?:0|[1-9]\d*)(?:\.\d{1,18})?$/.test(amount) || Number(amount) <= 0) throw new Error("Enter a valid positive digital-asset amount.");
+  const assetMatch = /^(?:0|[1-9]\d*)(?:\.(\d{1,18}))?$/.exec(amount);
+  if (!assetMatch || BigInt(amount.replace(".", "")) <= 0n) throw new Error("Enter a valid positive digital-asset amount.");
   return Object.freeze({
     reference, idempotencyKey, amount, amountMinor: null, currencyCode: null, assetCode, networkCode,
     railType, provider, settlementCurrency: null, status: "created",
