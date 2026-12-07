@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import App from "./App.jsx";
-import { getCurrentUser, signIn, signOut, signUp } from "./lib/auth-api.js";
+import { getCurrentUser, resendConfirmation, signIn, signOut, signUp } from "./lib/auth-api.js";
 import { ensureMerchantProfile } from "./lib/payments-api.js";
 import "./auth.css";
 
@@ -16,6 +16,8 @@ export default function AuthGate() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [canResend, setCanResend] = useState(false);
+  const [resending, setResending] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -53,7 +55,8 @@ export default function AuthGate() {
           setSession(result.session);
           setUser(result.user);
         } else {
-          setMessage("Account created. Check your email to confirm your address, then sign in.");
+          setCanResend(true);
+          setMessage("If this address is registered, a confirmation email may be sent. Check your inbox and spam folder.");
         }
       } else {
         const result = await signIn(email, password);
@@ -65,6 +68,20 @@ export default function AuthGate() {
       setError(err instanceof Error ? err.message : "Authentication failed. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResendConfirmation() {
+    setError("");
+    setMessage("");
+    setResending(true);
+    try {
+      await resendConfirmation(email);
+      setMessage("Confirmation request submitted. Check your inbox and spam folder. If no email arrives, the project email provider must be configured by its administrator.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not request another confirmation email.");
+    } finally {
+      setResending(false);
     }
   }
 
@@ -116,6 +133,11 @@ export default function AuthGate() {
           </label>
           {error && <div className="auth-alert auth-error" role="alert">{error}</div>}
           {message && <div className="auth-alert auth-message" role="status">{message}</div>}
+          {canResend && mode === "signup" && (
+            <button type="button" className="auth-demo-button" onClick={handleResendConfirmation} disabled={resending || !email.trim()}>
+              {resending ? "Requesting email…" : "Resend confirmation email"}
+            </button>
+          )}
           <button className="auth-submit" type="submit" disabled={loading}>
             {loading ? "Please wait…" : mode === "signup" ? "Create workspace" : "Sign in"}
           </button>
