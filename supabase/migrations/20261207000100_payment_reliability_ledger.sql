@@ -138,7 +138,7 @@ create index if not exists pb_ledger_entries_account_idx
 -- Ledger entries may only reference an account in the same currency as the journal.
 create or replace function public.pb_check_ledger_entry_currency()
 returns trigger language plpgsql security definer set search_path = ''
-as $$
+as $pb$
 declare
   v_transaction_currency char(3);
   v_account_currency char(3);
@@ -157,7 +157,7 @@ begin
   end if;
   return new;
 end;
-$$;
+$pb$;
 drop trigger if exists pb_ledger_entry_currency_guard on public.pb_ledger_entries;
 create trigger pb_ledger_entry_currency_guard
 before insert or update on public.pb_ledger_entries
@@ -166,7 +166,7 @@ for each row execute function public.pb_check_ledger_entry_currency();
 -- Posted transactions and their entries cannot be edited or deleted.
 create or replace function public.pb_prevent_posted_ledger_mutation()
 returns trigger language plpgsql set search_path = ''
-as $$
+as $pb$
 declare
   v_transaction_id uuid;
   v_status text;
@@ -179,7 +179,7 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$$;
+$pb$;
 drop trigger if exists pb_ledger_entry_immutable_guard on public.pb_ledger_entries;
 create trigger pb_ledger_entry_immutable_guard
 before update or delete on public.pb_ledger_entries
@@ -204,7 +204,7 @@ for each row execute function public.pb_guard_ledger_transaction_mutation();
 create or replace function public.pb_post_ledger_transaction(p_transaction_id uuid)
 returns public.pb_ledger_transactions
 language plpgsql security definer set search_path = ''
-as $$
+as $pb$
 declare
   v_transaction public.pb_ledger_transactions;
   v_entry_count integer;
@@ -234,7 +234,7 @@ begin
     returning * into v_transaction;
   return v_transaction;
 end;
-$$;
+$pb$;
 
 -- All financial and provider-inbox records are server-only. Service role bypasses RLS.
 alter table public.pb_payment_intents enable row level security;
