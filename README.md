@@ -6,7 +6,7 @@ PAYBRIDGE is a hackathon prototype for merchants who need a clear, auditable way
 
 ## Current build status
 
-The first milestone is a **sandbox-only interactive demo**. It uses sample data and simulated payment events. It does not move money, connect wallets, custody assets, or verify real on-chain transactions.
+The first milestone is an **interactive, sandbox-only dashboard** with sample payment requests, search and status filters, request creation, request details, and simulated verification scenarios. It uses local browser storage. It does not move money, connect wallets, custody assets, or verify real on-chain transactions.
 
 ## Product principles
 
@@ -28,13 +28,14 @@ The first milestone is a **sandbox-only interactive demo**. It uses sample data 
 
 Run `npm install`, then `npm run dev`.
 
-## Planned milestones
+## Milestones
 
 - [x] Product scope and sandbox boundaries
-- [ ] Interactive dashboard
-- [ ] Request lifecycle and event simulation
+- [x] Interactive React dashboard scaffold
+- [x] Request creation, search, filters and details view
+- [x] Sandbox verification scenario UI
+- [ ] Independent verification engine and automated tests
 - [ ] Server-side validation and persistent storage
-- [ ] Automated tests for matching and exception cases
 - [ ] Deployment and recorded demo
 
 ## Track
