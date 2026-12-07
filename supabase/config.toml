@@ -1,3 +1,11 @@
 [functions.verify-payment-event]
 # New publishable/secret API key model: the function validates user JWTs with @supabase/server.
 verify_jwt = false
+
+[functions.create-fiat-checkout]
+# The @supabase/server wrapper validates the merchant JWT and scopes the user context.
+verify_jwt = false
+
+[functions.verify-fiat-checkout]
+# The @supabase/server wrapper validates the merchant JWT and scopes the user context.
+verify_jwt = false
