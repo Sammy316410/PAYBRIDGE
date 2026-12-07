@@ -6,7 +6,7 @@ PAYBRIDGE is a hackathon prototype for merchants who need a clear, auditable way
 
 ## Current build status
 
-The first milestone is an **interactive, sandbox-only dashboard** with sample payment requests, search and status filters, request creation, request details, and simulated verification scenarios. It uses local browser storage. It does not move money, connect wallets, custody assets, or verify real on-chain transactions.
+The current prototype includes an **interactive, sandbox-only dashboard** with sample payment requests, search and status filters, request creation, request details, and simulated verification scenarios. A deterministic verification module validates amount, asset, network, reference, optional destination, duplicate transaction hashes and request state. Automated tests cover matching and exception cases. It uses local browser storage. It does not move money, connect wallets, custody assets, or verify real on-chain transactions.
 
 ## Product principles
 
@@ -21,7 +21,7 @@ The first milestone is an **interactive, sandbox-only dashboard** with sample pa
 1. Merchant creates a payment request.
 2. PAYBRIDGE generates a unique payment reference.
 3. A sandbox payment event is submitted.
-4. The verification engine checks the event against the request.
+4. The deterministic verifier checks the event against the request and reports specific mismatch reasons.
 5. The dashboard records a clear result and audit trail.
 
 ## Development
@@ -34,7 +34,8 @@ Run `npm install`, then `npm run dev`.
 - [x] Interactive React dashboard scaffold
 - [x] Request creation, search, filters and details view
 - [x] Sandbox verification scenario UI
-- [ ] Independent verification engine and automated tests
+- [x] Deterministic sandbox verification engine (amount, asset, network, reference, destination, duplicate hash and request state)
+- [x] Automated verifier tests and CI test command
 - [ ] Server-side validation and persistent storage
 - [ ] Deployment and recorded demo
 
