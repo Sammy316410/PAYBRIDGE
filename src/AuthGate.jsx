@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import App from "./App.jsx";
 import { getCurrentUser, signIn, signOut, signUp } from "./lib/auth-api.js";
+import { ensureMerchantProfile } from "./lib/payments-api.js";
 import "./auth.css";
 
 export default function AuthGate() {
@@ -47,6 +48,7 @@ export default function AuthGate() {
       if (mode === "signup") {
         const result = await signUp(email, password, businessName);
         if (result.session) {
+          await ensureMerchantProfile(result.session.access_token, result.user);
           setSession(result.session);
           setUser(result.user);
         } else {
@@ -54,6 +56,7 @@ export default function AuthGate() {
         }
       } else {
         const result = await signIn(email, password);
+        await ensureMerchantProfile(result.session.access_token, result.user);
         setSession(result.session);
         setUser(result.user);
       }
