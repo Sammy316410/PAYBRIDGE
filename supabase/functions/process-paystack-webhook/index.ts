@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
-import { evaluatePaystackVerification, getPaystackWebhookRetryDelaySeconds, resolvePaystackIntentStatus } from "./_shared/paystack.js";
+import { evaluatePaystackVerification, getPaystackWebhookRetryDelaySeconds, resolvePaystackIntentStatus } from "../_shared/paystack.js";
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
