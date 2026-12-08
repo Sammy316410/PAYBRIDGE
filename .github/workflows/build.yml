@@ -12,7 +12,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/process-paystack-webhook/index.ts supabase/functions/verify-fiat-checkout/index.ts
+      - run: deno check --node-modules-dir=auto supabase/functions/process-paystack-webhook/index.ts supabase/functions/verify-fiat-checkout/index.ts
       - uses: actions/setup-node@v4
         with:
           node-version: 22
