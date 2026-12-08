@@ -124,7 +124,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
           {route==="paybridge" ? <>
             <div className="pb-route-summary"><Globe2 size={18}/><span><b>PAYBRIDGE to PAYBRIDGE</b><small>Global recipient lookup · 10-digit PGAN</small></span></div>
             <label className="pb-field-label">PAYBRIDGE Global Account Number<input inputMode="numeric" maxLength={10} value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\\D/g,"").slice(0,10)});setResolved(null);}} placeholder="Enter 10-digit PGAN"/></label>
-            <div className="pb-demo-hint">Test lookup: <b>{DEMO_PGAN}</b> · Sample account only</div>
+            <div className="pb-demo-hint">Test lookup: <b>{DEMO_PGAN}</b> · Sample account only. Do not enter another person’s real account number.</div>
             <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Find PAYBRIDGE account</button>
           </> : <>
             <div className="pb-route-summary"><Landmark size={18}/><span><b>PAYBRIDGE to local bank</b><small>Domestic transfer simulation only</small></span></div>
@@ -133,7 +133,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
             <label className="pb-field-label">{country==="NG"?"Bank account number":"Account number"}<input inputMode="numeric" value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\\D/g,"").slice(0,17)});setResolved(null);}} placeholder={country==="NG"?"Enter demo account number":"Enter demo account number"}/></label>
             {country==="US"&&<label className="pb-field-label">ABA routing number (demo)<input inputMode="numeric" maxLength={9} value={transfer.routing} onChange={e=>{setTransfer({...transfer,routing:e.target.value.replace(/\\D/g,"").slice(0,9)});setResolved(null);}} placeholder="9 digits"/></label>}
             <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Verify demo recipient</button>
-            <div className="pb-demo-hint">Illustrative bank directory only. Not a complete bank list and not connected to bank account enquiry.</div>
+            <div className="pb-demo-hint">Illustrative directory only — not complete or connected to banks. Use fictitious test values only; never enter real bank account or routing details.</div>
           </>}
           {resolved&&<div className="pb-recipient-confirm"><span><CheckCircle2 size={18}/></span><div><b>{resolved.name}</b><small>{route==="paybridge"?"PAYBRIDGE Global Account · ":""}{resolved.bank?resolved.bank+" · ":""}{resolved.country}</small></div><em>Demo match</em></div>}
           {resolved&&<>
