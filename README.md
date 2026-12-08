@@ -60,7 +60,7 @@ Copy `.env.example` to `.env.local` and add the project's publishable key before
 ## Verification status
 
 - Automated verifier tests and production build: passing in GitHub Actions.
-- Supabase project health/security/performance checks: no findings currently reported.
+- Supabase project is ACTIVE_HEALTHY and critical security checks report no findings. Leaked-password protection remains disabled (plan-limited warning); performance checks identified missing foreign-key indexes, with an additive migration prepared on this branch but not applied to production.
 - Database permission checks: merchants cannot update request status, read/write payment events, read webhook deliveries, or read webhook secret hashes.
 - End-to-end merchant and provider test: **not yet completed**. The Paystack flow requires a Paystack test secret stored in Supabase Edge Function Secrets and a manual hosted-checkout run. No secret should be committed to Git or placed in a Vite variable. See `docs/phase-4-paystack-sandbox.md` and `docs/merchant-flow-test-plan.md`.
 
