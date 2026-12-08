@@ -29,7 +29,7 @@ const DEMO_PGAN = "5556443877";
 const DEMO_RECIPIENT = { name:"PAYBRIDGE Demo Recipient", country:"Nigeria", currency:"NGN" };
 const money = (value,currency) => new Intl.NumberFormat("en-US",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0);
 
-export default function WalletFlows({action,onClose,onComplete,receipt,onReceiptClose}) {
+export default function WalletFlows({action,onClose,onComplete,receipt,onReceiptClose,pinConfigured=false,verifyDemoPin=()=>false}) {
   const [step,setStep] = useState(0);
   const [route,setRoute] = useState("");
   const [country,setCountry] = useState("NG");
@@ -41,6 +41,10 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   const [sort,setSort] = useState("Popular");
   const [language,setLanguage] = useState("EN");
   const [error,setError] = useState("");
+  const [pinEntry,setPinEntry] = useState("");
+  const [pinError,setPinError] = useState("");
+  const [pendingKind,setPendingKind] = useState("");
+  const [pinStep,setPinStep] = useState(false);
   const visibleCards = useMemo(()=>giftCards.filter(card=>(category==="All categories"||card.category===category)&&card.name.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==="A–Z"?a.name.localeCompare(b.name):0),[category,search,sort]);
   if (!action && !receipt) return null;
 
@@ -62,6 +66,12 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
     if(country==="US" && !/^\d{9}$/.test(transfer.routing)) { setError("Enter a 9-digit demo routing number."); setResolved(null); return; }
     setResolved({name:"Demo Bank Recipient",bank:transfer.bank,country:country==="NG"?"Nigeria":"United States",verified:true});
   }
+  function requestPin(kind) { setPendingKind(kind); setPinEntry(""); setPinError(""); setPinStep(true); }
+  function confirmPin() {
+    if (!/^\\d{6}$/.test(pinEntry)) { setPinError("Enter your six-digit demo PIN."); return; }
+    if (!pinConfigured || !verifyDemoPin(pinEntry)) { setPinError("That PIN is incorrect. Try again."); setPinEntry(""); return; }
+    const kind = pendingKind; setPinStep(false); setPendingKind(""); setPinEntry(""); setPinError(""); finish(kind);
+  }
   function finish(kind) {
     const id="PB-"+Date.now().toString(36).toUpperCase();
     const reference=id+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
@@ -81,7 +91,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
 
   if (!action && receipt) return <div className="pb-flow-backdrop"><section className="pb-flow pb-receipt-flow"><div className="pb-receipt-icon"><CheckCircle2 size={34}/></div><span className="pb-kicker">PAYBRIDGE · DEMO RECEIPT</span><h2>{receipt.kind==="transfer"?"Transfer demo recorded":"Gift order demo recorded"}</h2><p className="pb-receipt-subtitle">This is a simulated activity record, not a completed payment.</p><div className="pb-receipt-total">{money(receipt.amount,receipt.currencyCode||"USD")}</div><div className="pb-review-rows"><div><span>Reference</span><b>{receipt.reference}</b></div><div><span>Recipient</span><b>{receipt.customer}</b></div><div><span>Route</span><b>{receipt.route==="paybridge"?"PAYBRIDGE to PAYBRIDGE":receipt.route==="bank"?"PAYBRIDGE to local bank":"Gift-card demo"}</b></div><div><span>Payment status</span><b>Not processed</b></div></div><div className="pb-provider-note"><ShieldCheck size={15}/> {receipt.kind==="transfer"?"No money moved. No bank, wallet or payment network was contacted.":"No redeemable gift-card code was issued and no supplier was charged."}</div><button className="pb-primary" onClick={onReceiptClose}>Return to PAYBRIDGE</button><p className="pb-receipt-ref">Demo reference: {receipt.reference}</p></section></div>;
 
-  return <div className="pb-flow-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
+  return <><div className="pb-flow-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
     <section className={"pb-flow "+(action==="gift"?"pb-gift-flow":"pb-transfer-flow")}>
       <header className="pb-flow-header">
         <button className="pb-back" onClick={()=>{if(action==="gift"){onClose();return;} if(step===2)setStep(1);else if(step===1){setStep(0);setResolved(null);setError("");}else onClose();}} aria-label="Back"><ArrowLeft size={18}/></button>
@@ -111,7 +121,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
             <label>Gift message <small>OPTIONAL</small><input value={gift.message} onChange={e=>setGift({...gift,message:e.target.value})} placeholder="A little something for you"/></label>
             <div className="pb-provider-note"><Gift size={15}/> Demo order only. No redeemable code is issued and no live supplier price has been quoted.</div>
             {error&&<p className="pb-flow-error">{error}</p>}
-            <button className="pb-primary pb-gift-submit" onClick={()=>finish("gift")}>Create demo gift order <ArrowRight size={16}/></button>
+            <button className="pb-primary pb-gift-submit" onClick={()=>requestPin("gift")}>Create demo gift order <ArrowRight size={16}/></button>
           </div>
         </>}
       </> : <>
@@ -148,10 +158,12 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
           {transfer.note&&<p className="pb-review-note">Note: {transfer.note}</p>}
           <div className="pb-provider-note"><ShieldCheck size={15}/> Final review is simulated. Confirming creates a local demo receipt only. No balance is debited and no external transfer is sent.</div>
           {error&&<p className="pb-flow-error">{error}</p>}
-          <button className="pb-primary" onClick={()=>finish("transfer")}><ShieldCheck size={16}/> Record demo transfer</button>
+          <button className="pb-primary" onClick={()=>requestPin("transfer")}><ShieldCheck size={16}/> Record demo transfer</button>
         </div>}
       </>}
       <footer className="pb-flow-footer">PAYBRIDGE <span>Sandbox experience · No real funds moved</span></footer>
     </section>
-  </div>;
+  </div>
+      {pinStep && <div className="pb-pin-backdrop"><section className="pb-pin-panel" role="dialog" aria-modal="true" aria-labelledby="pb-pin-title"><div className="pb-pin-icon"><ShieldCheck size={24}/></div><span className="pb-kicker">PAYBRIDGE · SANDBOX CHECKOUT</span><h2 id="pb-pin-title">Confirm with payment PIN</h2><p>Enter the six-digit demo PIN you created in Identity & Security.</p><label className="pb-pin-label">Payment PIN<input autoFocus inputMode="numeric" autoComplete="off" maxLength={6} value={pinEntry} onChange={e=>{setPinEntry(e.target.value.replace(/\D/g,"").slice(0,6));setPinError("");}} placeholder="••••••"/></label>{pinError&&<p className="pb-flow-error" role="alert">{pinError}</p>}<div className="pb-pin-actions"><button className="pb-secondary-action" onClick={()=>{setPinStep(false);setPendingKind("");setPinEntry("");setPinError("");}}>Cancel</button><button className="pb-primary" onClick={confirmPin}>Confirm demo checkout</button></div><small>Demo only. No funds are moved. This browser-only PIN check is not production security.</small></section></div>}
+    </>;
 }
