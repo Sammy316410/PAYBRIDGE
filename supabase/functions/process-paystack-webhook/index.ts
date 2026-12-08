@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
-import { evaluatePaystackVerification } from "./_shared/paystack.js";
+import { evaluatePaystackVerification, resolvePaystackIntentStatus } from "./_shared/paystack.js";
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -93,7 +93,8 @@ async function processOne(ctx: any, inboxId: string) {
   }
   const evaluation = evaluatePaystackVerification(verifiedData, intent);
   const providerStatus = String(verifiedData.status || "").toLowerCase();
-  let nextStatus = intent.status;
+  const statusResolution = resolvePaystackIntentStatus(providerStatus, intent.status, evaluation.accepted);
+  const nextStatus = statusResolution.status;
   if (evaluation.accepted) {
     const { data: postedLedgerId, error: postingError } = await ctx.supabaseAdmin.rpc("pb_post_verified_payment", {
       p_intent_id: intent.id,
@@ -105,9 +106,6 @@ async function processOne(ctx: any, inboxId: string) {
     if (postingError || !postedLedgerId) return await fail("verified_payment_ledger_posting_failed");
     nextStatus = "paid";
   }
-  else if (providerStatus === "success") nextStatus = "review";
-  else if (["failed", "abandoned"].includes(providerStatus)) nextStatus = "failed";
-  else if (["pending", "ongoing", "processing"].includes(providerStatus)) nextStatus = "processing";
 
   if (nextStatus !== intent.status && !evaluation.accepted) {
     const { error: updateError } = await ctx.supabaseAdmin.from("pb_payment_intents").update({
@@ -132,12 +130,16 @@ async function processOne(ctx: any, inboxId: string) {
     }).eq("id", inboxId);
     return { inboxId, outcome: "payment_verified", reference };
   }
-  if (providerStatus === "success") {
-    await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
+  if (statusResolution.terminal) {
+    const reviewNote = statusResolution.outcome === "payment_requires_review"
+      ? "provider_success_requires_manual_review:" + evaluation.reasons.join(",")
+      : null;
+    const { error: inboxUpdateError } = await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
       status: "processed", processed_at: now, processing_started_at: null,
-      last_error: "provider_success_requires_manual_review:" + evaluation.reasons.join(",")
+      last_error: reviewNote
     }).eq("id", inboxId);
-    return { inboxId, outcome: "payment_requires_review", reference, reasons: evaluation.reasons };
+    if (inboxUpdateError) return await fail("webhook_inbox_completion_failed");
+    return { inboxId, outcome: statusResolution.outcome, reference, reasons: evaluation.reasons };
   }
   return await fail("provider_transaction_not_final:" + providerStatus);
 }
