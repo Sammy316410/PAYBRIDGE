@@ -5,6 +5,7 @@ import { generateDemoGlobalAccountNumber, getMarketProfile } from "./lib/global-
 
 export default function SecurityCenter({ open, onClose }) {
   const [country, setCountry] = useState("NG");
+  const [accountType, setAccountType] = useState("individual");
   const [demoAccountNumber] = useState(() => generateDemoGlobalAccountNumber());
   const [kycStatus, setKycStatus] = useState("Not started");
   const [pinPreview, setPinPreview] = useState(false);
@@ -12,6 +13,10 @@ export default function SecurityCenter({ open, onClose }) {
   const [fraudMonitoring, setFraudMonitoring] = useState(true);
   if (!open) return null;
   const policy = getMarketProfile(country);
+  const verificationMethod = accountType === "business" ? "Business verification (KYB)" : policy.verificationMethod;
+  const verificationSteps = accountType === "business"
+    ? ["Business registration and legal-entity record checks","Beneficial-owner identity and control checks","Authorised representative verification"]
+    : policy.verificationSteps;
 
   return (
     <div className="sc-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -29,14 +34,19 @@ export default function SecurityCenter({ open, onClose }) {
 
         <section className="sc-section">
           <div className="sc-section-heading"><div><h3>Country-specific identity checks</h3><p>Choose a market to preview its verification journey.</p></div><Fingerprint size={20}/></div>
+          <label className="sc-label">Account verification type
+            <select value={accountType} onChange={event => { setAccountType(event.target.value); setKycStatus("Not started"); }}>
+              <option value="individual">Individual account · KYC</option><option value="business">Business account · KYB</option>
+            </select>
+          </label>
           <label className="sc-label">Preview market (simulated travel)
             <select value={country} onChange={event => { setCountry(event.target.value); setKycStatus("Not started"); }}>
               <option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="US">United States</option>
             </select>
           </label>
           <div className="sc-policy">
-            <div className="sc-policy-title"><strong>{policy.countryName}</strong><span>{policy.currencyCode} · {policy.verificationMethod}</span></div>
-            <ol>{policy.verificationSteps.map(step => <li key={step}>{step}</li>)}</ol>
+            <div className="sc-policy-title"><strong>{policy.countryName}</strong><span>{policy.currencyCode} · {verificationMethod}</span></div>
+            <ol>{verificationSteps.map(step => <li key={step}>{step}</li>)}</ol>
             <p>{policy.complianceNote}</p>
           </div>
           <div className="sc-kyc-footer">
