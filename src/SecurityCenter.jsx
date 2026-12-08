@@ -1,27 +1,7 @@
 import { useState } from "react";
 import { ShieldCheck, Fingerprint, Globe2, LockKeyhole, Smartphone, AlertTriangle, CheckCircle2, X } from "lucide-react";
 import "./security-center.css";
-
-const countryPolicies = {
-  NG: {
-    name: "Nigeria", currency: "NGN", symbol: "₦",
-    method: "BVN-based verification",
-    steps: ["BVN identity lookup through an authorised provider", "Face match and liveness check", "Name and date-of-birth consistency review"],
-    note: "Nigerian live onboarding must follow applicable CBN requirements and the authorised partner's KYC tier rules."
-  },
-  GH: {
-    name: "Ghana", currency: "GHS", symbol: "GH₵",
-    method: "Ghana Card verification",
-    steps: ["Ghana Card identity verification", "Biometric or liveness check where required", "Identity record consistency review"],
-    note: "Ghana onboarding must use an approved identity-verification route and comply with local financial-sector requirements."
-  },
-  US: {
-    name: "United States", currency: "USD", symbol: "$",
-    method: "US identity verification",
-    steps: ["SSN or permitted alternative identity information", "Government ID or trusted data-source checks where required", "Identity and address consistency review"],
-    note: "SSN is not the only possible US verification method. Requirements depend on the regulated partner and product."
-  }
-};
+import { getMarketProfile } from "./lib/global-profile.js";
 
 export default function SecurityCenter({ open, onClose }) {
   const [country, setCountry] = useState("NG");
@@ -30,7 +10,7 @@ export default function SecurityCenter({ open, onClose }) {
   const [deviceAlerts, setDeviceAlerts] = useState(true);
   const [fraudMonitoring, setFraudMonitoring] = useState(true);
   if (!open) return null;
-  const policy = countryPolicies[country];
+  const policy = getMarketProfile(country);
 
   return (
     <div className="sc-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
@@ -54,9 +34,9 @@ export default function SecurityCenter({ open, onClose }) {
             </select>
           </label>
           <div className="sc-policy">
-            <div className="sc-policy-title"><strong>{policy.name}</strong><span>{policy.currency} · {policy.method}</span></div>
-            <ol>{policy.steps.map(step => <li key={step}>{step}</li>)}</ol>
-            <p>{policy.note}</p>
+            <div className="sc-policy-title"><strong>{policy.countryName}</strong><span>{policy.currencyCode} · {policy.verificationMethod}</span></div>
+            <ol>{policy.verificationSteps.map(step => <li key={step}>{step}</li>)}</ol>
+            <p>{policy.complianceNote}</p>
           </div>
           <div className="sc-kyc-footer">
             <span className={kycStatus === "Demo passed" ? "sc-pass" : "sc-pending"}>{kycStatus === "Demo passed" ? <CheckCircle2 size={15}/> : <AlertTriangle size={15}/>} {kycStatus}</span>
