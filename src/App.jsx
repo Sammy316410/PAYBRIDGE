@@ -134,7 +134,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
 
   const verifiedCount = requests.filter(r => r.status === "paid").length;
   const pendingCount = requests.filter(r => r.status === "pending").length;
-  const totalVerified = requests.filter(r => r.status === "paid" && r.currencyCode === "USD").reduce((sum,r) => sum + r.amount, 0);
+  const totalVerified = requests. filter(r.currencyCode === "USD" || ["USDC","USDT"].includes(r.asset))
   const networkActivity = ["Base", "Polygon", "Ethereum", "Arbitrum"].map(name => ({name, count:requests.filter(r => r.network === name).length}));
   const recentVerificationActivity = requests.filter(r => r.verification || r.lastCheck).slice(0, 3);
 
