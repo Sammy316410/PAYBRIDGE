@@ -66,7 +66,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
     if(country==="US" && !/^\d{9}$/.test(transfer.routing)) { setError("Enter a 9-digit demo routing number."); setResolved(null); return; }
     setResolved({name:"Demo Bank Recipient",bank:transfer.bank,country:country==="NG"?"Nigeria":"United States",verified:true});
   }
-  function requestPin(kind) { setPendingKind(kind); setPinEntry(""); setPinError(""); setPinStep(true); }
+  function requestPin(kind) { if (!pinConfigured) { setError("Set up a six-digit demo payment PIN in Identity & Security before checkout."); return; } setError(""); setPendingKind(kind); setPinEntry(""); setPinError(""); setPinStep(true); }
   function confirmPin() {
     if (!/^\\d{6}$/.test(pinEntry)) { setPinError("Enter your six-digit demo PIN."); return; }
     if (!pinConfigured || !verifyDemoPin(pinEntry)) { setPinError("That PIN is incorrect. Try again."); setPinEntry(""); return; }
