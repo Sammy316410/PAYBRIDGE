@@ -52,14 +52,14 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   function lookupRecipient() {
     setError("");
     if(route==="paybridge") {
-      if(!/^\\d{10}$/.test(transfer.account)) { setError("Enter a valid 10-digit PAYBRIDGE Global Account Number."); setResolved(null); return; }
+      if(!/^\d{10}$/.test(transfer.account)) { setError("Enter a valid 10-digit PAYBRIDGE Global Account Number."); setResolved(null); return; }
       if(transfer.account!==DEMO_PGAN) { setError("No demo PAYBRIDGE account matches that number. Try the sample PGAN shown below."); setResolved(null); return; }
       setResolved({...DEMO_RECIPIENT,account:transfer.account,verified:true});
       return;
     }
     if(!transfer.bank || !transfer.account.trim()) { setError("Choose a bank and enter the demo account number."); setResolved(null); return; }
-    if(country==="NG" && !/^\\d{10}$/.test(transfer.account)) { setError("Enter a 10-digit Nigerian demo account number."); setResolved(null); return; }
-    if(country==="US" && !/^\\d{9}$/.test(transfer.routing)) { setError("Enter a 9-digit demo routing number."); setResolved(null); return; }
+    if(country==="NG" && !/^\d{10}$/.test(transfer.account)) { setError("Enter a 10-digit Nigerian demo account number."); setResolved(null); return; }
+    if(country==="US" && !/^\d{9}$/.test(transfer.routing)) { setError("Enter a 9-digit demo routing number."); setResolved(null); return; }
     setResolved({name:"Demo Bank Recipient",bank:transfer.bank,country:country==="NG"?"Nigeria":"United States",verified:true});
   }
   function finish(kind) {
@@ -123,15 +123,15 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
         </div> : step===1 ? <div className="pb-transfer-entry">
           {route==="paybridge" ? <>
             <div className="pb-route-summary"><Globe2 size={18}/><span><b>PAYBRIDGE to PAYBRIDGE</b><small>Global recipient lookup · 10-digit PGAN</small></span></div>
-            <label className="pb-field-label">PAYBRIDGE Global Account Number<input inputMode="numeric" maxLength={10} value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\\D/g,"").slice(0,10)});setResolved(null);}} placeholder="Enter 10-digit PGAN"/></label>
+            <label className="pb-field-label">PAYBRIDGE Global Account Number<input inputMode="numeric" maxLength={10} value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,10)});setResolved(null);}} placeholder="Enter 10-digit PGAN"/></label>
             <div className="pb-demo-hint">Test lookup: <b>{DEMO_PGAN}</b> · Sample account only. Do not enter another person’s real account number.</div>
             <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Find PAYBRIDGE account</button>
           </> : <>
             <div className="pb-route-summary"><Landmark size={18}/><span><b>PAYBRIDGE to local bank</b><small>Domestic transfer simulation only</small></span></div>
             <label className="pb-field-label">Recipient bank country<select value={country} onChange={e=>selectCountry(e.target.value)}><option value="NG">Nigeria</option><option value="US">United States</option></select></label>
             <label className="pb-field-label">Select bank<select value={transfer.bank} onChange={e=>{setTransfer({...transfer,bank:e.target.value});setResolved(null);}}><option value="">Choose a {country==="NG"?"Nigerian":"US"} bank</option>{BANKS[country].map(bank=><option key={bank} value={bank}>{bank}</option>)}</select></label>
-            <label className="pb-field-label">{country==="NG"?"Bank account number":"Account number"}<input inputMode="numeric" value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\\D/g,"").slice(0,17)});setResolved(null);}} placeholder={country==="NG"?"Enter demo account number":"Enter demo account number"}/></label>
-            {country==="US"&&<label className="pb-field-label">ABA routing number (demo)<input inputMode="numeric" maxLength={9} value={transfer.routing} onChange={e=>{setTransfer({...transfer,routing:e.target.value.replace(/\\D/g,"").slice(0,9)});setResolved(null);}} placeholder="9 digits"/></label>}
+            <label className="pb-field-label">{country==="NG"?"Bank account number":"Account number"}<input inputMode="numeric" value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,17)});setResolved(null);}} placeholder={country==="NG"?"Enter demo account number":"Enter demo account number"}/></label>
+            {country==="US"&&<label className="pb-field-label">ABA routing number (demo)<input inputMode="numeric" maxLength={9} value={transfer.routing} onChange={e=>{setTransfer({...transfer,routing:e.target.value.replace(/\D/g,"").slice(0,9)});setResolved(null);}} placeholder="9 digits"/></label>}
             <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Verify demo recipient</button>
             <div className="pb-demo-hint">Illustrative directory only — not complete or connected to banks. Use fictitious test values only; never enter real bank account or routing details.</div>
           </>}
