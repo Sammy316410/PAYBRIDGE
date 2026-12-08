@@ -15,7 +15,7 @@ test("display currency follows detected country only in AUTO mode", () => {
 });
 test("demo global account number is ten digits and does not begin with zero", () => {
   const values=[new Uint8Array(20).fill(1)]; const fakeCrypto={getRandomValues:()=>values.shift()||new Uint8Array(20).fill(2)};
-  assert.match(generateDemoGlobalAccountNumber(fakeCrypto),/^[1-9]\\d{9}$/);
+  assert.match(generateDemoGlobalAccountNumber(fakeCrypto),/^[1-9]\d{9}$/);
 });
 test("currency formatter rejects unsupported currency codes", () => {
   assert.match(formatDisplayAmount(1250,"NGN"),/1,250/); assert.throws(()=>formatDisplayAmount(10,"NOT_A_CURRENCY"));
