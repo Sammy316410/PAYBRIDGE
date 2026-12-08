@@ -68,7 +68,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   }
   function requestPin(kind) { if (!pinConfigured) { setError("Set up a six-digit demo payment PIN in Identity & Security before checkout."); return; } setError(""); setPendingKind(kind); setPinEntry(""); setPinError(""); setPinStep(true); }
   function confirmPin() {
-    if (!/^\\d{6}$/.test(pinEntry)) { setPinError("Enter your six-digit demo PIN."); return; }
+    if (!/^\d{6}$/.test(pinEntry)) { setPinError("Enter your six-digit demo PIN."); return; }
     if (!pinConfigured || !verifyDemoPin(pinEntry)) { setPinError("That PIN is incorrect. Try again."); setPinEntry(""); return; }
     const kind = pendingKind; setPinStep(false); setPendingKind(""); setPinEntry(""); setPinError(""); finish(kind);
   }
