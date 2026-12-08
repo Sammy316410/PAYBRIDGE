@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
-import { evaluatePaystackVerification, resolvePaystackIntentStatus } from "./_shared/paystack.js";
+import { evaluatePaystackVerification, getPaystackWebhookRetryDelaySeconds, resolvePaystackIntentStatus } from "./_shared/paystack.js";
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -30,7 +30,7 @@ async function processOne(ctx: any, inboxId: string) {
   if (!claimed) return { inboxId, outcome: "already_claimed" };
 
   const fail = async (reason: string) => {
-    const delaySeconds = Math.min(3600, 30 * (2 ** Math.min(attempts - 1, 7)));
+    const delaySeconds = getPaystackWebhookRetryDelaySeconds(attempts);
     await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
       status: "failed",
       last_error: reason.slice(0, 500),
