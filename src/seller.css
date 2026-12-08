@@ -1,0 +1,65 @@
+.seller{--ink:#101828;--muted:#667085;--line:#e4e7ec;--accent:#4353d8;--soft:#f4f6ff;max-width:760px;margin:0 auto;padding:22px 20px 56px;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.seller *{box-sizing:border-box}
+.seller-header,.seller-brand,.payment-topline,.payments-heading,.form-heading,.share-actions{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.seller-brand{justify-content:flex-start;gap:10px;font-size:19px;letter-spacing:-.04em}
+.seller-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#111936;color:#fff;font-weight:800;font-size:18px}
+.seller .link{border:0;background:transparent;color:var(--accent);font:600 13px system-ui,sans-serif;cursor:pointer;padding:9px 0}
+.seller .mode{display:flex;align-items:center;gap:8px;margin:24px 0 15px;font-size:10px;font-weight:800;letter-spacing:.12em}
+.seller .mode-dot,.seller .status-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#16a36a}
+.seller .demo-mode{color:#9a6700}.seller .demo-mode .mode-dot{background:#d99b24}
+.seller .sandbox-mode{color:#4353d8}.seller .sandbox-mode .mode-dot{background:#4353d8}
+.seller-hero{padding:24px 0 20px}
+.seller-kicker{margin:0 0 8px;color:#667085;font-size:10px;font-weight:800;letter-spacing:.14em}
+.seller-hero h1{max-width:560px;margin:0;color:#101828;font-size:clamp(30px,6vw,46px);line-height:1.04;letter-spacing:-.055em}
+.seller-hero>p:last-child{max-width:560px;margin:13px 0 0;color:#667085;font-size:14px;line-height:1.65}
+.seller .totals{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;margin:4px 0 18px}
+.seller .total-card{min-width:0;padding:17px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.seller .total-primary{background:#111936;color:#fff;border-color:#111936}
+.seller .total-card span,.seller .total-card small{display:block;color:#667085;font-size:11px}
+.seller .total-primary span,.seller .total-primary small{color:#c4cbe0}
+.seller .total-card b{display:block;margin:8px 0 5px;font-size:clamp(20px,4vw,27px);letter-spacing:-.04em;overflow-wrap:anywhere}
+.seller .seller-form,.seller .share-card{display:grid;gap:14px;margin:0 0 18px;padding:20px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:0 8px 28px rgba(16,24,40,.04)}
+.seller .form-heading{margin-bottom:2px}
+.seller h2{margin:0;font-size:18px;letter-spacing:-.025em}
+.seller .form-step{color:#98a2b3;font-size:11px;font-weight:700}
+.seller label{display:grid;gap:7px;color:#344054;font-size:12px;font-weight:650}
+.seller input{width:100%;min-width:0;padding:13px 14px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;color:#101828;font:400 15px system-ui,sans-serif;outline:none}
+.seller input:focus{border-color:#6875e5;box-shadow:0 0 0 3px rgba(67,83,216,.12)}
+.seller input::placeholder{color:#98a2b3}
+.seller .amount-field{display:flex;align-items:center;gap:8px;padding-left:13px;border:1px solid #d0d5dd;border-radius:10px}
+.seller .amount-field:focus-within{border-color:#6875e5;box-shadow:0 0 0 3px rgba(67,83,216,.12)}
+.seller .amount-field span{color:#667085;font-size:16px;font-weight:700}
+.seller .amount-field input{border:0;box-shadow:none!important}
+.seller button,.seller .share-actions a{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:43px;padding:11px 15px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;color:#344054;font:600 13px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.seller button:focus-visible,.seller a:focus-visible{outline:3px solid rgba(67,83,216,.25);outline-offset:2px}
+.seller button:disabled{opacity:.58;cursor:wait}
+.seller button.primary{width:100%;justify-content:space-between;margin-top:2px;padding:14px 16px;border-color:#4353d8;background:#4353d8;color:#fff}
+.seller .form-footnote{margin:0;color:#667085;font-size:11px;line-height:1.55}
+.seller .share-card{border-color:#cdd3ff;background:#f8f9ff}
+.seller .share-card h2{margin-top:-5px}
+.seller .share-card>p:not(.seller-kicker){margin:0;color:#667085;font-size:13px;line-height:1.6}
+.seller .url{margin:0;padding:12px;border:1px solid #e0e4ff;border-radius:10px;background:#fff;color:#344054;font-size:12px;overflow-wrap:anywhere}
+.seller .share-actions{justify-content:flex-start;flex-wrap:wrap}
+.seller .share-actions a{color:#4353d8}
+.seller .notice{position:sticky;bottom:12px;z-index:5;margin:0 0 18px;padding:13px 15px;border:1px solid #d0d5dd;border-radius:11px;background:#101828;color:#fff;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(16,24,40,.18)}
+.seller .payments-section{margin-top:28px}
+.seller .payments-heading{margin-bottom:13px}
+.seller .payments-heading>span{color:#667085;font-size:11px}
+.seller .payment-list{display:grid;gap:10px}
+.seller .payment-card{padding:15px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.seller .payment-topline{align-items:flex-start}
+.seller .payment-topline>div{display:grid;gap:5px;min-width:0}
+.seller .payment-topline b{font-size:13px}
+.seller .payment-topline small{color:#98a2b3;font-size:10px;overflow-wrap:anywhere}
+.seller .payment-topline>strong{font-size:14px;white-space:nowrap}
+.seller .status{display:flex;align-items:center;gap:8px;margin:12px 0;color:#667085;font-size:11px;font-weight:650}
+.seller .status .status-dot{background:#d99b24}
+.seller .status.paid{color:#087443}.seller .status.paid .status-dot{background:#16a36a}
+.seller .status.dead{color:#b42318}.seller .status.dead .status-dot{background:#d92d20}
+.seller .status.review{color:#9a6700}
+.seller .secondary-action{min-height:36px;padding:8px 11px;font-size:11px}
+.seller .empty-state{padding:24px 18px;border:1px dashed #d0d5dd;border-radius:14px;text-align:center;color:#667085;font-size:13px}
+.seller .empty-state strong{color:#344054}
+.seller .empty-state p{margin:7px 0 0;font-size:12px;line-height:1.5}
+.seller-footer{margin-top:28px;padding-top:15px;border-top:1px solid var(--line);color:#98a2b3;font-size:10px;text-align:center}
+@media(max-width:520px){.seller{padding:18px 14px 44px}.seller .totals{grid-template-columns:1fr 1fr}.seller .total-card{padding:14px}.seller .seller-form,.seller .share-card{padding:16px}.seller .payment-topline>strong{font-size:12px}}
