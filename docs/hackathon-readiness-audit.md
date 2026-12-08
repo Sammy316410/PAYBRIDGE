@@ -18,7 +18,7 @@
 8. PGAN, global KYC, payment PIN, production fraud scoring and location-aware FX are not live features. The Trust Centre added for the hackathon is an explicit simulation and policy preview.
 9. Do not deploy unreviewed database migrations to production or enable real-money functionality for the hackathon.
 
-## Acceptance checks before submission
+## Latest automated validation\n- GitHub Actions run 112: `npm test` passed (41 tests) and `npm run build` passed after correcting the new PGAN assertion.\n- Supabase critical security findings: none reported.\n- Read-only privilege check: anon/authenticated roles have no SELECT/INSERT/UPDATE privileges on the internal ledger, payment-intent, webhook-inbox or reconciliation tables.\n- Supabase warning remains: leaked-password protection is disabled.\n\n## Acceptance checks before submission
 - [ ] npm test passes.
 - [ ] npm run build passes.
 - [ ] GitHub Actions runs on the hackathon branch.
