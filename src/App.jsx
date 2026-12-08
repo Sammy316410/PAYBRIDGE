@@ -76,7 +76,10 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [activeScreen, setActiveScreen] = useState("home");
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [walletAction, setWalletAction] = useState(null);
-  const [walletActionRecords, setWalletActionRecords] = useState([]);
+  const [walletActionRecords, setWalletActionRecords] = useState(() => demoMode ? [
+    { id:"DEMO-TX-10482", reference:"PB-DEMO-10482", customer:"Amara Okafor", email:"", amount:85000, currencyCode:"NGN", asset:"NGN", network:"PAYBRIDGE demo transfer", status:"paid", created:"Today, 11:24 AM", tx:"DEMO-10482", note:"Sample transfer receipt · No funds moved", actionType:"transfer", route:"paybridge", destination:"Demo PAYBRIDGE account", lastCheck:"Simulation only — no funds moved" },
+    { id:"DEMO-GC-10481", reference:"PB-DEMO-10481", customer:"Daniel Eze", email:"", amount:25000, currencyCode:"NGN", asset:"NGN", network:"PAYBRIDGE demo gift card", status:"paid", created:"Today, 10:08 AM", tx:"GIFT-10481", note:"Sample gift order · Not redeemable", actionType:"gift", destination:"Demo gift card catalogue", lastCheck:"Simulation only — no supplier charged" }
+  ] : []);
   const [transferForm, setTransferForm] = useState({ recipient:"", account:"", amount:"", currency:"NGN", note:"" });
   const [giftForm, setGiftForm] = useState({ category:"Shopping", value:"25", currency:"USD", recipient:"", email:"", message:"" });
   const [walletReceipt, setWalletReceipt] = useState(null);
@@ -357,14 +360,14 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         </section>
 
         <section className="wallet-balance-card">
-          <div className="wallet-balance-top"><span>PAYMENT ACTIVITY</span><span className="wallet-secure"><ShieldCheck size={14}/> Secure sandbox</span></div>
+          <div className="wallet-balance-top"><span>MY PAYBRIDGE BALANCE</span><span className="wallet-secure"><ShieldCheck size={14}/> DEMO WALLET</span></div>
           <div className="wallet-available-balance">
-            <div><span className="wallet-balance-label">Available balance</span><strong>{balanceVisible ? "Not available yet" : "••••••••"}</strong></div>
+            <div><span className="wallet-balance-label">Available balance · NGN</span><strong>{balanceVisible ? money(2450000, "NGN") : "••••••••"}</strong></div>
             <button type="button" className="wallet-balance-visibility" onClick={() => setBalanceVisible(value => !value)} aria-label={balanceVisible ? "Hide balance" : "Show balance"} title={balanceVisible ? "Hide balance" : "Show balance"}>
               {balanceVisible ? <Eye size={19}/> : <EyeOff size={19}/>}
             </button>
           </div>
-          <p className="wallet-balance-note">Your spendable balance will appear here when the account ledger balance is connected. Verified payment activity is shown separately below; it is not a wallet balance.</p>
+          <p className="wallet-balance-note">Illustrative demo balance only. This amount is fictional, is not held in an account, and cannot be spent or withdrawn.</p>
           <div className="wallet-verified-heading">Verified incoming payments</div>
           {Object.keys(verifiedByCurrency).length
             ? <div className="wallet-currency-totals">{Object.entries(verifiedByCurrency).slice(0,3).map(([currency, amount]) => <div key={currency}><strong>{balanceVisible ? money(amount, currency.length === 3 ? currency : "USD") : "••••••"}</strong><small>{currency} · verified</small></div>)}</div>
