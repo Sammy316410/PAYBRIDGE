@@ -94,7 +94,7 @@ async function processOne(ctx: any, inboxId: string) {
   const evaluation = evaluatePaystackVerification(verifiedData, intent);
   const providerStatus = String(verifiedData.status || "").toLowerCase();
   const statusResolution = resolvePaystackIntentStatus(providerStatus, intent.status, evaluation.accepted);
-  const nextStatus = statusResolution.status;
+  let nextStatus = statusResolution.status;
   if (evaluation.accepted) {
     const { data: postedLedgerId, error: postingError } = await ctx.supabaseAdmin.rpc("pb_post_verified_payment", {
       p_intent_id: intent.id,
