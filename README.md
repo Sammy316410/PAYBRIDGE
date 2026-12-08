@@ -8,6 +8,7 @@ PAYBRIDGE is a hackathon prototype for ordinary merchants who need a clear, audi
 
 The current prototype includes:
 - A public interactive sandbox demo with fictional sample requests and local-only simulated scenarios.
+- An Identity & Security Centre preview with country-specific KYC journeys for Nigeria, Ghana and the United States, a demo-only global account identifier, and clearly labelled security-control previews.
 - Merchant registration and sign-in through Supabase Auth.
 - A persistent merchant workspace for creating and listing payment requests.
 - A server-side sandbox verifier that checks submitted event fields against a merchant-owned request and stores an audit event.
@@ -86,6 +87,8 @@ Run `npm install`, then `npm run dev`.
 - [x] Signed Paystack webhook receiver and internal retry processor deployed
 - [x] Durable webhook retry metadata applied to Supabase\n- [x] Reconciliation run/finding/resolution schema applied to Supabase\n- [x] Sandbox Paystack reconciliation worker deployed (manual invocation; not yet end-to-end tested)\n- [x] Merchant reconciliation endpoint and dashboard view deployed
 - [x] Merchant dashboard fiat checkout form and callback verification wired
+- [x] Country-specific identity and security demo centre
+- [x] Shared country/currency policy module and automated tests
 - [ ] Configure Paystack test API key and webhook signing secret, then complete hosted-checkout and webhook end-to-end tests
 - [ ] Configure a scheduled trigger for the durable webhook retry batch
 - [ ] End-to-end merchant flow test
