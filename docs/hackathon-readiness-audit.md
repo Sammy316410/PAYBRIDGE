@@ -42,3 +42,12 @@
 
 ## Production blockers (not hackathon-demo blockers)
 Authorised banking/payment partners; local KYC/KYB providers; secure server-side PGAN issuance; production session management; payment PIN verification and recovery; fraud/risk operations; FX provider and explicit conversion; real transfer and payout rails; external security assessment; legal/regulatory approvals.
+
+## Transfer-route demo update — 8 December 2026
+- The wallet transfer entry now presents two separate routes: **To PAYBRIDGE** (global PGAN lookup) and **To Other Banks** (domestic-only bank simulation).
+- The demo has one fixed sample PGAN and a single sample recipient. This is a fixture, not a live global directory or account lookup service.
+- The local-bank picker contains illustrative Nigerian and US bank options only. It is explicitly labelled incomplete and is not connected to a bank directory, account-name enquiry, ACH, NIBSS or any payout provider. It must not be represented as complete bank coverage.
+- Nigeria and US local-bank paths are separate. Cross-border bank payouts are not included.
+- Transfer completion creates a local activity/receipt record only. It does not debit a balance, contact a bank, or settle funds.
+- Input validation checks the demo PGAN/account/routing formats. It does not establish account ownership or verify an actual bank account.
+- Before submission, test the two routes with the supplied fictional values, check the invalid-input paths, confirm the review screen and verify the demo-only receipt language. Do not enter real account or routing details.
