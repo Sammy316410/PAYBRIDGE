@@ -36,9 +36,19 @@ export function reconcilePaymentSnapshot({ intent, provider, ledger }) {
   if (!FINAL_PROVIDER_STATUSES.has(provider.status)) {
     return Object.freeze({ finding: "verification_unavailable", actionable: true, reasons: ["provider_status_not_final"] });
   }
+  if (provider.status === "reversed" || provider.status === "refunded") {
+    return Object.freeze({
+      finding: "manual_review",
+      actionable: true,
+      reasons: [provider.status === "reversed" ? "provider_reports_reversal" : "provider_reports_refund"]
+    });
+  }
   if (provider.status === "success" || provider.status === "successful") {
     if (!ledger) return Object.freeze({ finding: "ledger_missing", actionable: true, reasons: ["verified_payment_has_no_ledger_transaction"] });
     if (ledger.status !== "posted") return Object.freeze({ finding: "ledger_unposted", actionable: true, reasons: ["ledger_transaction_is_not_posted"] });
+    if (ledger.currencyCode && String(ledger.currencyCode).toUpperCase() !== provider.currencyCode) {
+      return Object.freeze({ finding: "currency_mismatch", actionable: true, reasons: ["ledger_currency_differs_from_provider"] });
+    }
     if (String(ledger.amountMinor ?? "") !== provider.amountMinor) {
       return Object.freeze({ finding: "ledger_amount_mismatch", actionable: true, reasons: ["ledger_amount_differs_from_provider"] });
     }
