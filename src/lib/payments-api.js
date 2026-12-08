@@ -135,3 +135,68 @@ export async function ensureMerchantProfile(accessToken, user) {
   });
   return (await parseResponse(created))?.[0] ?? null;
 }
+
+/** Create a Paystack sandbox checkout from the authenticated merchant workspace. */
+export async function createFiatCheckout(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/create-fiat-checkout`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({
+      amount: String(input.amount),
+      currencyCode: String(input.currencyCode || "").toUpperCase(),
+      email: String(input.email || "").trim().toLowerCase(),
+      customerName: String(input.customerName || "").trim(),
+      countryCode: input.countryCode || null,
+      idempotencyKey: input.idempotencyKey
+    })
+  });
+  return parseResponse(response);
+}
+
+/** Ask the provider-backed verifier to reconcile one previously created intent. */
+export async function verifyFiatCheckout(accessToken, intentIdOrReference) {
+  requireConfig();
+  const value = String(intentIdOrReference || "").trim();
+  const body = /^[0-9a-f-]{36}$/i.test(value) ? { intentId: value } : { reference: value };
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/verify-fiat-checkout`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify(body)
+  });
+  return parseResponse(response);
+}
+
+/** Load the signed-in merchant's provider-backed fiat intents. */
+export async function listFiatPaymentIntents(accessToken) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/list-fiat-intents`, {
+    method: "GET",
+    headers: headers(accessToken)
+  });
+  const data = await parseResponse(response);
+  return data?.intents ?? [];
+}
+
+
+/** Load reconciliation findings belonging only to the signed-in merchant. */
+export async function listMerchantReconciliation(accessToken) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/merchant-reconciliation`, {
+    method: "GET",
+    headers: headers(accessToken)
+  });
+  const data = await parseResponse(response);
+  return data?.items ?? [];
+}
+
+/** Run a bounded Paystack sandbox reconciliation for the signed-in merchant. */
+export async function runMerchantReconciliation(accessToken, limit = 25, offset = 0) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/merchant-reconciliation`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({ limit: Math.min(25, Math.max(1, Number(limit) || 25)), offset: Math.max(0, Number(offset) || 0) })
+  });
+  return parseResponse(response);
+}

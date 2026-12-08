@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { createPaymentRequest, listPaymentRequests, verifySandboxPayment } from "./lib/payments-api.js";
+import { createFiatCheckout, createPaymentRequest, listFiatPaymentIntents, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
 import { verifyPaymentEvent } from "./verification.js";
+import WalletFlows from "./WalletFlows.jsx";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
   ChevronLeft, ChevronRight, CircleAlert, Clipboard, Clock3, Copy, CreditCard,
-  Download, ExternalLink, Filter, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
-  Plus, Search, ShieldCheck, Sparkles, Wallet, X, Zap
+  Download, ExternalLink, Filter, Gift, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
+  Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, X, Zap
 } from "lucide-react";
 
 const seedRequests = [
@@ -17,7 +18,7 @@ const seedRequests = [
   { id:"PB-20836", customer:"Juniper Market", email:"team@junipermarket.co", amount:760, asset:"USDT", network:"Polygon", reference:"PB-20836-H8D1", status:"paid", created:"Yesterday, 2:33 PM", tx:"0x9de0…7b12", txHash:"0x" + "d".repeat(64), destination:"sandbox:merchant:polygon", note:"Inventory restock", lastCheck:"All checks passed" }
 ];
 
-const money = (value) => new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:2 }).format(value);
+const money = (value, currency = "USD") => new Intl.NumberFormat("en-US", { style:"currency", currency, maximumFractionDigits:2 }).format(value);
 const statusLabel = { paid:"Verified", pending:"Awaiting payment", attention:"Needs review", expired:"Expired" };
 
 function fromDbRow(row) {
@@ -32,6 +33,22 @@ function fromDbRow(row) {
     created: new Date(row.created_at).toLocaleString(), tx: "—", txHash: "",
     note: row.description || metadata.note || "", destination: row.destination,
     lastCheck: rawStatus === "pending" ? "" : "Verification result stored"
+  };
+}
+
+function fromFiatRow(row) {
+  const raw = String(row.status || "pending");
+  const status = ["paid", "reconciled"].includes(raw) ? "paid"
+    : ["failed", "expired", "cancelled"].includes(raw) ? "expired"
+    : ["review", "underpaid", "overpaid", "reconciliation_pending"].includes(raw) ? "attention" : "pending";
+  return {
+    id: row.reference, dbId: row.id, fiatIntentId: row.id, reference: row.reference,
+    customer: row.customerName || "Fiat checkout", email: row.customerEmail || "", amount: Number(row.amount),
+    currencyCode: row.currencyCode, asset: row.currencyCode, network: "Paystack",
+    providerCode: row.providerCode, status, created: new Date(row.createdAt).toLocaleString(),
+    tx: row.providerReference || "—", txHash: "", destination: "Paystack hosted checkout",
+    note: "Provider-backed sandbox checkout",
+    lastCheck: raw === "paid" || raw === "reconciled" ? "Provider verification passed" : raw === "pending" ? "Awaiting provider payment" : raw
   };
 }
 
@@ -51,9 +68,20 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [showVerify, setShowVerify] = useState(null);
   const [showDetails, setShowDetails] = useState(null);
   const [notice, setNotice] = useState("");
-  const [form, setForm] = useState({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"" });
+  const [form, setForm] = useState({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"crypto", currencyCode:"NGN" });
   const [scenario, setScenario] = useState("match");
   const [mobileNav, setMobileNav] = useState(false);
+  const [activeScreen, setActiveScreen] = useState("home");
+  const [walletAction, setWalletAction] = useState(null);
+  const [walletActionRecords, setWalletActionRecords] = useState([]);
+  const [transferForm, setTransferForm] = useState({ recipient:"", account:"", amount:"", currency:"NGN", note:"" });
+  const [giftForm, setGiftForm] = useState({ category:"Shopping", value:"25", currency:"USD", recipient:"", email:"", message:"" });
+  const [walletReceipt, setWalletReceipt] = useState(null);
+  const [showReconciliation, setShowReconciliation] = useState(false);
+  const [reconciliationItems, setReconciliationItems] = useState([]);
+  const [loadingReconciliation, setLoadingReconciliation] = useState(false);
+  const [runningReconciliation, setRunningReconciliation] = useState(false);
+  const [reconciliationOffset, setReconciliationOffset] = useState(0);
 
   useEffect(() => {
     if (demoMode) {
@@ -62,11 +90,33 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     }
     let active = true;
     setLoadingRequests(true);
-    listPaymentRequests(session.access_token)
-      .then((rows) => { if (active) setRequests(rows.map(fromDbRow)); })
+    Promise.all([
+      listPaymentRequests(session.access_token),
+      listFiatPaymentIntents(session.access_token).catch(() => [])
+    ])
+      .then(([rows, fiatIntents]) => { if (active) setRequests([...fiatIntents.map(fromFiatRow), ...rows.map(fromDbRow)]); })
       .catch((error) => { if (active) setNotice("Could not load payment requests: " + error.message); })
       .finally(() => { if (active) setLoadingRequests(false); });
     return () => { active = false; };
+  }, [demoMode, session?.access_token]);
+
+  useEffect(() => {
+    if (demoMode || !session?.access_token) return;
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference") || params.get("trxref");
+    if (!reference) return;
+    window.history.replaceState({}, document.title, window.location.pathname);
+    verifyFiatCheckout(session.access_token, reference)
+      .then(result => {
+        const mapped = result.status === "paid" || result.status === "reconciled" ? "paid"
+          : ["failed", "expired", "cancelled"].includes(result.status) ? "expired"
+          : ["review", "underpaid", "overpaid", "reconciliation_pending"].includes(result.status) ? "attention" : "pending";
+        setRequests(prev => prev.map(item => item.reference === reference
+          ? { ...item, status: mapped, lastCheck: result.accepted ? "Provider verification passed" : (result.reasons || [result.status]).join(", ") }
+          : item));
+        setNotice(result.accepted ? "Paystack confirmed the exact payment." : "Checkout returned. Provider status: " + result.status + ".");
+      })
+      .catch(error => setNotice("Checkout returned, but provider verification needs retry: " + error.message));
   }, [demoMode, session?.access_token]);
 
   const filtered = useMemo(() => requests.filter((r) => {
@@ -77,7 +127,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
 
   const verifiedCount = requests.filter(r => r.status === "paid").length;
   const pendingCount = requests.filter(r => r.status === "pending").length;
-  const totalVerified = requests.filter(r => r.status === "paid").reduce((sum,r) => sum + r.amount, 0);
+  const totalVerified = requests.filter(r => r.status === "paid" && r.currencyCode === "USD").reduce((sum,r) => sum + r.amount, 0);
   const networkActivity = ["Base", "Polygon", "Ethereum", "Arbitrum"].map(name => ({name, count:requests.filter(r => r.network === name).length}));
   const recentVerificationActivity = requests.filter(r => r.verification || r.lastCheck).slice(0, 3);
 
@@ -85,15 +135,39 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     e.preventDefault();
     const amount = Number(form.amount);
     if (!form.customer.trim() || !Number.isFinite(amount) || amount <= 0) return;
+    if (form.paymentType === "fiat" && !form.email.trim()) {
+      setNotice("A customer email is required for a fiat checkout.");
+      return;
+    }
+    if (!demoMode && form.paymentType === "fiat") {
+      try {
+        const result = await createFiatCheckout(session.access_token, {
+          amount: form.amount, currencyCode: form.currencyCode, email: form.email, customerName: form.customer,
+          idempotencyKey: crypto.randomUUID()
+        });
+        if (result.checkoutUrl) {
+          setNotice("Secure Paystack sandbox checkout created. Opening provider checkout…");
+          window.location.assign(result.checkoutUrl);
+          return;
+        }
+        setNotice("Checkout status: " + result.status + ". Retry verification using the same intent; do not create a duplicate.");
+      } catch (error) {
+        setNotice("Fiat checkout could not be created: " + error.message);
+      }
+      return;
+    }
     if (demoMode) {
       const id = "PB-" + Date.now().toString(36).toUpperCase();
       const item = {
-        ...form, id, amount, reference:id + "-" + Math.random().toString(36).slice(2,6).toUpperCase(),
-        destination:"sandbox:merchant:" + form.network.toLowerCase(), status:"pending",
+        ...form, id, amount, asset: form.paymentType === "fiat" ? form.currencyCode : form.asset,
+        currencyCode: form.paymentType === "fiat" ? form.currencyCode : undefined,
+        network: form.paymentType === "fiat" ? "Paystack demo" : form.network,
+        reference:id + "-" + Math.random().toString(36).slice(2,6).toUpperCase(),
+        destination:"sandbox:merchant:" + (form.paymentType === "fiat" ? "paystack" : form.network.toLowerCase()), status:"pending",
         created:"Just now", tx:"—", txHash:""
       };
       setRequests(prev => [item, ...prev]);
-      setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"" });
+      setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"crypto", currencyCode:"NGN" });
       setShowCreate(false);
       setNotice("Demo payment request created locally.");
       return;
@@ -108,7 +182,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         metadata: { customer: form.customer, email: form.email, note: form.note }
       });
       if (row) setRequests(prev => [fromDbRow(row), ...prev]);
-      setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"" });
+      setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"crypto", currencyCode:"NGN" });
       setShowCreate(false);
       setNotice("Payment request saved to the PAYBRIDGE database.");
     } catch (error) {
@@ -119,6 +193,20 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   async function runVerification() {
     const target = requests.find(r => r.id === showVerify);
     if (!target) return;
+    if (target.fiatIntentId && !demoMode) {
+      try {
+        const result = await verifyFiatCheckout(session.access_token, target.fiatIntentId);
+        const nextStatus = result.status === "paid" || result.status === "reconciled" ? "paid"
+          : ["failed", "expired", "cancelled"].includes(result.status) ? "expired"
+          : ["review", "underpaid", "overpaid", "reconciliation_pending"].includes(result.status) ? "attention" : "pending";
+        setRequests(prev => prev.map(r => r.id === target.id ? { ...r, status: nextStatus, lastCheck: result.accepted ? "Provider verification passed" : (result.reasons || [result.status]).join(", ") } : r));
+        setShowVerify(null);
+        setNotice(result.accepted ? "Paystack confirmed the exact payment." : "Provider status: " + result.status + ". " + (result.reasons || []).join(", "));
+      } catch (error) {
+        setNotice("Provider verification failed: " + error.message);
+      }
+      return;
+    }
     const duplicateTarget = requests.find(r => r.txHash && r.network.toLowerCase() === target.network.toLowerCase());
     if (scenario === "duplicate" && !duplicateTarget) {
       setNotice("Verify a payment on this network first, then test the duplicate scenario.");
@@ -173,9 +261,134 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     }
   }
 
+  async function refreshReconciliation(run = false) {
+    if (demoMode) {
+      setNotice("Reconciliation is available in the authenticated merchant workspace, not the local demo.");
+      return;
+    }
+    if (!session?.access_token) return;
+    setLoadingReconciliation(true);
+    if (run) setRunningReconciliation(true);
+    try {
+      if (run) {
+        const result = await runMerchantReconciliation(session.access_token, 25, reconciliationOffset);
+        setReconciliationOffset(result.nextOffset ?? 0);
+        setNotice(`Reconciliation batch complete: ${result.matched} matched, ${result.exceptions} exceptions.`);
+      }
+      const items = await listMerchantReconciliation(session.access_token);
+      setReconciliationItems(items);
+    } catch (error) {
+      setNotice("Reconciliation could not be loaded: " + error.message);
+    } finally {
+      setLoadingReconciliation(false);
+      setRunningReconciliation(false);
+    }
+  }
+
   async function copyText(value) {
     try { await navigator.clipboard.writeText(value); setNotice("Copied to clipboard."); }
     catch { setNotice("Copy is unavailable in this browser."); }
+  }
+
+  const verifiedByCurrency = requests.filter(r => r.status === "paid").reduce((totals, item) => {
+    const currency = item.currencyCode || item.asset || "USD";
+    totals[currency] = (totals[currency] || 0) + Number(item.amount || 0);
+    return totals;
+  }, {});
+  const recentHomeItems = [...walletActionRecords, ...requests].slice(0, 4);
+
+  function completeWalletAction(event) {
+    event.preventDefault();
+    const id = "PB-" + Date.now().toString(36).toUpperCase();
+    const reference = id + "-" + Math.random().toString(36).slice(2,6).toUpperCase();
+    if (walletAction === "transfer") {
+      const amount = Number(transferForm.amount);
+      if (!transferForm.recipient.trim() || !transferForm.account.trim() || !Number.isFinite(amount) || amount <= 0) {
+        setNotice("Enter a recipient, account or wallet reference, and a valid amount.");
+        return;
+      }
+      const record = {
+        id, reference, customer: transferForm.recipient.trim(), email:"", amount,
+        currencyCode:transferForm.currency, asset:transferForm.currency, network:"PAYBRIDGE demo transfer",
+        status:"paid", created:"Just now", tx:"SIM-" + reference.slice(-6),
+        note:transferForm.note || "Sandbox transfer simulation", actionType:"transfer",
+        destination:transferForm.account.trim(), lastCheck:"Simulated successfully — no funds moved"
+      };
+      setWalletActionRecords(prev => [record, ...prev]);
+      setWalletReceipt({ ...record, kind:"transfer", recipientDetail:transferForm.account.trim() });
+      setTransferForm({ recipient:"", account:"", amount:"", currency:"NGN", note:"" });
+    } else if (walletAction === "gift") {
+      const amount = Number(giftForm.value);
+      if (!giftForm.recipient.trim() || !giftForm.email.trim() || !Number.isFinite(amount) || amount <= 0) {
+        setNotice("Enter the recipient's name and a valid email address.");
+        return;
+      }
+      const record = {
+        id, reference, customer:giftForm.recipient.trim(), email:giftForm.email.trim(),
+        amount, currencyCode:giftForm.currency, asset:giftForm.currency, network:"PAYBRIDGE demo gift card",
+        status:"paid", created:"Just now", tx:"GIFT-" + reference.slice(-6),
+        note:giftForm.category + " gift card · " + giftForm.message,
+        actionType:"gift", destination:"Demo gift card catalogue",
+        lastCheck:"Demo purchase completed — not redeemable"
+      };
+      setWalletActionRecords(prev => [record, ...prev]);
+      setWalletReceipt({ ...record, kind:"gift", category:giftForm.category });
+      setGiftForm({ category:"Shopping", value:"25", currency:"USD", recipient:"", email:"", message:"" });
+    }
+    setWalletAction(null);
+  }
+
+  if (activeScreen === "home") {
+    return <div className="wallet-home">
+      <header className="wallet-header">
+        <div className="wallet-brand"><span className="wallet-brand-mark"><ArrowDownLeft size={19}/></span><span>paybridge</span></div>
+        <div className="wallet-header-actions">
+          <span className="wallet-sandbox"><i/>SANDBOX</span>
+          <button className="wallet-avatar" onClick={() => setNotice("Account settings are coming in a later update.")} aria-label="Account">{displayName.slice(0,2).toUpperCase()}</button>
+        </div>
+      </header>
+      <main className="wallet-main">
+        <section className="wallet-greeting">
+          <div><p>YOUR PAYMENT SPACE</p><h1>Hello, {displayName.split(/[\s@]/)[0]} 👋</h1><span>Everything you need to manage payments, in one place.</span></div>
+          <button className="wallet-dashboard-link" onClick={() => setActiveScreen("operations")}><LayoutDashboard size={16}/> Business dashboard <ChevronRight size={16}/></button>
+        </section>
+
+        <section className="wallet-balance-card">
+          <div className="wallet-balance-top"><span>PAYMENT ACTIVITY</span><span className="wallet-secure"><ShieldCheck size={14}/> Secure sandbox</span></div>
+          <div className="wallet-balance-label">Verified incoming payments</div>
+          {Object.keys(verifiedByCurrency).length
+            ? <div className="wallet-currency-totals">{Object.entries(verifiedByCurrency).slice(0,3).map(([currency, amount]) => <div key={currency}><strong>{money(amount, currency.length === 3 ? currency : "USD")}</strong><small>{currency} · verified</small></div>)}</div>
+            : <div className="wallet-no-balance">No verified payments yet</div>}
+          <p className="wallet-balance-note">These are sandbox payment records, not a spendable wallet balance. PAYBRIDGE does not hold customer funds.</p>
+          <button className="wallet-history-link" onClick={() => setActiveScreen("operations")}>View payment activity <ChevronRight size={16}/></button>
+        </section>
+
+        <section className="wallet-actions-section">
+          <div className="wallet-section-heading"><h2>Quick actions</h2><span>Simple tools to get started</span></div>
+          <div className="wallet-action-grid">
+            <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); setForm(current => ({...current, paymentType:"fiat"})); }}><span className="wallet-action-icon green"><Plus size={21}/></span><b>Create payment</b><small>Start a new checkout</small></button>
+            <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); }}><span className="wallet-action-icon blue"><ArrowDownLeft size={21}/></span><b>Receive payment</b><small>Create a payment request</small></button>
+            <button onClick={() => { setWalletReceipt(null); setWalletAction("transfer"); }}><span className="wallet-action-icon purple"><Send size={21}/></span><b>Transfer</b><small>Try a sandbox transfer</small></button>
+            <button onClick={() => { setWalletReceipt(null); setWalletAction("gift"); }}><span className="wallet-action-icon orange"><Gift size={21}/></span><b>Gift cards</b><small>Explore demo gift cards</small></button>
+          </div>
+        </section>
+
+        <section className="wallet-lower-grid">
+          <div className="wallet-panel">
+            <div className="wallet-section-heading"><div><h2>Recent activity</h2><span>Your latest payment requests</span></div><button onClick={() => setActiveScreen("operations")}>See all <ChevronRight size={15}/></button></div>
+            {recentHomeItems.length ? <div className="wallet-activity-list">{recentHomeItems.map(item => <button key={item.id} className="wallet-activity-row" onClick={() => { if (item.actionType) setWalletReceipt({ ...item, kind:item.actionType, recipientDetail:item.destination, category:item.note }); else { setActiveScreen("operations"); setShowDetails(item.id); } }}>
+              <span className={"wallet-activity-icon " + (item.status === "paid" ? "is-paid" : item.status === "attention" ? "is-attention" : "is-pending")}>{item.status === "paid" ? <CheckCircle2 size={17}/> : item.status === "attention" ? <CircleAlert size={17}/> : <Clock3 size={17}/>}</span>
+              <span className="wallet-activity-copy"><b>{item.customer}</b><small>{item.created} · {item.network}</small></span>
+              <span className="wallet-activity-amount"><b>{money(item.amount, item.currencyCode || "USD")}</b><small>{item.actionType ? "Demo completed" : (statusLabel[item.status] || item.status)}</small></span>
+            </button>)}</div> : <div className="wallet-empty-activity">Your payment activity will appear here once you create a request.</div>}
+          </div>
+          <aside className="wallet-help-panel"><span className="wallet-help-icon"><ShieldCheck size={22}/></span><h3>Payments, made clearer.</h3><p>Every payment request has a reference and a verification status, so you can see what has been confirmed and what still needs attention.</p><button onClick={() => setActiveScreen("operations")}>Open payment workspace <ChevronRight size={15}/></button></aside>
+        </section>
+        <footer className="wallet-footer"><span>PAYBRIDGE</span><span>Sandbox environment · No real funds are transferred</span></footer>
+      </main>
+      {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
+      <WalletFlows action={walletAction} receipt={walletReceipt} onClose={()=>setWalletAction(null)} onReceiptClose={()=>setWalletReceipt(null)} onComplete={(record,receipt)=>{setWalletActionRecords(prev=>[record,...prev]);setWalletReceipt(receipt);setWalletAction(null);}}/>
+    </div>;
   }
 
   return <div className="app-shell">
@@ -184,9 +397,11 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
       <div className="workspace-label">WORKSPACE</div>
       <button className="workspace-switch"><div className="workspace-avatar">N</div><span><b>{businessName}</b><small>Business workspace</small></span><ChevronDown size={15}/></button>
       <nav className="side-nav">
+        <button className="nav-item" onClick={() => setActiveScreen("home")}><Wallet size={18}/>Home</button>
         <button className="nav-item active"><LayoutDashboard size={18}/>Overview</button>
         <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>
         <button className="nav-item" onClick={() => setNotice("Settlement reporting is planned for a later milestone.")}><ArrowDownLeft size={18}/>Transactions</button>
+        <button className={"nav-item " + (showReconciliation ? "active" : "")} onClick={() => { setShowReconciliation(value => !value); if (!showReconciliation) refreshReconciliation(false); }}><Activity size={18}/>Reconciliation</button>
         <button className="nav-item" onClick={() => setNotice("Network settings are planned for a later milestone.")}><Globe2 size={18}/>Networks</button>
       </nav>
       <div className="side-divider"/>
@@ -201,7 +416,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
     <main className="main-content">
       <header className="topbar">
         <button className="icon-button mobile-menu" onClick={() => setMobileNav(true)}><Menu size={20}/></button>
-        <div className="breadcrumbs">Workspace <ChevronRight size={14}/> <b>Overview</b></div>
+        <div className="breadcrumbs"><button className="breadcrumbs-home" onClick={() => setActiveScreen("home")}>Home</button><ChevronRight size={14}/> Workspace <ChevronRight size={14}/> <b>Overview</b></div>
         <div className="top-actions"><span className="environment-pill"><span className="live-dot"/>SANDBOX</span><button className="icon-button notification" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/><i/></button><div className="top-avatar">{displayName.slice(0,2).toUpperCase()}</div></div>
       </header>
 
@@ -212,17 +427,38 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         </section>
 
         <section className="metric-grid">
-          <div className="metric-card"><div className="metric-top"><span>Total verified volume</span><span className="metric-icon purple"><Activity size={17}/></span></div><div className="metric-value">{money(totalVerified)}</div><div className="metric-foot"><span className="trend-up"><ArrowUpRight size={14}/>Sandbox data</span><span>Across verified requests</span></div></div>
+          <div className="metric-card"><div className="metric-top"><span>Verified USD volume</span><span className="metric-icon purple"><Activity size={17}/></span></div><div className="metric-value">{money(totalVerified)}</div><div className="metric-foot"><span className="trend-up"><ArrowUpRight size={14}/>Sandbox data</span><span>USD fiat payments only</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Verified requests</span><span className="metric-icon green"><CheckCircle2 size={17}/></span></div><div className="metric-value">{verifiedCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span className="trend-up">All checks passed</span><span>Payment requests</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Awaiting payment</span><span className="metric-icon amber"><Clock3 size={17}/></span></div><div className="metric-value">{pendingCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Open requests</span><span>Awaiting a matching event</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Needs attention</span><span className="metric-icon red"><CircleAlert size={17}/></span></div><div className="metric-value">{requests.filter(r => r.status === "attention").length.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Manual review</span><span>Exceptions detected</span></div></div>
         </section>
 
+        {showReconciliation && <section className="content-card">
+          <div className="table-heading">
+            <div><h2>Payment reconciliation</h2><p>Compare your Paystack sandbox payments with provider records and posted ledger entries.</p></div>
+            <div className="table-tools">
+              <button className="secondary-button" onClick={() => refreshReconciliation(false)} disabled={loadingReconciliation}><Activity size={15}/>Refresh</button>
+              <button className="primary-button" onClick={() => refreshReconciliation(true)} disabled={runningReconciliation || demoMode}><ShieldCheck size={15}/>{runningReconciliation ? "Checking…" : reconciliationOffset ? "Run next batch" : "Run reconciliation"}</button>
+            </div>
+          </div>
+          {demoMode && <div className="sandbox-notice"><ShieldCheck size={16}/><span>Sign in to run reconciliation against real Paystack sandbox records. Demo examples are not provider transactions.</span></div>}
+          <div className="table-scroll"><table><thead><tr><th>PAYMENT REFERENCE</th><th>FINDING</th><th>LOCAL STATUS</th><th>PROVIDER STATUS</th><th>AMOUNT CHECK</th></tr></thead><tbody>
+            {reconciliationItems.map(item => <tr key={item.id}>
+              <td><b>{item.provider_reference || "Unlinked provider record"}</b><small>{item.provider_transaction_id || "No provider transaction ID"}</small></td>
+              <td><span className={"badge " + (item.finding === "matched" ? "badge-paid" : "badge-attention")}>{item.finding.replaceAll("_", " ")}</span></td>
+              <td>{item.local_status || "—"}</td>
+              <td>{item.provider_status || "Unavailable"}</td>
+              <td>{item.local_amount_minor == null ? "—" : `${item.local_amount_minor} ${item.local_currency_code || ""}`}{item.provider_amount_minor != null ? <small>Provider: {item.provider_amount_minor} {item.provider_currency_code || ""}</small> : null}</td>
+            </tr>)}
+            {reconciliationItems.length === 0 && <tr><td colSpan="5" className="empty-state">{loadingReconciliation ? "Loading reconciliation findings…" : "No reconciliation findings yet. Run a check to compare your Paystack sandbox payments."}</td></tr>}
+          </tbody></table></div>
+        </section>}
+
         <section className="content-card">
           <div className="table-heading"><div><h2>Payment requests</h2><p>Track, verify and manage incoming payments.</p></div><button className="secondary-button" onClick={() => setNotice("Export will be available after the backend milestone.")}><Download size={15}/>Export</button></div>
           <div className="table-toolbar"><div className="tabs">{["All requests","Verified","Pending","Needs review"].map(t => <button key={t} className={activeTab===t?"tab active-tab":"tab"} onClick={() => setActiveTab(t)}>{t}<span>{t==="All requests"?requests.length:t==="Verified"?requests.filter(r=>r.status==="paid").length:t==="Pending"?pendingCount:requests.filter(r=>r.status==="attention").length}</span></button>)}</div><div className="table-tools"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search requests..."/></div><button className="filter-button" onClick={() => setNotice("Use the status tabs to filter payment requests.")}><Filter size={15}/><span>Filter</span></button></div></div>
           <div className="table-scroll"><table><thead><tr><th>REQUEST</th><th>AMOUNT</th><th>NETWORK</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody>
-            {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td><b className="amount">{money(r.amount)} <small>{r.asset}</small></b></td><td><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td><Badge status={r.status}/></td><td className="date-cell">{r.created}</td><td><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
+            {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td><b className="amount">{money(r.amount, r.currencyCode || "USD")} <small>{r.asset}</small></b></td><td><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td><Badge status={r.status}/></td><td className="date-cell">{r.created}</td><td><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
             {filtered.length===0 && <tr><td colSpan="6" className="empty-state">{loadingRequests ? "Loading payment requests…" : "No payment requests match this view."}</td></tr>}
           </tbody></table></div>
           <div className="table-footer"><span>Showing <b>{filtered.length}</b> of <b>{requests.length}</b> requests</span><div><button className="pager-button" disabled><ChevronLeft size={16}/></button><button className="pager-button selected-page">1</button><button className="pager-button" disabled><ChevronRight size={16}/></button></div></div>
@@ -238,11 +474,11 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
 
     {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
 
-    {showCreate && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCreate(false)}}><div className="modal"><div className="modal-header"><div><span className="eyebrow">NEW REQUEST</span><h2>Create payment request</h2><p>Generate a unique sandbox checkout reference.</p></div><button className="icon-button" onClick={()=>setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createRequest}><label>Customer or business name<input required value={form.customer} onChange={e=>setForm({...form,customer:e.target.value})} placeholder="e.g. Acme Studio"/></label><label>Customer email <span className="optional">OPTIONAL</span><input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="accounts@example.com"/></label><div className="form-row"><label>Amount (USD)<input required type="number" min="0.01" step="0.01" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="250.00"/></label><label>Asset<select value={form.asset} onChange={e=>setForm({...form,asset:e.target.value})}><option>USDC</option><option>USDT</option></select></label></div><label>Network<select value={form.network} onChange={e=>setForm({...form,network:e.target.value})}><option>Base</option><option>Polygon</option><option>Ethereum</option><option>Arbitrum</option></select></label><label>Payment description <span className="optional">OPTIONAL</span><input value={form.note} onChange={e=>setForm({...form,note:e.target.value})} placeholder="What is this payment for?"/></label><div className="sandbox-notice"><ShieldCheck size={16}/><span>This creates a sandbox request only. No wallet connection or real payment is involved.</span></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button"><Plus size={16}/>Create request</button></div></form></div></div>}
+    {showCreate && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCreate(false)}}><div className="modal"><div className="modal-header"><div><span className="eyebrow">NEW REQUEST</span><h2>Create payment request</h2><p>{form.paymentType === "fiat" ? "Create a provider-backed fiat sandbox checkout." : "Generate a digital-asset sandbox request."}</p></div><button className="icon-button" onClick={()=>setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createRequest}><label>Payment type<select value={form.paymentType} onChange={e=>setForm({...form,paymentType:e.target.value})}><option value="crypto">Digital asset</option><option value="fiat">Fiat currency (Paystack sandbox)</option></select></label><label>Customer or business name<input required value={form.customer} onChange={e=>setForm({...form,customer:e.target.value})} placeholder="e.g. Acme Studio"/></label><label>Customer email {form.paymentType === "fiat" ? <span className="optional">REQUIRED</span> : <span className="optional">OPTIONAL</span>}<input type="email" required={form.paymentType === "fiat"} value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="accounts@example.com"/></label><div className="form-row"><label>Amount ({form.paymentType === "fiat" ? form.currencyCode : "USD"})<input required type="number" min="0.01" step="0.01" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="250.00"/></label>{form.paymentType === "fiat" ? <label>Currency<select value={form.currencyCode} onChange={e=>setForm({...form,currencyCode:e.target.value})}><option>NGN</option><option>USD</option><option>GHS</option><option>KES</option><option>ZAR</option></select></label> : <label>Asset<select value={form.asset} onChange={e=>setForm({...form,asset:e.target.value})}><option>USDC</option><option>USDT</option></select></label>}</div>{form.paymentType !== "fiat" && <label>Network<select value={form.network} onChange={e=>setForm({...form,network:e.target.value})}><option>Base</option><option>Polygon</option><option>Ethereum</option><option>Arbitrum</option></select></label>}<label>Payment description <span className="optional">OPTIONAL</span><input value={form.note} onChange={e=>setForm({...form,note:e.target.value})} placeholder="What is this payment for?"/></label><div className="sandbox-notice"><ShieldCheck size={16}/><span>{form.paymentType === "fiat" ? "Paystack test mode only. Provider checkout must be configured with a test secret; no live funds are processed." : "This creates a sandbox request only. No wallet connection or real payment is involved."}</span></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button"><Plus size={16}/>Create request</button></div></form></div></div>}
 
-    {showVerify && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowVerify(null)}}><div className="modal compact-modal"><div className="modal-header"><div><span className="eyebrow">SANDBOX SIMULATOR</span><h2>Simulate payment event</h2><p>Choose an event to test the verification checks.</p></div><button className="icon-button" onClick={()=>setShowVerify(null)}><X size={19}/></button></div><div className="request-summary"><b>{requests.find(r=>r.id===showVerify)?.customer}</b><span>{money(requests.find(r=>r.id===showVerify)?.amount||0)} {requests.find(r=>r.id===showVerify)?.asset} · {requests.find(r=>r.id===showVerify)?.network}</span><small>Reference: {requests.find(r=>r.id===showVerify)?.reference}</small></div><label>Test scenario<select value={scenario} onChange={e=>setScenario(e.target.value)}><option value="match">Matching payment — should verify</option><option value="underpay">Underpayment — should be flagged</option><option value="overpay">Overpayment — should be flagged</option><option value="wrong-network">Wrong network — should be flagged</option><option value="duplicate">Duplicate event — should be flagged</option><option value="wrong-asset">Wrong asset — should be flagged</option><option value="wrong-reference">Wrong payment reference — should be flagged</option><option value="wrong-destination">Wrong destination — should be flagged</option></select></label><div className="sandbox-notice"><ShieldCheck size={16}/><span>Simulated event only. This does not query a blockchain or move funds.</span></div><div className="modal-actions"><button className="secondary-button" onClick={()=>setShowVerify(null)}>Cancel</button><button className="primary-button" onClick={runVerification}><Zap size={16}/>Run verification</button></div></div></div>}
+    {showVerify && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowVerify(null)}}><div className="modal compact-modal"><div className="modal-header"><div><span className="eyebrow">{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "PROVIDER VERIFICATION" : "SANDBOX SIMULATOR"}</span><h2>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "Check provider payment status" : "Simulate payment event"}</h2><p>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "PAYBRIDGE will query Paystack and compare the exact reference, currency and amount." : "Choose an event to test the verification checks."}</p></div><button className="icon-button" onClick={()=>setShowVerify(null)}><X size={19}/></button></div><div className="request-summary"><b>{requests.find(r=>r.id===showVerify)?.customer}</b><span>{money(requests.find(r=>r.id===showVerify)?.amount||0, requests.find(r=>r.id===showVerify)?.currencyCode || "USD")} {requests.find(r=>r.id===showVerify)?.asset} · {requests.find(r=>r.id===showVerify)?.network}</span><small>Reference: {requests.find(r=>r.id===showVerify)?.reference}</small></div>{!requests.find(r=>r.id===showVerify)?.fiatIntentId && <label>Test scenario<select value={scenario} onChange={e=>setScenario(e.target.value)}><option value="match">Matching payment — should verify</option><option value="underpay">Underpayment — should be flagged</option><option value="overpay">Overpayment — should be flagged</option><option value="wrong-network">Wrong network — should be flagged</option><option value="duplicate">Duplicate event — should be flagged</option><option value="wrong-asset">Wrong asset — should be flagged</option><option value="wrong-reference">Wrong payment reference — should be flagged</option><option value="wrong-destination">Wrong destination — should be flagged</option></select></label>}<div className="sandbox-notice"><ShieldCheck size={16}/><span>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "Provider API check in sandbox mode. PAYBRIDGE will not trust the browser redirect as proof of payment." : "Simulated event only. This does not query a blockchain or move funds."}</span></div><div className="modal-actions"><button className="secondary-button" onClick={()=>setShowVerify(null)}>Cancel</button><button className="primary-button" onClick={runVerification}><Zap size={16}/>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "Verify with Paystack" : "Run verification"}</button></div></div></div>}
 
-    {showDetails && (()=>{const r=requests.find(x=>x.id===showDetails);if(!r)return null;return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowDetails(null)}}><div className="modal details-modal"><div className="modal-header"><div><span className="eyebrow">PAYMENT REQUEST</span><h2>{r.id}</h2><p>Created {r.created.toLowerCase()}</p></div><button className="icon-button" onClick={()=>setShowDetails(null)}><X size={19}/></button></div><div className="detail-amount">{money(r.amount)} <span>{r.asset}</span></div><Badge status={r.status}/><div className="detail-list"><div><span>Customer</span><b>{r.customer}</b></div><div><span>Email</span><b>{r.email||"Not provided"}</b></div><div><span>Network</span><b>{r.network}</b></div><div><span>Payment reference</span><b>{r.reference}</b></div><div><span>Transaction reference</span><b>{r.tx}</b></div><div><span>Description</span><b>{r.note||"—"}</b></div>{r.lastCheck&&<div><span>Last verification</span><b>{r.lastCheck}</b></div>}</div><div className="detail-actions"><button className="secondary-button" onClick={()=>copyText(r.reference)}><Copy size={15}/>Copy reference</button>{r.status!=="paid"&&r.status!=="expired"&&<button className="primary-button" onClick={()=>{setShowDetails(null);setShowVerify(r.id);setScenario("match")}}><ShieldCheck size={16}/>Run sandbox check</button>}</div></div></div>})()}
+    {showDetails && (()=>{const r=requests.find(x=>x.id===showDetails);if(!r)return null;return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowDetails(null)}}><div className="modal details-modal"><div className="modal-header"><div><span className="eyebrow">PAYMENT REQUEST</span><h2>{r.id}</h2><p>Created {r.created.toLowerCase()}</p></div><button className="icon-button" onClick={()=>setShowDetails(null)}><X size={19}/></button></div><div className="detail-amount">{money(r.amount, r.currencyCode || "USD")} <span>{r.asset}</span></div><Badge status={r.status}/><div className="detail-list"><div><span>Customer</span><b>{r.customer}</b></div><div><span>Email</span><b>{r.email||"Not provided"}</b></div><div><span>Network</span><b>{r.network}</b></div><div><span>Payment reference</span><b>{r.reference}</b></div><div><span>Transaction reference</span><b>{r.tx}</b></div><div><span>Description</span><b>{r.note||"—"}</b></div>{r.lastCheck&&<div><span>Last verification</span><b>{r.lastCheck}</b></div>}</div><div className="detail-actions"><button className="secondary-button" onClick={()=>copyText(r.reference)}><Copy size={15}/>Copy reference</button>{r.status!=="paid"&&r.status!=="expired"&&<button className="primary-button" onClick={()=>{setShowDetails(null);setShowVerify(r.id);setScenario("match")}}><ShieldCheck size={16}/>{r.fiatIntentId ? "Verify provider payment" : "Run sandbox check"}</button>}</div></div></div>})()}
   </div>;
 }
 
