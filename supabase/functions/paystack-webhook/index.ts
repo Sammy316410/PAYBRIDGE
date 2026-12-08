@@ -1,6 +1,6 @@
 /// <reference types="jsr:@supabase/functions-js/edge-runtime.d.ts" />
 import { withSupabase } from "npm:@supabase/server";
-import { verifyPaystackWebhookSignature } from "./_shared/paystack.js";
+import { verifyPaystackWebhookSignature } from "../_shared/paystack.js";
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
