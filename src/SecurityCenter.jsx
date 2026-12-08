@@ -23,7 +23,7 @@ export default function SecurityCenter({ open, onClose }) {
 
         <section className="sc-account">
           <div className="sc-account-icon"><Globe2 size={20}/></div>
-          <div><span>DEMO GLOBAL ACCOUNT NUMBER</span><strong>{demoAccountNumber.replace(/(\\d{3})(\\d{3})(\\d{4})/, "$1 $2 $3")}</strong><small>Random demo identifier only · Not assigned, reserved or transferable</small></div>
+          <div><span>DEMO GLOBAL ACCOUNT NUMBER</span><strong>{demoAccountNumber.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3")}</strong><small>Random demo identifier only · Not assigned, reserved or transferable</small></div>
           <span className="sc-status">DEMO</span>
         </section>
 
