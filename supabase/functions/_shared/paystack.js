@@ -129,3 +129,10 @@ export function resolvePaystackIntentStatus(providerStatus, currentStatus, accep
   }
   return Object.freeze({ status: String(currentStatus || "unknown"), outcome: "provider_status_unrecognised", terminal: false });
 }
+
+/** Exponential retry delay for durable webhook processing, capped at one hour. */
+export function getPaystackWebhookRetryDelaySeconds(attempts) {
+  const count = Number(attempts);
+  if (!Number.isSafeInteger(count) || count < 1) throw new Error("Webhook attempt count must be a positive integer.");
+  return Math.min(3600, 30 * (2 ** Math.min(count - 1, 7)));
+}
