@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFiatCheckout, createPaymentRequest, listFiatPaymentIntents, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
 import { verifyPaymentEvent } from "./verification.js";
 import WalletFlows from "./WalletFlows.jsx";
+import SecurityCenter from "./SecurityCenter.jsx";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
   ChevronLeft, ChevronRight, CircleAlert, Clipboard, Clock3, Copy, CreditCard,
@@ -71,6 +72,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [form, setForm] = useState({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"crypto", currencyCode:"NGN" });
   const [scenario, setScenario] = useState("match");
   const [mobileNav, setMobileNav] = useState(false);
+  const [showSecurityCenter, setShowSecurityCenter] = useState(false);
   const [activeScreen, setActiveScreen] = useState("home");
   const [walletAction, setWalletAction] = useState(null);
   const [walletActionRecords, setWalletActionRecords] = useState([]);
@@ -344,7 +346,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         <div className="wallet-brand"><span className="wallet-brand-mark"><ArrowDownLeft size={19}/></span><span>paybridge</span></div>
         <div className="wallet-header-actions">
           <span className="wallet-sandbox"><i/>SANDBOX</span>
-          <button className="wallet-avatar" onClick={() => setNotice("Account settings are coming in a later update.")} aria-label="Account">{displayName.slice(0,2).toUpperCase()}</button>
+          <button className="wallet-avatar" onClick={() => setShowSecurityCenter(true)} aria-label="Open identity and security centre">{displayName.slice(0,2).toUpperCase()}</button>
         </div>
       </header>
       <main className="wallet-main">
@@ -388,6 +390,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
       </main>
       {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
       <WalletFlows action={walletAction} receipt={walletReceipt} onClose={()=>setWalletAction(null)} onReceiptClose={()=>setWalletReceipt(null)} onComplete={(record,receipt)=>{setWalletActionRecords(prev=>[record,...prev]);setWalletReceipt(receipt);setWalletAction(null);}}/>
+      <SecurityCenter open={showSecurityCenter} onClose={() => setShowSecurityCenter(false)} />
     </div>;
   }
 
