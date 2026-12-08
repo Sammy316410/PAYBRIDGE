@@ -1,0 +1,41 @@
+name: Deploy PAYBRIDGE preview to Cloudflare
+
+on:
+  push:
+    branches:
+      - paybridge-safe-upgrade
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paybridge-cloudflare-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build preview assets
+        run: npm run build
+
+      - name: Deploy isolated preview Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: e1e326fa2456f383016df300ecc8b1d5
+          command: deploy --config wrangler.toml --name paybridge-preview
