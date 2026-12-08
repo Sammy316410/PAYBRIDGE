@@ -1,0 +1,43 @@
+name: Deploy PAYBRIDGE to Cloudflare
+
+on:
+  push:
+    branches:
+      - hackathon-financial-app-demo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paybridge-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build production assets
+        run: npm run build
+
+      - name: Deploy static app to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: e1e326fa2456f383016df300ecc8b1d5
+          command: deploy --config wrangler.toml
