@@ -73,6 +73,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [scenario, setScenario] = useState("match");
   const [mobileNav, setMobileNav] = useState(false);
   const [showSecurityCenter, setShowSecurityCenter] = useState(false);
+  const [demoPaymentPin, setDemoPaymentPin] = useState("");
   const [activeScreen, setActiveScreen] = useState("home");
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [walletAction, setWalletAction] = useState(null);
@@ -399,8 +400,8 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
         <footer className="wallet-footer"><span>PAYBRIDGE</span><span>Sandbox environment · No real funds are transferred</span></footer>
       </main>
       {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
-      <WalletFlows action={walletAction} receipt={walletReceipt} onClose={()=>setWalletAction(null)} onReceiptClose={()=>setWalletReceipt(null)} onComplete={(record,receipt)=>{setWalletActionRecords(prev=>[record,...prev]);setWalletReceipt(receipt);setWalletAction(null);}}/>
-      <SecurityCenter open={showSecurityCenter} onClose={() => setShowSecurityCenter(false)} />
+      <WalletFlows pinConfigured={Boolean(demoPaymentPin)} verifyDemoPin={(candidate) => Boolean(demoPaymentPin) && candidate === demoPaymentPin} action={walletAction} receipt={walletReceipt} onClose={()=>setWalletAction(null)} onReceiptClose={()=>setWalletReceipt(null)} onComplete={(record,receipt)=>{setWalletActionRecords(prev=>[record,...prev]);setWalletReceipt(receipt);setWalletAction(null);}}/>
+      <SecurityCenter open={showSecurityCenter} onClose={() => setShowSecurityCenter(false)} demoPinConfigured={Boolean(demoPaymentPin)} onSetDemoPin={setDemoPaymentPin} />
     </div>;
   }
 
