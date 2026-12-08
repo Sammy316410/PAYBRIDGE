@@ -111,3 +111,21 @@ export async function verifyPaystackWebhookSignature({
   }
   return false;
 }
+
+/**
+ * Keep non-final checkout states usable. Paystack's "abandoned" means the
+ * customer did not complete checkout; it is not a failed payment.
+ */
+export function resolvePaystackIntentStatus(providerStatus, currentStatus, accepted = false) {
+  if (accepted) return Object.freeze({ status: "paid", outcome: "payment_verified", terminal: true });
+  const status = String(providerStatus || "").trim().toLowerCase();
+  if (status === "success") return Object.freeze({ status: "review", outcome: "payment_requires_review", terminal: true });
+  if (status === "failed") return Object.freeze({ status: "failed", outcome: "payment_failed", terminal: true });
+  if (["pending", "ongoing", "processing"].includes(status)) {
+    return Object.freeze({ status: "processing", outcome: "payment_processing", terminal: false });
+  }
+  if (status === "abandoned") {
+    return Object.freeze({ status: String(currentStatus || "pending"), outcome: "checkout_not_completed", terminal: true });
+  }
+  return Object.freeze({ status: String(currentStatus || "unknown"), outcome: "provider_status_unrecognised", terminal: false });
+}
