@@ -44,7 +44,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   let amountMinor: string;
   try { amountMinor = parseFiatAmountToMinor(amountDecimal, currencyCode); }
-  catch (error) { return reply({ error: error.message }, 400); }
+  catch (error) { return reply({ error: error instanceof Error ? error.message : "invalid_checkout_amount" }, 400); }
 
   const canonicalRequest = JSON.stringify({ amountDecimal, amountMinor, currencyCode, email, customerName, countryCode, provider: "paystack", mode: "sandbox" });
   const requestHash = await sha256(canonicalRequest);
@@ -99,7 +99,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     });
   } catch (error) {
     await ctx.supabaseAdmin.from("pb_payment_intents").update({ status: "failed" }).eq("id", intent.id);
-    return reply({ error: error.message }, 400);
+    return reply({ error: error instanceof Error ? error.message : "invalid_checkout_payload" }, 400);
   }
 
   let providerResponse: Response;
