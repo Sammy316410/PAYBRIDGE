@@ -6,7 +6,7 @@ import SecurityCenter from "./SecurityCenter.jsx";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
   ChevronLeft, ChevronRight, CircleAlert, Clipboard, Clock3, Copy, CreditCard,
-  Download, ExternalLink, Filter, Gift, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
+  Download, ExternalLink, Eye, EyeOff, Filter, Gift, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
   Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, X, Zap
 } from "lucide-react";
 
@@ -74,6 +74,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [mobileNav, setMobileNav] = useState(false);
   const [showSecurityCenter, setShowSecurityCenter] = useState(false);
   const [activeScreen, setActiveScreen] = useState("home");
+  const [balanceVisible, setBalanceVisible] = useState(true);
   const [walletAction, setWalletAction] = useState(null);
   const [walletActionRecords, setWalletActionRecords] = useState([]);
   const [transferForm, setTransferForm] = useState({ recipient:"", account:"", amount:"", currency:"NGN", note:"" });
@@ -357,11 +358,17 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
 
         <section className="wallet-balance-card">
           <div className="wallet-balance-top"><span>PAYMENT ACTIVITY</span><span className="wallet-secure"><ShieldCheck size={14}/> Secure sandbox</span></div>
-          <div className="wallet-balance-label">Verified incoming payments</div>
+          <div className="wallet-available-balance">
+            <div><span className="wallet-balance-label">Available balance</span><strong>{balanceVisible ? "Not available yet" : "••••••••"}</strong></div>
+            <button type="button" className="wallet-balance-visibility" onClick={() => setBalanceVisible(value => !value)} aria-label={balanceVisible ? "Hide balance" : "Show balance"} title={balanceVisible ? "Hide balance" : "Show balance"}>
+              {balanceVisible ? <Eye size={19}/> : <EyeOff size={19}/>}
+            </button>
+          </div>
+          <p className="wallet-balance-note">Your spendable balance will appear here when the account ledger balance is connected. Verified payment activity is shown separately below; it is not a wallet balance.</p>
+          <div className="wallet-verified-heading">Verified incoming payments</div>
           {Object.keys(verifiedByCurrency).length
-            ? <div className="wallet-currency-totals">{Object.entries(verifiedByCurrency).slice(0,3).map(([currency, amount]) => <div key={currency}><strong>{money(amount, currency.length === 3 ? currency : "USD")}</strong><small>{currency} · verified</small></div>)}</div>
-            : <div className="wallet-no-balance">No verified payments yet</div>}
-          <p className="wallet-balance-note">These are sandbox payment records, not a spendable wallet balance. PAYBRIDGE does not hold customer funds.</p>
+            ? <div className="wallet-currency-totals">{Object.entries(verifiedByCurrency).slice(0,3).map(([currency, amount]) => <div key={currency}><strong>{balanceVisible ? money(amount, currency.length === 3 ? currency : "USD") : "••••••"}</strong><small>{currency} · verified</small></div>)}</div>
+            : <div className="wallet-no-balance">{balanceVisible ? "No verified payments yet" : "••••••••"}</div>}
           <button className="wallet-history-link" onClick={() => setActiveScreen("operations")}>View payment activity <ChevronRight size={16}/></button>
         </section>
 
