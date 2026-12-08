@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { ShieldCheck, Fingerprint, Globe2, LockKeyhole, Smartphone, AlertTriangle, CheckCircle2, X } from "lucide-react";
 import "./security-center.css";
-import { getMarketProfile } from "./lib/global-profile.js";
+import { generateDemoGlobalAccountNumber, getMarketProfile } from "./lib/global-profile.js";
 
 export default function SecurityCenter({ open, onClose }) {
   const [country, setCountry] = useState("NG");
+  const [demoAccountNumber] = useState(() => generateDemoGlobalAccountNumber());
   const [kycStatus, setKycStatus] = useState("Not started");
   const [pinPreview, setPinPreview] = useState(false);
   const [deviceAlerts, setDeviceAlerts] = useState(true);
@@ -22,13 +23,13 @@ export default function SecurityCenter({ open, onClose }) {
 
         <section className="sc-account">
           <div className="sc-account-icon"><Globe2 size={20}/></div>
-          <div><span>DEMO GLOBAL ACCOUNT NUMBER</span><strong>555 644 3877</strong><small>Illustrative only · Not an assigned or transferable account number</small></div>
+          <div><span>DEMO GLOBAL ACCOUNT NUMBER</span><strong>{demoAccountNumber.replace(/(\\d{3})(\\d{3})(\\d{4})/, "$1 $2 $3")}</strong><small>Random demo identifier only · Not assigned, reserved or transferable</small></div>
           <span className="sc-status">DEMO</span>
         </section>
 
         <section className="sc-section">
           <div className="sc-section-heading"><div><h3>Country-specific identity checks</h3><p>Choose a market to preview its verification journey.</p></div><Fingerprint size={20}/></div>
-          <label className="sc-label">Verification country
+          <label className="sc-label">Preview market (simulated travel)
             <select value={country} onChange={event => { setCountry(event.target.value); setKycStatus("Not started"); }}>
               <option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="US">United States</option>
             </select>
