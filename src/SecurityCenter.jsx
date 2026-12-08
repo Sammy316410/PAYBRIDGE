@@ -3,12 +3,14 @@ import { ShieldCheck, Fingerprint, Globe2, LockKeyhole, Smartphone, AlertTriangl
 import "./security-center.css";
 import { generateDemoGlobalAccountNumber, getMarketProfile } from "./lib/global-profile.js";
 
-export default function SecurityCenter({ open, onClose }) {
+export default function SecurityCenter({ open, onClose, demoPinConfigured = false, onSetDemoPin }) {
   const [country, setCountry] = useState("NG");
   const [accountType, setAccountType] = useState("individual");
   const [demoAccountNumber] = useState(() => generateDemoGlobalAccountNumber());
   const [kycStatus, setKycStatus] = useState("Not started");
-  const [pinPreview, setPinPreview] = useState(false);
+  const [pinEntry, setPinEntry] = useState("");
+  const [pinConfirm, setPinConfirm] = useState("");
+  const [pinMessage, setPinMessage] = useState("");
   const [deviceAlerts, setDeviceAlerts] = useState(true);
   const [fraudMonitoring, setFraudMonitoring] = useState(true);
   if (!open) return null;
@@ -59,10 +61,17 @@ export default function SecurityCenter({ open, onClose }) {
         <section className="sc-section">
           <div className="sc-section-heading"><div><h3>Account protection</h3><p>Separate account access from payment authorisation.</p></div><ShieldCheck size={20}/></div>
           <div className="sc-control-row"><div className="sc-control-icon"><LockKeyhole size={17}/></div><div><strong>Login protection</strong><small>Password/passkey and session controls</small></div><span className="sc-enabled">Core</span></div>
-          <div className="sc-control-row"><div className="sc-control-icon"><LockKeyhole size={17}/></div><div><strong>Separate payment PIN</strong><small>{pinPreview ? "Demo setup preview enabled" : "Separate from the login credential"}</small></div><button className={pinPreview ? "sc-toggle on" : "sc-toggle"} onClick={() => setPinPreview(value => !value)}>{pinPreview ? "Preview on" : "Preview"}</button></div>
+          <div className="sc-control-row"><div className="sc-control-icon"><LockKeyhole size={17}/></div><div><strong>Separate payment PIN</strong><small>{demoPinConfigured ? "A session-only demo PIN is set" : "Create a six-digit PIN for checkout testing"}</small></div><span className={demoPinConfigured ? "sc-enabled" : "sc-pending"}>{demoPinConfigured ? "Set" : "Not set"}</span></div>
+          <div className="sc-pin-setup">
+            <label className="sc-label">New six-digit demo PIN<input inputMode="numeric" autoComplete="off" maxLength={6} value={pinEntry} onChange={event => { setPinEntry(event.target.value.replace(/\D/g, "").slice(0,6)); setPinMessage(""); }} placeholder="Enter 6 digits" /></label>
+            <label className="sc-label">Confirm demo PIN<input inputMode="numeric" autoComplete="off" maxLength={6} value={pinConfirm} onChange={event => { setPinConfirm(event.target.value.replace(/\D/g, "").slice(0,6)); setPinMessage(""); }} placeholder="Re-enter 6 digits" /></label>
+            {pinMessage && <p className="sc-pin-message" role="status">{pinMessage}</p>}
+            <button className="sc-pin-save" onClick={() => { if (!/^\d{6}$/.test(pinEntry)) { setPinMessage("Enter exactly six digits."); return; } if (pinEntry !== pinConfirm) { setPinMessage("The PIN entries do not match."); return; } onSetDemoPin?.(pinEntry); setPinEntry(""); setPinConfirm(""); setPinMessage("Demo PIN set for this session. It will reset when you leave or reload."); }}>Save demo PIN</button>
+            {demoPinConfigured && <button className="sc-pin-reset" onClick={() => { onSetDemoPin?.(""); setPinEntry(""); setPinConfirm(""); setPinMessage("Demo PIN cleared."); }}>Clear demo PIN</button>}
+          </div>
           <div className="sc-control-row"><div className="sc-control-icon"><Smartphone size={17}/></div><div><strong>New-device alerts</strong><small>Notify users about unfamiliar sign-ins</small></div><button className={deviceAlerts ? "sc-toggle on" : "sc-toggle"} onClick={() => setDeviceAlerts(value => !value)}>{deviceAlerts ? "On" : "Off"}</button></div>
           <div className="sc-control-row"><div className="sc-control-icon"><ShieldCheck size={17}/></div><div><strong>Fraud monitoring</strong><small>Risk checks, velocity limits and review flags</small></div><button className={fraudMonitoring ? "sc-toggle on" : "sc-toggle"} onClick={() => setFraudMonitoring(value => !value)}>{fraudMonitoring ? "On" : "Off"}</button></div>
-          <small className="sc-disclaimer">These are interactive security-policy previews, not live authentication, PIN storage, device monitoring or fraud detection controls.</small>
+          <small className="sc-disclaimer">This is a session-only checkout demonstration. The PIN is held in browser memory, is not stored securely or sent to a server, and is not suitable for real payments.</small>
         </section>
       </section>
     </div>
