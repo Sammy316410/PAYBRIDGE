@@ -52,7 +52,7 @@ import {
   verifyPaystackWebhookSignature
 } from "../supabase/functions/_shared/paystack.js";
 import { createHmac } from "node:crypto";
-import { resolvePaystackIntentStatus } from "../supabase/functions/_shared/paystack.js";
+import { getPaystackWebhookRetryDelaySeconds, resolvePaystackIntentStatus } from "../supabase/functions/_shared/paystack.js";
 
 test("parses Paystack's versioned signature header and rejects malformed values", () => {
   const signature = "a".repeat(128);
@@ -134,4 +134,20 @@ test("Paystack pending provider responses remain retryable processing states", (
   assert.deepEqual(resolvePaystackIntentStatus("unrecognised", "pending"), {
     status: "pending", outcome: "provider_status_unrecognised", terminal: false
   });
+});
+
+
+test("Paystack webhook retries use bounded exponential backoff", () => {
+  assert.equal(getPaystackWebhookRetryDelaySeconds(1), 30);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(2), 60);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(3), 120);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(7), 1920);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(8), 3600);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(100), 3600);
+});
+
+test("Paystack webhook retry policy rejects invalid attempt counts", () => {
+  for (const attempts of [0, -1, 1.5, NaN, Infinity, "bad"]) {
+    assert.throws(() => getPaystackWebhookRetryDelaySeconds(attempts));
+  }
 });
