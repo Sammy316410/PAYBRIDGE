@@ -82,7 +82,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     nextStatus = "paid";
   }
   else if (providerBody.data.status === "success") nextStatus = "review";
-  else if (["failed", "abandoned"].includes(String(providerBody.data.status || "").toLowerCase())) nextStatus = "failed";
+  // "abandoned" only means the customer has not finished, so the payment link must stay usable.
+  else if (String(providerBody.data.status || "").toLowerCase() === "failed") nextStatus = "failed";
   else if (["pending", "ongoing", "processing"].includes(String(providerBody.data.status || "").toLowerCase())) nextStatus = "processing";
 
   if (nextStatus !== intent.status && !evaluation.accepted) {

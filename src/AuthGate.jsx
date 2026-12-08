@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import App from "./App.jsx";
+import Shell from "./Shell.jsx";
 import { getCurrentUser, resendConfirmation, signIn, signOut, signUp } from "./lib/auth-api.js";
 import { ensureMerchantProfile } from "./lib/payments-api.js";
 import "./auth.css";
 
 export default function AuthGate() {
   const [session, setSession] = useState(null);
-  const [demoMode, setDemoMode] = useState(false);
+  const [demoMode, setDemoMode] = useState(true);
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState("signin");
@@ -97,11 +97,24 @@ export default function AuthGate() {
     return <div className="auth-loading"><div className="auth-spinner" />Checking secure workspace…</div>;
   }
 
-  if (demoMode) return <App demoMode onExitDemo={() => setDemoMode(false)} />;
-
   if (session && user) {
-    return <App session={session} user={user} onSignOut={handleSignOut} />;
+    return <Shell session={session} user={user} onSignOut={handleSignOut} />;
   }
+
+  // A customer coming back from checkout has no seller session. Never claim the payment succeeded here.
+  const params = new URLSearchParams(window.location.search);
+  if (params.has("reference") || params.has("trxref")) {
+    return (
+      <main className="auth-shell">
+        <section className="auth-panel">
+          <h1>Back from checkout</h1>
+          <p className="auth-intro">This page does not confirm payment. The seller will check it with Paystack before releasing your order.</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (demoMode) return <Shell demoMode onExitDemo={() => setDemoMode(false)} />;
 
   return (
     <main className="auth-shell">
@@ -150,7 +163,7 @@ export default function AuthGate() {
           </button>
         </div>
         <button type="button" className="auth-demo-button" onClick={() => setDemoMode(true)}>
-          Explore the interactive sandbox demo
+          Back to the demo
         </button>
         <div className="auth-footnote"><span className="auth-live-dot" />Sandbox environment · No real funds are moved</div>
       </section>
