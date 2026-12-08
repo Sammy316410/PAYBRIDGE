@@ -22,7 +22,7 @@ const giftCards = [
 ];
 const categories = ["All categories","Entertainment","Music","Gaming","Shopping","Food"];
 const BANKS = {
-  NG: ["Access Bank","Citibank Nigeria","Ecobank Nigeria","Fidelity Bank","FirstBank","FCMB","Globus Bank","GTBank","Jaiz Bank","Keystone Bank","Kuda","Moniepoint MFB","OPay","Optimus Bank","PalmPay","Parallex Bank","Polaris Bank","PremiumTrust Bank","Providus Bank","Stanbic IBTC","Standard Chartered Nigeria","Sterling Bank","SunTrust Bank","TajBank"," and Union Bank".replace(" and ",""),"Unity Bank","Wema Bank","Zenith Bank"],
+  NG: ["Access Bank","Citibank Nigeria","Ecobank Nigeria","Fidelity Bank","FirstBank","FCMB","Globus Bank","GTBank","Jaiz Bank","Keystone Bank","Kuda","Moniepoint MFB","OPay","Optimus Bank","PalmPay","Parallex Bank","Polaris Bank","PremiumTrust Bank","Providus Bank","Stanbic IBTC","Standard Chartered Nigeria","Sterling Bank","SunTrust Bank","TajBank","Union Bank","Unity Bank","Wema Bank","Zenith Bank"],
   US: ["Ally Bank","Bank of America","Capital One","Chase","Citibank","Discover Bank","Fifth Third Bank","Goldman Sachs Bank USA","HSBC USA","Huntington Bank","KeyBank","M&T Bank","Navy Federal Credit Union","PNC Bank","Regions Bank","TD Bank","Truist","U.S. Bank","Wells Fargo"]
 };
 const DEMO_PGAN = "5556443877";
@@ -58,6 +58,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
       return;
     }
     if(!transfer.bank || !transfer.account.trim()) { setError("Choose a bank and enter the demo account number."); setResolved(null); return; }
+    if(country==="NG" && !/^\\d{10}$/.test(transfer.account)) { setError("Enter a 10-digit Nigerian demo account number."); setResolved(null); return; }
     if(country==="US" && !/^\\d{9}$/.test(transfer.routing)) { setError("Enter a 9-digit demo routing number."); setResolved(null); return; }
     setResolved({name:"Demo Bank Recipient",bank:transfer.bank,country:country==="NG"?"Nigeria":"United States",verified:true});
   }
@@ -136,7 +137,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
           </>}
           {resolved&&<div className="pb-recipient-confirm"><span><CheckCircle2 size={18}/></span><div><b>{resolved.name}</b><small>{route==="paybridge"?"PAYBRIDGE Global Account · ":""}{resolved.bank?resolved.bank+" · ":""}{resolved.country}</small></div><em>Demo match</em></div>}
           {resolved&&<>
-            <label className="pb-field-label">Amount to send<div className="pb-amount-control"><input type="number" min="0.01" step="0.01" value={transfer.amount} onChange={e=>setTransfer({...transfer,amount:e.target.value})} placeholder="0.00"/><select value={transfer.currency} onChange={e=>setTransfer({...transfer,currency:e.target.value})}><option>{route==="paybridge"?(resolved.currency||"NGN"):(country==="NG"?"NGN":"USD")}</option></select></div></label>
+            <label className="pb-field-label">Amount to send<div className="pb-amount-control"><input type="number" min="0.01" step="0.01" value={transfer.amount} onChange={e=>setTransfer({...transfer,amount:e.target.value})} placeholder="0.00"/><select value={transfer.currency} onChange={e=>setTransfer({...transfer,currency:e.target.value})} disabled={route==="bank"}>{route==="paybridge"?<><option value="NGN">NGN</option><option value="USD">USD</option><option value="GHS">GHS</option></>:<option value={country==="NG"?"NGN":"USD"}>{country==="NG"?"NGN":"USD"}</option>}</select></div></label>
             <label className="pb-field-label">Transfer note <small>OPTIONAL</small><input value={transfer.note} onChange={e=>setTransfer({...transfer,note:e.target.value})} placeholder="What's it for?"/></label>
             <button className="pb-primary" onClick={()=>{if(Number(transfer.amount)<=0){setError("Enter an amount greater than zero.");return;}setError("");setStep(2);}}>Review transfer <ArrowRight size={16}/></button>
           </>}
