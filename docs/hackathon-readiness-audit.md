@@ -1,34 +1,43 @@
 # PAYBRIDGE hackathon readiness audit
 
-## Verified repository state at audit start
-- Vite + React frontend; Node test runner; npm test and npm run build scripts.
-- Supabase project reports ACTIVE_HEALTHY.
-- Deployed functions include merchant sandbox verification, Paystack checkout/verification, signed webhook ingestion/processing and reconciliation.
-- Existing automated tests cover payment verification, provider contracts, ledger contracts, Paystack adapter and reconciliation contracts.
+## Verified repository state
+- Vite + React frontend; Node test runner; `npm test` and `npm run build` scripts.
+- Supabase project reports `ACTIVE_HEALTHY`.
+- Eight deployed Supabase Edge Functions are active: merchant sandbox verification, Paystack checkout/verification, signed webhook ingestion/processing and reconciliation.
+- Automated tests cover payment verification, provider contracts, ledger contracts, Paystack adapter, reconciliation contracts and global-profile display logic.
 - Existing database contains merchant profiles, payment requests/events, provider payment intents, ledger tables, webhook inbox and reconciliation tables.
 
 ## Findings and caveats
 1. Transfers and gift-card orders in the wallet UI are local React-state demo records. They do not debit/credit a durable wallet or contact a bank/supplier.
-2. The public demo data and crypto verifier are simulations. The crypto verifier validates supplied fields and does not query a blockchain.
+2. The public demo data and crypto verifier are simulations. The verifier checks supplied fields and does not query a blockchain.
 3. Paystack is test-mode only. A prior user-reported checkout test is not a substitute for repeating end-to-end webhook and ledger verification.
-4. The browser auth helper stores short-lived tokens in sessionStorage. Acceptable only as a clearly disclosed hackathon limitation; production needs a reviewed session architecture.
-5. Supabase reports leaked-password protection disabled. It is an Auth configuration warning and currently unavailable under the project's plan.
-6. RLS-without-policy lints on internal ledger/webhook tables are not automatically public exposures: the schema migrations also revoke browser-role table privileges. Keep those tables server-only; verify grants before changing policies.
-7. Several edge functions have platform JWT verification disabled; user-facing functions wrap handlers with withSupabase({ auth: "user" }), while webhook and internal processor endpoints use their own secret/signature controls. Preserve these independent controls and test them.
-8. PGAN, global KYC, payment PIN, production fraud scoring and location-aware FX are not live features. The Trust Centre added for the hackathon is an explicit simulation and policy preview.
+4. The browser auth helper stores short-lived tokens in `sessionStorage`. Treat this as a hackathon limitation; production needs a reviewed session architecture.
+5. Supabase reports leaked-password protection disabled. It is an Auth configuration warning and is currently unavailable under the project's plan.
+6. Supabase currently reports 11 informational RLS-enabled/no-policy notices on internal ledger, payment-intent, webhook and reconciliation tables, plus the leaked-password warning. These notices are not, by themselves, proof of public exposure. The earlier read-only privilege check found no anon/authenticated SELECT/INSERT/UPDATE privileges on the internal ledger, payment-intent, webhook-inbox or reconciliation tables. Keep these tables server-only and verify grants before changing policies.
+7. Several Edge Functions have platform JWT verification disabled; user-facing functions wrap handlers with `withSupabase({ auth: "user" })`, while webhook and internal processor endpoints use their own secret/signature controls. Preserve these independent controls and test them.
+8. PGAN, global KYC, payment PIN, production fraud scoring and location-aware FX are not live features. The Trust Centre is a policy preview and simulation.
 9. Do not deploy unreviewed database migrations to production or enable real-money functionality for the hackathon.
 
-## Latest automated validation\n- GitHub Actions run 112: `npm test` passed (41 tests) and `npm run build` passed after correcting the new PGAN assertion.\n- Supabase critical security findings: none reported.\n- Read-only privilege check: anon/authenticated roles have no SELECT/INSERT/UPDATE privileges on the internal ledger, payment-intent, webhook-inbox or reconciliation tables.\n- Supabase warning remains: leaked-password protection is disabled.\n\n## Acceptance checks before submission
-- [ ] npm test passes.
-- [ ] npm run build passes.
-- [ ] GitHub Actions runs on the hackathon branch.
-- [ ] Public demo clearly distinguishes sample payment activity from spendable balances.
+## Verification refresh — 8 December 2026
+- GitHub Actions run 119 completed successfully on `hackathon-financial-app-demo`: dependency installation, `npm test`, and `npm run build` all passed.
+- Supabase project status is `ACTIVE_HEALTHY`; all eight listed Edge Functions are `ACTIVE`.
+- Cloudflare reports the `paybridge` Worker production deployment routing 100% of traffic to version 6. Version metadata confirms static assets are served with single-page-app fallback. This confirms a live Worker deployment, but does not independently prove that its built assets correspond to the latest GitHub branch commit.
+- Source review of `src/WalletFlows.jsx` confirms transfer receipts say no money moved and no bank/wallet was contacted; gift-card receipts say no redeemable code was issued and no supplier was charged. The records are local demo records.
+- A direct browser/network smoke test could not be completed from this environment. The public Worker URL did not resolve through the available web/network access, so mobile rendering and live public reachability remain unverified.
+- Current Supabase security advisory output contains informational RLS notices and the leaked-password-protection warning described above; no critical finding was returned in that advisory response.
+
+## Acceptance checks before submission
+- [x] `npm test` passes in GitHub Actions.
+- [x] `npm run build` passes in GitHub Actions.
+- [x] GitHub Actions runs successfully on the hackathon branch.
+- [ ] Public demo clearly distinguishes sample payment activity from spendable balances on the rendered page.
 - [ ] Account menu opens the Trust Centre on desktop and mobile.
-- [ ] Country selector shows distinct Nigeria, Ghana and US KYC previews.
-- [ ] Demo KYC never requests real identity numbers or biometrics.
-- [ ] Security toggles are labelled as previews, not live controls.
-- [ ] Transfer/gift-card receipts clearly state that no money moved and no redeemable code was issued.
+- [ ] Country selector shows distinct Nigeria, Ghana and US KYC previews in the rendered page.
+- [ ] Demo KYC never requests real identity numbers or biometrics; verify during the UI walkthrough.
+- [ ] Security toggles are labelled as previews, not live controls; verify during the UI walkthrough.
+- [x] Transfer/gift-card receipt source clearly states no money moved and no redeemable gift-card code was issued.
 - [ ] Paystack sandbox checkout, provider verification, signed webhook, duplicate-event handling and ledger posting are manually checked end-to-end.
+- [ ] Confirm the Cloudflare-served assets correspond to the latest hackathon branch build.
 - [ ] Production limitations and partner/regulatory dependencies are disclosed in the pitch.
 
 ## Production blockers (not hackathon-demo blockers)
