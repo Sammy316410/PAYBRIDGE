@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
-import { evaluatePaystackVerification } from "./_shared/paystack.js";
+import { evaluatePaystackVerification, resolvePaystackIntentStatus } from "./_shared/paystack.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,7 +65,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   }
 
   const evaluation = evaluatePaystackVerification(providerBody.data, intent);
-  let nextStatus = intent.status;
+  const statusResolution = resolvePaystackIntentStatus(providerBody.data.status, intent.status, evaluation.accepted);
+  let nextStatus = statusResolution.status;
   let ledgerTransactionId: string | null = null;
   if (evaluation.accepted) {
     const { data: postedLedgerId, error: postingError } = await ctx.supabaseAdmin.rpc("pb_post_verified_payment", {
@@ -81,10 +82,6 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     ledgerTransactionId = String(postedLedgerId);
     nextStatus = "paid";
   }
-  else if (providerBody.data.status === "success") nextStatus = "review";
-  // "abandoned" only means the customer has not finished, so the payment link must stay usable.
-  else if (String(providerBody.data.status || "").toLowerCase() === "failed") nextStatus = "failed";
-  else if (["pending", "ongoing", "processing"].includes(String(providerBody.data.status || "").toLowerCase())) nextStatus = "processing";
 
   if (nextStatus !== intent.status && !evaluation.accepted) {
     const { error: updateError } = await ctx.supabaseAdmin.from("pb_payment_intents")
