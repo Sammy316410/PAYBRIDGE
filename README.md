@@ -4,6 +4,14 @@
 
 PAYBRIDGE is a hackathon prototype for ordinary merchants who need a clear, auditable way to create digital-asset payment requests and reconcile incoming payment events across supported networks.
 
+## Latest demo release
+
+The current interface opens with a seller-first payment collection workspace. The existing merchant tools remain available through **All features**, so the updated home screen does not replace the original workflows.
+
+The interface distinguishes fictional demo activity from Paystack test-mode verification. Simulated activity is not settlement, no live funds are moved, and demo balances or receipts must not be treated as spendable money or proof of payment.
+
+The latest merged application passed the automated test suite (41 tests) and the Vite production build in GitHub Actions. The authenticated merchant and hosted Paystack test-mode journey still requires a manual end-to-end check.
+
 ## Current build status
 
 The current prototype includes:
@@ -13,8 +21,11 @@ The current prototype includes:
 - A persistent merchant workspace for creating and listing payment requests.
 - A server-side sandbox verifier that checks submitted event fields against a merchant-owned request and stores an audit event.
 - A Paystack test-mode fiat checkout path for NGN, USD, GHS, KES and ZAR, with server-side initialization, idempotency, hosted checkout and provider API verification.
-- A signed Paystack webhook receiver using raw-body HMAC verification, a durable deduplicated inbox, background processing and retry scheduling.\n- A sandbox-only Paystack reconciliation worker that compares local intents with provider-side verification and any linked posted ledger transaction, persisting immutable findings.\n- Atomic double-entry ledger posting for newly verified Paystack sandbox payments, linked to both callback verification and signed-webhook processing.\n- A merchant-only reconciliation dashboard and paginated sandbox reconciliation endpoint.
-- Row-level security and restricted database permissions so browser clients cannot set payment status or write verification events directly.
+- A signed Paystack webhook receiver using raw-body HMAC verification, a durable deduplicated inbox, background processing and retry scheduling.
+- A sandbox-only Paystack reconciliation worker that compares local intents with provider-side verification and any linked posted ledger transaction, persisting immutable findings.
+- Atomic double-entry ledger posting for newly verified Paystack sandbox payments, linked to both callback verification and signed-webhook processing.
+- A merchant-only reconciliation dashboard and paginated sandbox reconciliation endpoint.
+- A seller-first payment collection workspace, with the original feature set retained under **All features**.
 
 The public demo is intentionally separate from the authenticated merchant workspace. Demo activity is held in browser memory and is not persisted to the database. Authenticated merchant requests and sandbox verification events are persisted in Supabase.
 
@@ -85,10 +96,14 @@ Run `npm install`, then `npm run dev`.
 - [x] Sandbox verification wired to the deployed Edge Function
 - [x] Paystack test-mode checkout and provider verification Edge Functions deployed
 - [x] Signed Paystack webhook receiver and internal retry processor deployed
-- [x] Durable webhook retry metadata applied to Supabase\n- [x] Reconciliation run/finding/resolution schema applied to Supabase\n- [x] Sandbox Paystack reconciliation worker deployed (manual invocation; not yet end-to-end tested)\n- [x] Merchant reconciliation endpoint and dashboard view deployed
+- [x] Durable webhook retry metadata applied to Supabase
+- [x] Reconciliation run/finding/resolution schema applied to Supabase
+- [x] Sandbox Paystack reconciliation worker deployed (manual invocation; not yet end-to-end tested)
+- [x] Merchant reconciliation endpoint and dashboard view deployed
 - [x] Merchant dashboard fiat checkout form and callback verification wired
 - [x] Country-specific identity and security demo centre
 - [x] Shared country/currency policy module and automated tests
+- [x] Seller-first payment collection workspace added while retaining the original tools
 - [ ] Configure Paystack test API key and webhook signing secret, then complete hosted-checkout and webhook end-to-end tests
 - [ ] Configure a scheduled trigger for the durable webhook retry batch
 - [ ] End-to-end merchant flow test
