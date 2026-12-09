@@ -87,14 +87,14 @@ select throws_ok(
 );
 
 select throws_ok(
- $update public.pb_ledger_entries set amount_minor = 101
-   where id = '30000000-0000-4000-8000-000000000010'$,
+ $test$update public.pb_ledger_entries set amount_minor = 101
+   where id = '30000000-0000-4000-8000-000000000010'$test$,
  'P0001', 'ledger_transaction_is_immutable',
  'reversed journal entries are immutable'
 );
 
 select throws_ok(
- $select public.pb_post_ledger_transaction('20000000-0000-4000-8000-000000000004'::uuid)$,
+ $test$select public.pb_post_ledger_transaction('20000000-0000-4000-8000-000000000004'::uuid)$test$,
  'P0001', 'ledger_requires_at_least_two_entries',
  'posting requires at least two journal entries'
 );
