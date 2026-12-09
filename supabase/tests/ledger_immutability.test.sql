@@ -3,7 +3,7 @@
 -- These tests must never be run against the production project.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 insert into public.pb_ledger_accounts (id, ledger_code, account_code, currency_code, account_type)
 values
@@ -18,7 +18,8 @@ values
  ('20000000-0000-4000-8000-000000000002', 'test:ledger-immutability', 'pending-target', 'pending-target', 'NGN', 'pending destination journal'),
  ('20000000-0000-4000-8000-000000000003', 'test:ledger-immutability', 'posted-target', 'posted-target', 'NGN', 'posted destination journal'),
  ('20000000-0000-4000-8000-000000000004', 'test:ledger-immutability', 'single-entry', 'single-entry', 'NGN', 'single-entry journal'),
- ('20000000-0000-4000-8000-000000000005', 'test:ledger-immutability', 'unbalanced', 'unbalanced', 'NGN', 'unbalanced journal');
+ ('20000000-0000-4000-8000-000000000005', 'test:ledger-immutability', 'unbalanced', 'unbalanced', 'NGN', 'unbalanced journal'),
+ ('20000000-0000-4000-8000-000000000006', 'test:ledger-immutability', 'reversed', 'reversed', 'NGN', 'reversed journal');
 
 insert into public.pb_ledger_entries (id, transaction_id, account_id, direction, amount_minor)
 values
@@ -30,7 +31,9 @@ values
  ('30000000-0000-4000-8000-000000000006', '20000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000002', 'credit', 100),
  ('30000000-0000-4000-8000-000000000007', '20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001', 'debit', 100),
  ('30000000-0000-4000-8000-000000000008', '20000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000001', 'debit', 100),
- ('30000000-0000-4000-8000-000000000009', '20000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000002', 'credit', 99);
+ ('30000000-0000-4000-8000-000000000009', '20000000-0000-4000-8000-000000000005', '10000000-0000-4000-8000-000000000002', 'credit', 99),
+ ('30000000-0000-4000-8000-000000000010', '20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001', 'debit', 100),
+ ('30000000-0000-4000-8000-000000000011', '20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000002', 'credit', 100);
 
 update public.pb_ledger_transactions
 set status = 'posted', posted_at = now()
@@ -38,6 +41,10 @@ where id in (
  '20000000-0000-4000-8000-000000000001',
  '20000000-0000-4000-8000-000000000003'
 );
+
+update public.pb_ledger_transactions
+set status = 'reversed'
+where id = '20000000-0000-4000-8000-000000000006';
 
 select throws_ok(
  $$update public.pb_ledger_entries set transaction_id = '20000000-0000-4000-8000-000000000002'
@@ -80,7 +87,14 @@ select throws_ok(
 );
 
 select throws_ok(
- $$select public.pb_post_ledger_transaction('20000000-0000-4000-8000-000000000004'::uuid)$$,
+ $update public.pb_ledger_entries set amount_minor = 101
+   where id = '30000000-0000-4000-8000-000000000010'$,
+ 'P0001', 'ledger_transaction_is_immutable',
+ 'reversed journal entries are immutable'
+);
+
+select throws_ok(
+ $select public.pb_post_ledger_transaction('20000000-0000-4000-8000-000000000004'::uuid)$,
  'P0001', 'ledger_requires_at_least_two_entries',
  'posting requires at least two journal entries'
 );
