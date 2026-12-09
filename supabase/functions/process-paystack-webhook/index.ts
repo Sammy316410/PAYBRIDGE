@@ -147,6 +147,14 @@ async function processOne(ctx: any, inboxId: string) {
 export default {
   fetch: withSupabase({ auth: "secret" }, async (req, ctx) => {
     if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
+
+    // Fail closed even when the retry queue is empty. A successful scheduler
+    // invocation must not mask a missing or live-mode Paystack credential.
+    const configuredPaystackKey = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+    if (!configuredPaystackKey.startsWith("sk_test_")) {
+      return reply({ error: "paystack_test_secret_not_configured" }, 503);
+    }
+
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return reply({ error: "invalid_json" }, 400); }
 
