@@ -1,7 +1,6 @@
 # Sandbox webhook retry scheduler
 
 ## Purpose
-
 The Paystack webhook receiver persists signed events to `pb_provider_webhook_inbox`. The processor records bounded exponential backoff in `available_at` when a retryable failure occurs. A separate scheduled caller is required to revisit rows whose retry time has arrived.
 
 This isolated Cloudflare Worker calls only:
@@ -35,7 +34,7 @@ The repository's existing GitHub Actions Cloudflare API token is required for th
 
 - The Worker has no public processing endpoint; its fetch handler returns 404.
 - It validates the exact configured Supabase project hostname and HTTPS origin before making a request.
-- The secret is sent only in the `apikey` and bearer authorization headers to that exact Supabase project.
+- The Supabase secret API key is sent only in the `apikey` header. It is not a JWT and must not be sent as a bearer token.
 - The processor response body is not logged; only the processed count or a sanitized error is logged.
 - The batch processor is limited to 25 events per invocation. Remaining due events are picked up on later runs.
 - This does not configure automatic reconciliation. Reconciliation remains a separately initiated sandbox operation pending its own operational review.
