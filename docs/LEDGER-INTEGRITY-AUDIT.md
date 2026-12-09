@@ -23,7 +23,7 @@ Isolated local verification on 2026-12-09:
 
 - Supabase local stack started successfully.
 - `supabase db reset --local` applied the migration chain successfully.
-- `supabase test db --local`: PASS — 1 file, 8 tests.
+- `supabase test db --local`: PASS — 1 file, 9 tests.
 - Deno checks passed.
 - JavaScript tests passed: 51/51.
 - Frontend production build passed.
