@@ -27,7 +27,7 @@ The profile table has row-level security. Authenticated users can read and updat
 The generated migration is created through `supabase migration new account_identity` in the isolated CI environment. Local verification on 2026-12-09:
 
 - Local Supabase database reset applied the complete migration chain.
-- pgTAP: 2 files, 12 tests passed (3 account-identity checks and 9 ledger-immutability checks).
+- pgTAP: 2 files, 16 tests passed (7 account-identity checks and 9 ledger-immutability checks).
 - Deno Edge Function type checks passed.
 - JavaScript tests: 51 passed, 0 failed.
 - Frontend production build passed.
