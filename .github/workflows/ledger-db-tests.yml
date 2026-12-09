@@ -35,11 +35,12 @@ jobs:
         id: migration
         shell: bash
         run: |
-          supabase migration new ledger_immutability_fix
-          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_ledger_immutability_fix.sql' -print -quit)"
-          test -n "$migration_file"
-          echo "file=$migration_file" >> "$GITHUB_OUTPUT"
-          cat > "$migration_file" <<'SQL'
+          migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_ledger_immutability_fix.sql' -print | sort | tail -n 1)"
+          if [ -z "$migration_file" ]; then
+            supabase migration new ledger_immutability_fix
+            migration_file="$(find supabase/migrations -maxdepth 1 -type f -name '*_ledger_immutability_fix.sql' -print -quit)"
+            test -n "$migration_file"
+            cat > "$migration_file" <<'SQL'
           -- Preserve append-only ledger journals. Both source and destination journals
           -- are locked in UUID order before an entry can be moved or changed.
           create or replace function public.pb_check_ledger_entry_currency()
@@ -171,6 +172,8 @@ jobs:
           end;
           $pb$;
           SQL
+          fi
+          echo "file=$migration_file" >> "$GITHUB_OUTPUT"
 
       - name: Rebuild only the local database from committed migrations
         run: supabase db reset --local
@@ -195,5 +198,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add "${{ steps.migration.outputs.file }}"
-          git commit -m "fix: enforce ledger journal immutability"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          if git diff --cached --quiet; then
+            echo "The generated migration is already committed; no migration commit needed."
+          else
+            git commit -m "fix: enforce ledger journal immutability"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
