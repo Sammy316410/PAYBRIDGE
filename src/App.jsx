@@ -74,7 +74,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
   const [mobileNav, setMobileNav] = useState(false);
   const [showSecurityCenter, setShowSecurityCenter] = useState(false);
   const [demoPaymentPin, setDemoPaymentPin] = useState("");
-  const [activeScreen, setActiveScreen] = useState("home");
+  const [activeScreen, setActiveScreen] = useState(() => profile?.account_type === "business" ? "operations" : "home");
   const [balanceVisible, setBalanceVisible] = useState(true);
   const [walletAction, setWalletAction] = useState(null);
   const [walletActionRecords, setWalletActionRecords] = useState(() => demoMode ? [
