@@ -56,7 +56,7 @@ async function authRequest(path, { method = "GET", body, accessToken } = {}) {
   return data;
 }
 
-export async function signUp(email, password, businessName) {
+export async function signUp(email, password, accountType, businessName) {
   // Return email-confirmation links to this deployed app, not the local dev server.
   const redirectTo = `${window.location.origin}/`;
   const data = await authRequest(`signup?redirect_to=${encodeURIComponent(redirectTo)}`, {
@@ -64,7 +64,7 @@ export async function signUp(email, password, businessName) {
     body: {
       email: String(email).trim().toLowerCase(),
       password,
-      data: { business_name: String(businessName || "").trim() }
+      data: { account_type: accountType === "personal" ? "personal" : "business", business_name: String(businessName || "").trim() }
     }
   });
   const session = data?.access_token ? saveSession(data) : null;
