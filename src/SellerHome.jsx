@@ -25,7 +25,7 @@ function paymentLabel(item, demoMode) {
   return ["waiting", "Awaiting provider confirmation · Do not fulfil yet"];
 }
 
-export default function SellerHome({ session, user, onSignOut, demoMode = false, onExitDemo }) {
+export default function SellerHome({ session, user, profile, onSignOut, demoMode = false, onExitDemo }) {
   const [items, setItems] = useState(demoMode ? sample : []);
   const [loading, setLoading] = useState(!demoMode);
   const [busy, setBusy] = useState("");
@@ -130,7 +130,7 @@ export default function SellerHome({ session, user, onSignOut, demoMode = false,
   return (
     <main className="seller">
       <header className="seller-header">
-        <div className="seller-brand"><span className="seller-mark">P</span><strong>paybridge</strong></div>
+        <div className="seller-brand"><span className="seller-mark">P</span><strong>paybridge</strong></div>\n        {!demoMode && profile?.account_number && <div className="seller-account-id"><small>BUSINESS ACCOUNT</small><b>{profile.account_number}</b></div>}
         <button type="button" className="link" onClick={demoMode ? onExitDemo : onSignOut}>
           {demoMode ? "Seller sign in" : "Sign out"}
         </button>
