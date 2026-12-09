@@ -2,6 +2,7 @@
 -- Run against an isolated local Supabase database with: supabase test db.
 -- These tests must never be run against the production project.
 begin;
+create extension if not exists pgtap with schema extensions;
 select plan(8);
 
 insert into public.pb_ledger_accounts (id, ledger_code, account_code, currency_code, account_type)
