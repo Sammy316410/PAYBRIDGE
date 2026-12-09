@@ -5,7 +5,7 @@ import { runRetrySweep } from "./retry-scheduler.js";
 const env = {
   SUPABASE_PROJECT_REF: "rlksruiwklwgrekcsngx",
   SUPABASE_URL: "https://rlksruiwklwgrekcsngx.supabase.co",
-  SUPABASE_SECRET_KEY: "test-only-secret"
+  SUPABASE_SECRET_KEY: "sb_secret_test-only-secret"
 };
 
 test("invokes only the configured Supabase processor in batch mode", async () => {
@@ -17,8 +17,8 @@ test("invokes only the configured Supabase processor in batch mode", async () =>
 
   assert.equal(captured.url, "https://rlksruiwklwgrekcsngx.supabase.co/functions/v1/process-paystack-webhook");
   assert.equal(captured.options.method, "POST");
-  assert.equal(captured.options.headers.apikey, "test-only-secret");
-  assert.equal(captured.options.headers.Authorization, "Bearer test-only-secret");
+  assert.equal(captured.options.headers.apikey, "sb_secret_test-only-secret");
+  assert.equal(captured.options.headers.Authorization, undefined);
   assert.deepEqual(JSON.parse(captured.options.body), { batch: true });
   assert.deepEqual(result, { ok: true, status: 200, processed: 3 });
 });
@@ -49,6 +49,13 @@ test("fails safely when the processor returns a non-success status", async () =>
 test("fails when the secret is missing", async () => {
   await assert.rejects(
     () => runRetrySweep({ ...env, SUPABASE_SECRET_KEY: "" }),
-    /SUPABASE_SECRET_KEY is not configured/
+    /Supabase secret API key/
+  );
+});
+
+test("rejects legacy or publishable keys for the privileged scheduler", async () => {
+  await assert.rejects(
+    () => runRetrySweep({ ...env, SUPABASE_SECRET_KEY: "service_role_or_publishable_key" }),
+    /Supabase secret API key/
   );
 });
