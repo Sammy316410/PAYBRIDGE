@@ -63,3 +63,5 @@
 .seller .empty-state p{margin:7px 0 0;font-size:12px;line-height:1.5}
 .seller-footer{margin-top:28px;padding-top:15px;border-top:1px solid var(--line);color:#98a2b3;font-size:10px;text-align:center}
 @media(max-width:520px){.seller{padding:18px 14px 44px}.seller .totals{grid-template-columns:1fr 1fr}.seller .total-card{padding:14px}.seller .seller-form,.seller .share-card{padding:16px}.seller .payment-topline>strong{font-size:12px}}
+
+.seller-account-id{display:grid;gap:3px;margin-left:auto;margin-right:14px;text-align:right}.seller-account-id small{font-size:8px;font-weight:800;letter-spacing:.8px;color:#829189}.seller-account-id b{font-size:11px;letter-spacing:.5px;color:#315747}@media(max-width:520px){.seller-account-id{margin-left:8px;margin-right:4px}.seller-account-id b{font-size:9px}}
