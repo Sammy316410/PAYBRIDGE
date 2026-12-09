@@ -22,7 +22,7 @@ For UPDATE, both journal rows are locked in deterministic UUID order to reduce d
 
 ## Database regression coverage and verification
 
-`supabase/tests/ledger_immutability.test.sql` contains eight pgTAP checks:
+`supabase/tests/ledger_immutability.test.sql` contains nine pgTAP checks:
 
 - Moving an entry out of a posted journal is rejected.
 - Moving an entry into a posted journal is rejected.
@@ -37,7 +37,7 @@ For UPDATE, both journal rows are locked in deterministic UUID order to reduce d
 
 - `supabase start`: passed.
 - `supabase db reset --local`: all committed migrations, including the new migration, applied successfully.
-- `supabase test db --local`: PASS — 1 file, 8 tests.
+- `supabase test db --local`: PASS — 1 file, 9 tests.
 - Deno Edge Function type checks: passed.
 - JavaScript tests: 51 passed, 0 failed.
 - Frontend production build: passed.
