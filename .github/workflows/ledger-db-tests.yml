@@ -178,10 +178,14 @@ jobs:
       - name: Run pgTAP ledger regression tests
         run: supabase test db --local
 
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
       - name: Re-run application and type checks
         run: |
           npm install
-          npx deno --version
+          deno check --node-modules-dir=auto supabase/functions/*/index.ts
           npm test
           npm run build
 
