@@ -21,15 +21,15 @@ with `{"batch":true}` every five minutes. The existing processor selects only Pa
 - The production deployment workflow and production branch are unchanged.
 - No live Paystack credentials or live payment route are supported by this scheduler.
 
-## Required setup before deployment
+## Setup
 
-1. In the Cloudflare dashboard, open Workers & Pages and select `paybridge-sandbox-retry` after the first deployment.
-2. Add `SUPABASE_SECRET_KEY` as a Worker secret (not a plaintext variable). Use the project's Supabase secret API key that is accepted by the existing `withSupabase({ auth: "secret" })` processor.
+1. If the Worker does not exist yet, run the manual GitHub Actions workflow from branch `paybridge-command-centre` once to create it. The Cron Trigger is created with the Worker; until the secret is added, scheduled invocations will fail closed with a missing-secret error and will not call Supabase.
+2. In Cloudflare Dashboard → Workers & Pages → `paybridge-sandbox-retry` → Settings → Variables and Secrets, add `SUPABASE_SECRET_KEY` as a **Secret**, not a plaintext variable. Use the project's Supabase secret API key accepted by the existing `withSupabase({ auth: "secret" })` processor.
 3. Do not paste the key into GitHub, source files, chat, or `wrangler.retry.toml`.
-4. Run the manual GitHub Actions workflow from branch `paybridge-command-centre`.
+4. If the Worker already existed before the secret was added, no redeployment is required for the binding to become available. The next scheduled invocation should pick it up.
 5. Confirm the Cron Trigger appears on the Worker and inspect invocation logs for `sandbox_webhook_retry_sweep_complete`.
 
-The repository's existing GitHub Actions Cloudflare API token is required for the manual deployment workflow. The scheduler must not be deployed until the Cloudflare secret binding has been configured.
+The repository's existing GitHub Actions Cloudflare API token is required for the manual deployment workflow.
 
 ## Safety and operational notes
 
