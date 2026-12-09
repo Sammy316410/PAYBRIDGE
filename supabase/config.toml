@@ -1,3 +1,5 @@
+project_id = "paybridge"
+
 [functions.verify-payment-event]
 # New publishable/secret API key model: the function validates user JWTs with @supabase/server.
 verify_jwt = false
