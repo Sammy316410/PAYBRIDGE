@@ -2,25 +2,27 @@
 
 ## Confirmed defect
 
-The current `pb_prevent_posted_ledger_mutation()` checks only the transaction referenced by `NEW.transaction_id` on UPDATE. An entry can therefore be moved out of a posted journal into a pending journal: the destination passes the check, while the original posted journal is not inspected.
+The original `pb_prevent_posted_ledger_mutation()` checked only the transaction referenced by `NEW.transaction_id` on UPDATE. An entry could therefore be moved out of a posted journal into a pending journal: the destination passed the check while the original posted journal was not inspected.
 
-The currency trigger also checks only the destination transaction. It does not independently protect the source journal during UPDATE.
+The currency trigger also checked only the destination transaction.
 
-## Required trigger behavior
+## Implemented correction
 
-The fix must protect both sides of an UPDATE, not just the destination:
+Generated through `supabase migration new ledger_immutability_fix`:
 
-1. INSERT: lock and validate the destination journal; it must be pending, and its currency must match the account currency.
-2. UPDATE: lock both OLD and NEW journal rows in deterministic UUID order to reduce deadlock risk; reject if either journal is immutable; validate destination journal/account currency.
-3. DELETE: lock and validate the OLD journal; reject deletion when its journal is immutable.
-4. Treat every non-pending journal state as immutable, including posted and reversed. Reversal must be represented by a new append-only journal, not by editing an old journal.
-5. Preserve the existing journal-posting rule: at least two entries, equal debit and credit totals, and a single journal currency.
+`supabase/migrations/20261209091700_ledger_immutability_fix.sql`
 
-The currency and immutability triggers should use consistent lock ordering. The immutable guard should remain an independent defence even if the currency trigger also checks OLD and NEW.
+The migration updates three trigger functions:
 
-## Regression coverage added
+1. `pb_check_ledger_entry_currency()` now validates the source and destination journals on UPDATE, validates the destination on INSERT, and checks account/journal currency consistency.
+2. `pb_prevent_posted_ledger_mutation()` independently protects both sides of UPDATE and the source journal on DELETE.
+3. `pb_guard_ledger_transaction_mutation()` treats every non-pending journal state, including reversed, as immutable.
 
-`supabase/tests/ledger_immutability.test.sql` adds eight pgTAP checks:
+For UPDATE, both journal rows are locked in deterministic UUID order to reduce deadlock risk. Posted-journal reversal remains an append-only new-journal operation. Privileged functions retain an empty search path and fully qualified object references.
+
+## Database regression coverage and verification
+
+`supabase/tests/ledger_immutability.test.sql` contains eight pgTAP checks:
 
 - Moving an entry out of a posted journal is rejected.
 - Moving an entry into a posted journal is rejected.
@@ -31,16 +33,25 @@ The currency and immutability triggers should use consistent lock ordering. The 
 - Posting a journal with fewer than two entries is rejected.
 - Posting an unbalanced journal is rejected.
 
-Run only against a disposable local Supabase database using `supabase test db`. Never point this test suite at the production project.
+**Verified on 2026-12-09 in an isolated local Supabase stack:**
 
-## Current verification limits
+- `supabase start`: passed.
+- `supabase db reset --local`: all committed migrations, including the new migration, applied successfully.
+- `supabase test db --local`: PASS — 1 file, 8 tests.
+- Deno Edge Function type checks: passed.
+- JavaScript tests: 51 passed, 0 failed.
+- Frontend production build: passed.
 
-The test file has been committed, but it has not yet been executed: the current working environment does not have the Supabase CLI, Docker, or psql available. The existing GitHub build workflow checks Edge Function types, JavaScript tests and the frontend build; it does not execute pgTAP SQL tests.
+GitHub Actions run: https://github.com/Sammy316410/PAYBRIDGE/actions/runs/48268890718
 
-Do not mark the ledger defect fixed until the trigger migration is generated with `supabase migration new`, applied to an isolated local database, and all regression tests pass. The live project must remain unchanged until that evidence exists and the user separately authorizes any production migration.
+## Deployment boundary
+
+The migration is committed only to the `paybridge-command-centre` development branch. It has **not** been applied to the hosted production database, and no production deployment, secret change, or live-payment activation has occurred.
+
+The hosted Paystack sandbox checkout → signed webhook → authoritative provider verification → ledger posting test remains outstanding. Do not merge or deploy until that test and the full release review pass, with any hosted database migration separately authorized.
 
 ## Additional review points
 
-- Preserve the existing `search_path = ''` on privileged database functions and fully qualify referenced objects.
-- Do not broaden table grants or add client RLS policies to silence advisor notices; the relevant ledger tables are currently inaccessible to `anon` and `authenticated`.
+- Preserve `search_path = ''` on privileged database functions and fully qualify referenced objects.
+- Do not broaden table grants or add client RLS policies to silence advisor notices; the relevant ledger tables remain inaccessible to `anon` and `authenticated`.
 - Review foreign-key index migration history before applying the repository's additive index migration to any hosted database.
