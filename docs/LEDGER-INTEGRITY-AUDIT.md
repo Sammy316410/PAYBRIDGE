@@ -2,47 +2,44 @@
 
 ## Confirmed live finding
 
-The PAYBRIDGE Supabase project currently has the original ledger immutability trigger definitions from the applied migrations.
+The PAYBRIDGE production Supabase project still has the original ledger immutability trigger definitions from the applied migrations.
 
-Two trigger functions inspect only the destination transaction on an entry update:
+Two trigger functions inspect only the destination transaction on an entry UPDATE:
 
 - `pb_prevent_posted_ledger_mutation()` chooses `NEW.transaction_id` for UPDATE and checks that transaction's status.
 - `pb_check_ledger_entry_currency()` checks the destination transaction and account currency, but does not verify the source transaction.
 
-This leaves an integrity gap: an UPDATE that moves an entry from a posted journal to a different pending journal can pass the destination-only checks. The posted journal would then no longer be immutable.
+This leaves an integrity gap in the hosted production database: an UPDATE that moves an entry from a posted journal to a different pending journal can pass the destination-only checks. The posted journal would then no longer be immutable. The finding was confirmed by reading the live PostgreSQL function definitions. No data was changed.
 
-The finding was confirmed by reading the live PostgreSQL function definitions. No data was changed.
+## Development-branch correction — implemented and tested
 
-## Required correction
+The correction is committed on `paybridge-command-centre` as:
 
-The next database migration must validate both sides of an UPDATE:
+`supabase/migrations/20261209091700_ledger_immutability_fix.sql`
 
-1. Resolve and lock the OLD transaction and NEW transaction.
-2. Reject the operation if either transaction is posted or otherwise immutable.
-3. For INSERT, validate the NEW transaction is pending and its currency matches the account.
-4. For DELETE, validate the OLD transaction is pending.
-5. Keep posted-journal reversal as a separate append-only journal workflow; never edit the original posted entries.
+The migration locks and validates both OLD and NEW journals on UPDATE, validates the relevant journal on INSERT/DELETE, enforces account/journal currency matching, and treats every non-pending journal state as immutable.
 
-## Required database regression tests
+Isolated local verification on 2026-12-09:
 
-Run these inside a disposable transaction or isolated Supabase development database:
+- Supabase local stack started successfully.
+- `supabase db reset --local` applied the migration chain successfully.
+- `supabase test db --local`: PASS — 1 file, 8 tests.
+- Deno checks passed.
+- JavaScript tests passed: 51/51.
+- Frontend production build passed.
 
-- Moving an entry out of a posted journal is rejected.
-- Moving an entry into a posted journal is rejected.
-- Updating an entry belonging to a posted journal is rejected.
-- Deleting an entry belonging to a posted journal is rejected.
-- Adding or editing entries in a pending journal remains possible when currencies match.
-- Mixed-currency entries remain rejected.
-- Posting still requires at least two entries and equal debit/credit totals.
+Run: https://github.com/Sammy316410/PAYBRIDGE/actions/runs/48268890718
 
-The tests must leave no fixture data behind.
+## Hosted release requirements
 
-## Current deployment boundary
+The development migration has **not** been applied to the hosted production database. Do not treat local test success as evidence that production has been fixed.
 
-- The PAYBRIDGE production database has the five payment-foundation migrations recorded in its migration history.
-- The separate foreign-key performance-index migration present in the repository is not recorded in the live migration history.
-- This audit and the application-side changes in this PR have not been deployed to Supabase or Cloudflare.
-- Do not treat unit tests or a successful frontend build as proof of database-level ledger integrity.
-- A database migration and its live regression tests are required before declaring the ledger/reconciliation quality gate complete.
+Before any production release:
 
-The Supabase CLI was not available in the current execution environment, so a migration has not been generated. Do not hand-create or apply a production migration as a workaround.
+1. Complete the hosted Paystack sandbox checkout → signed webhook → authoritative provider verification → ledger posting test.
+2. Review the generated migration and the complete release diff.
+3. Separately authorize and schedule the hosted database migration.
+4. Verify the deployed database function definitions and run appropriate post-migration checks.
+5. Keep live-payment activation out of scope; the current product remains sandbox/demo-only.
+
+The separate foreign-key performance-index migration present in the repository is not recorded in the live migration history. Do not apply it as part of this fix without a separate review.
