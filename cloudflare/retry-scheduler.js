@@ -22,15 +22,17 @@ function getProcessorUrl(env) {
 
 export async function runRetrySweep(env, fetchImpl = fetch) {
   const secret = String(env.SUPABASE_SECRET_KEY || "");
-  if (!secret) throw new Error("SUPABASE_SECRET_KEY is not configured");
+  if (!secret.startsWith("sb_secret_")) {
+    throw new Error("SUPABASE_SECRET_KEY must be a Supabase secret API key");
+  }
 
   const endpoint = getProcessorUrl(env);
   const response = await fetchImpl(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "apikey": secret,
-      "Authorization": "Bearer " + secret
+      // Supabase secret API keys are not JWTs: send apikey only.
+      "apikey": secret
     },
     body: JSON.stringify({ batch: true }),
     signal: AbortSignal.timeout(15000)
