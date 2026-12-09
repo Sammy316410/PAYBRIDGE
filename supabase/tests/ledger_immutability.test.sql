@@ -91,3 +91,4 @@ select throws_ok(
 );
 
 select * from finish();
+rollback;
