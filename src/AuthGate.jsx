@@ -6,7 +6,7 @@ import { ensureAccountProfile, getAccountProfile } from "./lib/payments-api.js";
 import "./auth.css";
 export default function AuthGate() {
  const [session,setSession]=useState(null),[user,setUser]=useState(null),[profile,setProfile]=useState(null);
- const [demoMode,setDemoMode]=useState(true),[checking,setChecking]=useState(true),[mode,setMode]=useState("signin");
+ const [demoMode,setDemoMode]=useState(false),[checking,setChecking]=useState(true),[mode,setMode]=useState("signin");
  const [loginType,setLoginType]=useState("business"),[signupType,setSignupType]=useState("business");
  const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[businessName,setBusinessName]=useState("");
  const [loading,setLoading]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[canResend,setCanResend]=useState(false),[resending,setResending]=useState(false);
