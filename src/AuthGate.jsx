@@ -19,7 +19,7 @@ export default function AuthGate() {
  if(session&&user&&profile)return <Shell session={session} user={user} profile={profile} onSignOut={logout}/>;
  const params=new URLSearchParams(window.location.search);if(params.has("reference")||params.has("trxref"))return <main className={"auth-shell auth-"+(mode==="signup"?signupType:loginType)}><section className="auth-panel"><h1>Back from checkout</h1><p className="auth-intro">This page does not confirm payment. The seller checks payment with the provider.</p></section></main>;
  if(demoMode)return <Shell demoMode onExitDemo={()=>setDemoMode(false)}/>;
- return <main className="auth-shell"><section className="auth-panel">
+ return <main className={"auth-shell auth-"+(mode==="signup"?signupType:loginType)}><section className="auth-panel">
  <div className="auth-brand"><span className="auth-brand-mark">↙</span><span>paybridge</span></div>
  <div className="auth-eyebrow">{mode==="signup"?"GET STARTED WITH PAYBRIDGE":loginType==="personal"?"YOUR MONEY, YOUR WAY":"POWER YOUR BUSINESS PAYMENTS"}</div>
  <h1>{mode==="signup"?"Create your PAYBRIDGE account":loginType==="personal"?"Welcome back":"Welcome back, business"}</h1>
