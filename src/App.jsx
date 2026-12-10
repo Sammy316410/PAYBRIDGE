@@ -58,7 +58,7 @@ function Badge({ status }) {
   return <span className={"badge badge-" + status}><Icon size={13}/>{statusLabel[status]}</span>;
 }
 
-function App({ session, user, onSignOut, demoMode = false, onExitDemo }) {
+function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }) {
   const [requests, setRequests] = useState(() => demoMode ? seedRequests : []);
   const [loadingRequests, setLoadingRequests] = useState(!demoMode);
   const businessName = demoMode ? "Northstar Commerce" : user?.user_metadata?.business_name || user?.email?.split("@")[0] || "Merchant";
