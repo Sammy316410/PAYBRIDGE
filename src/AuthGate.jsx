@@ -17,16 +17,24 @@ export default function AuthGate() {
  if(checking)return <div className="auth-loading"><div className="auth-spinner"/>Checking secure workspace…</div>;
  if(session&&user&&profile?.account_type==="personal")return <PersonalHome user={user} profile={profile} onSignOut={logout}/>;
  if(session&&user&&profile)return <Shell session={session} user={user} profile={profile} onSignOut={logout}/>;
- const params=new URLSearchParams(window.location.search);if(params.has("reference")||params.has("trxref"))return <main className="auth-shell"><section className="auth-panel"><h1>Back from checkout</h1><p className="auth-intro">This page does not confirm payment. The seller checks payment with the provider.</p></section></main>;
+ const params=new URLSearchParams(window.location.search);if(params.has("reference")||params.has("trxref"))return <main className={"auth-shell auth-"+(mode==="signup"?signupType:loginType)}><section className="auth-panel"><h1>Back from checkout</h1><p className="auth-intro">This page does not confirm payment. The seller checks payment with the provider.</p></section></main>;
  if(demoMode)return <Shell demoMode onExitDemo={()=>setDemoMode(false)}/>;
  return <main className="auth-shell"><section className="auth-panel">
  <div className="auth-brand"><span className="auth-brand-mark">↙</span><span>paybridge</span></div>
- <div className="auth-eyebrow">{mode==="signup"?"CREATE AN ACCOUNT":loginType==="personal"?"PERSONAL LOGIN":"BUSINESS LOGIN"}</div>
- <h1>{mode==="signup"?"Join PAYBRIDGE":loginType==="personal"?"Personal sign in":"Business sign in"}</h1>
- <p className="auth-intro">{mode==="signup"?"Choose the type of account you want to create.":loginType==="personal"?"Access your personal payment space.":"Access your business payment workspace."}</p>
- {mode==="signin"&&<div className="auth-account-choices"><button type="button" className={loginType==="personal"?"selected":""} onClick={()=>{setLoginType("personal");setError("");}}>Personal login</button><button type="button" className={loginType==="business"?"selected":""} onClick={()=>{setLoginType("business");setError("");}}>Business login</button></div>}
+ <div className="auth-eyebrow">{mode==="signup"?"GET STARTED WITH PAYBRIDGE":loginType==="personal"?"YOUR MONEY, YOUR WAY":"POWER YOUR BUSINESS PAYMENTS"}</div>
+ <h1>{mode==="signup"?"Create your PAYBRIDGE account":loginType==="personal"?"Welcome back":"Welcome back, business"}</h1>
+ <p className="auth-intro">{mode==="signup"?"Choose the experience that fits how you use PAYBRIDGE.":loginType==="personal"?"Sign in to your personal space to view your account and activity.":"Sign in to manage collections, payment requests and business activity."}</p>
+ {mode==="signin"&&<div className="auth-account-choices" aria-label="Choose account type">
+ <button type="button" className={"auth-choice "+(loginType==="personal"?"selected":"")} onClick={()=>{setLoginType("personal");setError("");}}>
+ <span className="auth-choice-icon">✦</span><span className="auth-choice-copy"><strong>Personal</strong><small>For everyday payments and your personal account</small></span><span className="auth-choice-arrow">→</span>
+ </button>
+ <button type="button" className={"auth-choice "+(loginType==="business"?"selected":"")} onClick={()=>{setLoginType("business");setError("");}}>
+ <span className="auth-choice-icon">▦</span><span className="auth-choice-copy"><strong>Business</strong><small>For merchants, teams and payment operations</small></span><span className="auth-choice-arrow">→</span>
+ </button></div>}
  <form className="auth-form" onSubmit={submit}>
- {mode==="signup"&&<fieldset className="auth-type-field"><legend>Account type</legend><label><input type="radio" name="accountType" checked={signupType==="personal"} onChange={()=>setSignupType("personal")}/> Personal</label><label><input type="radio" name="accountType" checked={signupType==="business"} onChange={()=>setSignupType("business")}/> Business</label></fieldset>}
+ {mode==="signup"&&<fieldset className="auth-type-field"><legend>Choose your account</legend>
+ <label className={signupType==="personal"?"selected":""}><input type="radio" name="accountType" checked={signupType==="personal"} onChange={()=>setSignupType("personal")}/><span className="auth-choice-icon">✦</span><span><strong>Personal</strong><small>For your own payments and account activity</small></span></label>
+ <label className={signupType==="business"?"selected":""}><input type="radio" name="accountType" checked={signupType==="business"} onChange={()=>setSignupType("business")}/><span className="auth-choice-icon">▦</span><span><strong>Business</strong><small>For accepting and managing customer payments</small></span></label></fieldset>}
  {mode==="signup"&&signupType==="business"&&<label>Business name<input value={businessName} onChange={e=>setBusinessName(e.target.value)} placeholder="Your business" autoComplete="organization"/></label>}
  <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required/></label>
  <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password" autoComplete={mode==="signup"?"new-password":"current-password"} required/></label>
