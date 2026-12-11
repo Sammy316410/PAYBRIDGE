@@ -25,3 +25,70 @@
 .pb-toast{position:fixed;z-index:60;left:14px;right:14px;bottom:calc(75px + env(safe-area-inset-bottom));max-width:700px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:13px 14px;border:1px solid #38574c;border-radius:13px;background:#1b332b;color:#f3fff9;font-size:10px;line-height:1.5;box-shadow:0 12px 35px #0008}.pb-toast button{margin-left:auto;border:0;background:transparent;color:#dffbf1;display:grid;place-items:center}
 @media(min-width:640px){.pb-personal-app{border-left:1px solid #222b28;border-right:1px solid #222b28}.pb-modal-backdrop{align-items:center}}
 @media(max-width:370px){.pb-topbar{padding:0 14px}.pb-top-actions{gap:8px}.pb-balance-card{margin-left:12px;margin-right:12px;padding:16px 14px}.pb-section,.pb-promo-strip{margin-left:12px;margin-right:12px}.pb-service-grid{gap:6px}.pb-service-tile{min-height:103px}.pb-service-icon{width:42px;height:42px}.pb-service-tile b{font-size:9px}}
+
+/* PAYBRIDGE Personal: compact, asymmetric consumer layout — deliberately distinct from merchant UI */
+.pb-personal-app{--pb-bg:#10151d;--pb-panel:#1a2430;--pb-panel2:#202d39;--pb-mint:#72e0c3;background:radial-gradient(ellipse at 90% 0%,#173a3a 0,transparent 34%),#10151d}
+.pb-topbar{background:#10151d;height:70px;padding:0 17px}
+.pb-user-avatar{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#a5f0dc,#3f9f9b);border:0;color:#102b2a}
+.pb-user-heading span{font-size:12px;letter-spacing:.7px}
+.pb-top-actions{gap:9px}
+.pb-top-actions button{padding:6px;color:#b9d3d0}
+.pb-country-row{padding:3px 18px 9px}
+.pb-country-select{background:#1a2831;border:1px solid #2c4149;border-radius:20px;padding:6px 10px}
+.pb-country-select select{font-size:10px;font-weight:700}
+.pb-timezone{font-size:9px;color:#7f9b9a}
+.pb-balance-card{margin:0 14px 11px;padding:12px 15px 10px;border-radius:17px;background:linear-gradient(112deg,#203e47,#1b5b58 58%,#237b70);color:#effffb;box-shadow:0 8px 20px #071e2040}
+.pb-balance-card:after{width:120px;height:120px;right:-55px;top:-83px;box-shadow:0 0 0 16px #ffffff09,0 0 0 32px #ffffff06}
+.pb-balance-head>span{font-size:8px;letter-spacing:.8px;color:#c8e9e1}
+.pb-balance-head>span i{background:#8af0d0;box-shadow:0 0 0 3px #ffffff20}
+.pb-balance-head em{background:#ffffff17;color:#c9f5e8}
+.pb-balance-head button{border:1px solid #b4e7d844;background:#ffffff0c;color:#effffb;padding:6px 9px;font-size:9px}
+.pb-balance-main{margin:9px 0 4px}
+.pb-balance-main strong{font-size:23px;letter-spacing:-.5px}
+.pb-balance-main button{width:29px;height:29px;background:#ffffff14;color:#effffb}
+.pb-balance-foot{font-size:8px;color:#c2e2da}
+.pb-balance-foot button{font-size:8px;color:#e5fff7}
+.pb-currency-switch{margin-top:8px;align-items:center;justify-content:space-between}
+.pb-currency-switch span{font-size:8px;color:#d2eee7}
+.pb-currency-switch button{font-size:8px;padding:5px 9px;border-color:#c6eee333;background:#ffffff0b;color:#effffb}
+.pb-currency-switch button.active{background:#d8fff2;color:#173b37}
+.pb-promo-strip{margin:0 14px 15px;padding:9px 11px;border-radius:12px;background:#182b32;border-color:#29434b}
+.pb-promo-strip>span{width:25px;height:25px}
+.pb-promo-strip b{font-size:9px}
+.pb-promo-strip small{font-size:8px}
+.pb-promo-strip button{font-size:8px}
+.pb-section{margin:0 14px 14px}
+.pb-section-title{margin:0 2px 9px}
+.pb-section-title h2{font-size:14px;letter-spacing:0}
+.pb-section-title p{font-size:9px}
+.pb-service-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.pb-service-tile{min-height:78px;padding:8px 4px 7px;gap:5px;border-radius:13px;background:linear-gradient(145deg,#202c38,#1a2630);border:1px solid #2a3c48;box-shadow:inset 0 1px #ffffff08}
+.pb-service-icon{width:31px;height:31px;border-radius:10px;background:#234b50;color:#a9f2df}
+.pb-service-icon.blue{background:#263f5b;color:#b6d5ff}
+.pb-service-icon.violet{background:#3a3458;color:#d3c6ff}
+.pb-service-icon.orange{background:#4a3a30;color:#ffd0a5}
+.pb-service-icon.cyan{background:#25434d;color:#a8eaf0}
+.pb-service-icon.pink{background:#4a3346;color:#ffc5df}
+.pb-service-icon.yellow{background:#49442e;color:#f8e69c}
+.pb-service-tile:nth-child(3n+1) .pb-service-icon{border-radius:50%}
+.pb-service-tile:nth-child(4n+2){transform:translateY(4px)}
+.pb-service-tile:nth-child(4n+3){transform:translateY(-2px)}
+.pb-service-tile b{font-size:9px;font-weight:700}
+.pb-service-tile small{font-size:7px;color:#91a9aa}
+.pb-secondary-actions{gap:7px}
+.pb-secondary-actions>button{padding:9px;gap:7px;border-radius:12px;background:#1a2630;border-color:#2b3c47}
+.pb-secondary-icon{width:29px;height:29px;border-radius:9px;background:#25433f;color:#8fe5cf}
+.pb-secondary-actions b{font-size:9px}
+.pb-secondary-actions small{font-size:7px}
+.pb-rewards-banner{padding:12px;border-radius:14px;background:linear-gradient(110deg,#203d3c,#24313c 70%,#34354a);border-color:#355452}
+.pb-rewards-icon{width:33px;height:33px;border-radius:10px}
+.pb-rewards-banner b{font-size:10px}
+.pb-rewards-banner p{font-size:8px}
+.pb-rewards-banner>button{font-size:8px}
+.pb-bottom-nav{background:#111a22f5;border-color:#2a3a43;padding-top:7px}
+.pb-bottom-nav button{font-size:8px}
+.pb-bottom-nav button.active{color:#8ce8d0}
+.pb-modal{background:#17242c;border-color:#344b53}
+.pb-action-form input,.pb-action-form select{background:#101a22;border-color:#354b54}
+.pb-primary-button{background:#8be5cf;color:#102d2b}
+@media(max-width:370px){.pb-service-grid{gap:5px}.pb-service-tile{min-height:72px}.pb-service-icon{width:28px;height:28px}.pb-service-tile b{font-size:8px}.pb-service-tile small{font-size:6px}.pb-balance-main strong{font-size:21px}}
