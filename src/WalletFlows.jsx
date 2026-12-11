@@ -133,7 +133,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
           const providerStatus=String(result.status||"unknown").toLowerCase();
           const record={
             id,reference:result.reference||transferRequestKey,customer:resolved.name,email:"",
-            amount:Number(result.amount||amount),currencyCode:"NGN",asset:"NGN",
+            amount,currencyCode:"NGN",asset:"NGN",amountMinor:Number(result.amount||0),
             network:"Paystack sandbox · NGN",status:providerStatus,created:"Just now",
             tx:result.providerTransferCode||result.reference||transferRequestKey,
             note:transfer.note||"Paystack sandbox transfer test",actionType:"transfer",
