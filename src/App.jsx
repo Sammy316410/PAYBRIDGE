@@ -419,13 +419,13 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         <button className="nav-item" onClick={() => setActiveScreen("home")}><Wallet size={18}/>Home</button>
         <button className="nav-item active"><LayoutDashboard size={18}/>Overview</button>
         <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>
-        <button className="nav-item" onClick={() => setNotice("Settlement reporting is planned for a later milestone.")}><ArrowDownLeft size={18}/>Transactions</button>
+        
         <button className={"nav-item " + (showReconciliation ? "active" : "")} onClick={() => { setShowReconciliation(value => !value); if (!showReconciliation) refreshReconciliation(false); }}><Activity size={18}/>Reconciliation</button>
-        <button className="nav-item" onClick={() => setNotice("Network settings are planned for a later milestone.")}><Globe2 size={18}/>Networks</button>
+        
       </nav>
       <div className="side-divider"/>
       <div className="workspace-label">PREFERENCES</div>
-      <button className="nav-item" onClick={() => setNotice("Settings are planned for a later milestone.")}><Wallet size={18}/>Account settings</button>
+      
       <div className="sidebar-bottom">
         <div className="sandbox-card"><div className="sandbox-icon"><ShieldCheck size={17}/></div><div><b>Sandbox mode</b><small>Demo environment active</small></div><span className="live-dot"/></div>
         <button type="button" className="profile profile-action" onClick={demoMode ? onExitDemo : onSignOut}><div className="profile-avatar">{displayName.slice(0,2).toUpperCase()}</div><div><b>{displayName}</b><small>{demoMode ? "Exit demo" : "Sign out"}</small></div><MoreHorizontal size={18}/></button>
@@ -474,8 +474,8 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         </section>}
 
         <section className="content-card">
-          <div className="table-heading"><div><h2>Payment requests</h2><p>Track, verify and manage incoming payments.</p></div><button className="secondary-button" onClick={() => setNotice("Export will be available after the backend milestone.")}><Download size={15}/>Export</button></div>
-          <div className="table-toolbar"><div className="tabs">{["All requests","Verified","Pending","Needs review"].map(t => <button key={t} className={activeTab===t?"tab active-tab":"tab"} onClick={() => setActiveTab(t)}>{t}<span>{t==="All requests"?requests.length:t==="Verified"?requests.filter(r=>r.status==="paid").length:t==="Pending"?pendingCount:requests.filter(r=>r.status==="attention").length}</span></button>)}</div><div className="table-tools"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search requests..."/></div><button className="filter-button" onClick={() => setNotice("Use the status tabs to filter payment requests.")}><Filter size={15}/><span>Filter</span></button></div></div>
+          <div className="table-heading"><div><h2>Payment requests</h2><p>Track, verify and manage incoming payments.</p></div></div>
+          <div className="table-toolbar"><div className="tabs">{["All requests","Verified","Pending","Needs review"].map(t => <button key={t} className={activeTab===t?"tab active-tab":"tab"} onClick={() => setActiveTab(t)}>{t}<span>{t==="All requests"?requests.length:t==="Verified"?requests.filter(r=>r.status==="paid").length:t==="Pending"?pendingCount:requests.filter(r=>r.status==="attention").length}</span></button>)}</div><div className="table-tools"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search requests..."/></div></div></div>
           <div className="table-scroll"><table><thead><tr><th>REQUEST</th><th>AMOUNT</th><th>NETWORK</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody>
             {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td><b className="amount">{money(r.amount, r.currencyCode || "USD")} <small>{r.asset}</small></b></td><td><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td><Badge status={r.status}/></td><td className="date-cell">{r.created}</td><td><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
             {filtered.length===0 && <tr><td colSpan="6" className="empty-state">{loadingRequests ? "Loading payment requests…" : "No payment requests match this view."}</td></tr>}
@@ -484,7 +484,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         </section>
 
         <section className="bottom-grid">
-          <div className="content-card network-card"><div className="small-card-heading"><div><h3>Network activity</h3><p>Sandbox request distribution</p></div><button className="icon-button"><MoreHorizontal size={18}/></button></div><div className="network-list">{networkActivity.map(({name,count})=><div className="network-row" key={name}><span className={"network-dot "+name.toLowerCase()}/><b>{name}</b><div className="bar-track"><div className="bar-fill" style={{width:(count/Math.max(1,...networkActivity.map(n=>n.count))*100)+"%"}}/></div><span>{count}</span></div>)}</div></div>
+          <div className="content-card network-card"><div className="small-card-heading"><div><h3>Network activity</h3><p>Sandbox request distribution</p></div></div><div className="network-list">{networkActivity.map(({name,count})=><div className="network-row" key={name}><span className={"network-dot "+name.toLowerCase()}/><b>{name}</b><div className="bar-track"><div className="bar-fill" style={{width:(count/Math.max(1,...networkActivity.map(n=>n.count))*100)+"%"}}/></div><span>{count}</span></div>)}</div></div>
           <div className="content-card activity-card"><div className="small-card-heading"><div><h3>Verification activity</h3><p>Recent sandbox events</p></div><span className="activity-label"><span className="live-dot"/>LIVE DEMO</span></div>{recentVerificationActivity.length ? recentVerificationActivity.map(r=><div className="activity-item" key={r.id}><span className={"activity-icon "+(r.status === "paid" ? "success" : "warning")}>{r.status === "paid" ? <Check size={15}/> : <CircleAlert size={15}/>}</span><div><b>{r.status === "paid" ? "Sample payment marked verified" : "Sandbox payload · not independently verified"}</b><small>{r.customer} · {r.network}</small></div><time>{r.id}</time></div>) : <div className="empty-state">No verification events yet. Run a sandbox check to see activity here.</div>}</div>
         </section>
         <footer className="page-footer"><span>PAYBRIDGE <span>·</span> Payment verification, made clear.</span><span><ShieldCheck size={13}/> Sandbox environment — no real funds are transferred.</span></footer>
