@@ -17,7 +17,7 @@
 .personal-profile strong{font-size:13px;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .personal-profile small{font-size:11px;color:var(--p-muted);margin-top:4px}
 .personal-side-nav{display:grid;gap:7px;padding:22px 0}
-.personal-side-nav button{height:46px;display:flex;align-items:center;gap:12px;border:0;background:transparent;color:#647087;border-radius:12px;padding:0 13px;text-align:left;font:700 13px inherit;cursor:pointer}
+.personal-side-nav button{height:46px;display:flex;align-items:center;gap:12px;border:0;background:transparent;color:#647087;border-radius:12px;padding:0 13px;text-align:left;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .personal-side-nav button.active{background:#eaf0ff;color:#2e59dc}
 .personal-side-note{display:flex;gap:9px;padding:14px;border:1px solid #e4eaf8;background:#fff;border-radius:14px;color:#66748b;font-size:11px;line-height:1.6}
 .personal-side-note svg{flex:0 0 auto;color:#315fe8}
