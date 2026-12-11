@@ -10,7 +10,7 @@ import "./personal-home.css";
 
 const SERVICES = [
   { id:"paybridge", title:"To PAYBRIDGE", detail:"Send to a friend", icon:ArrowLeftRight, tone:"mint" },
-  { id:"bank", title:"To Bank", detail:"Local bank transfer", icon:Landmark, tone:"blue" },
+  { id:"bank", title:"To other banks", detail:"Send to a bank account", icon:Landmark, tone:"blue" },
   { id:"giftcards", title:"Gift cards", detail:"Shop or send a gift", icon:Gift, tone:"violet" },
   { id:"airtime", title:"Airtime", detail:"Top up a phone", icon:Smartphone, tone:"orange" },
   { id:"data", title:"Data", detail:"Buy a data plan", icon:Wifi, tone:"cyan" },
@@ -72,10 +72,14 @@ export default function PersonalHome({ user, profile, onSignOut }) {
     catch { return country === "NG" ? "Africa/Lagos" : "America/New_York"; }
   }, [country]);
 
-  const serviceItems = useMemo(
-    () => shuffleForUser(SERVICES.filter(item => item.id !== "more"), user?.id || user?.email || "guest"),
-    [user?.id, user?.email]
-  );
+  const serviceItems = useMemo(() => {
+    const pinned = SERVICES.filter(item => item.id === "paybridge" || item.id === "bank");
+    const personalised = shuffleForUser(
+      SERVICES.filter(item => !["paybridge", "bank", "more"].includes(item.id)),
+      user?.id || user?.email || "guest"
+    );
+    return [...pinned, ...personalised];
+  }, [user?.id, user?.email]);
   const banks = country === "NG"
     ? ["Access Bank","Fidelity Bank","FirstBank","GTBank","Kuda","Moniepoint","OPay","UBA","Zenith Bank"]
     : ["Bank of America","Capital One","Chase","Citibank","Wells Fargo"];
@@ -211,7 +215,6 @@ export default function PersonalHome({ user, profile, onSignOut }) {
     {activeTab === "cards" && <section className="pb-section pb-feature-page"><span className="pb-feature-icon"><CreditCard size={28}/></span><h2>Your cards</h2><div className="pb-demo-card"><span>PAYBRIDGE</span><b>•••• •••• •••• 2048</b><small>DEMO CARD · NOT VALID FOR PAYMENT</small></div><p>Card issuing and real card payments are not connected.</p><button onClick={()=>setNotice("Card issuing is not connected. This is a visual demo card only.")}>Card settings</button></section>}
     {activeTab === "me" && <section className="pb-section pb-content-panel pb-profile-page"><div className="pb-profile-head"><div className="pb-user-avatar large">{firstName.slice(0,1).toUpperCase()}</div><div><h2>{name}</h2><p>{user?.email || "Personal PAYBRIDGE account"}</p></div></div><div className="pb-profile-id"><span>PAYBRIDGE account ID</span><b>{accountNumber}</b><button onClick={()=>{navigator.clipboard?.writeText(accountNumber).then(()=>setNotice("Account ID copied.")).catch(()=>setNotice("Copy isn't available in this browser."));}}>Copy ID <Copy size={15}/></button></div><button className="pb-profile-row" onClick={()=>setNotice("Your account security settings are managed by secure sign-in.")}><ShieldCheck size={18}/> Security & privacy <ChevronRight size={18}/></button><button className="pb-profile-row" onClick={()=>setNotice("Help centre is being prepared.")}><CircleHelp size={18}/> Help & support <ChevronRight size={18}/></button><button className="pb-profile-row" onClick={onSignOut}><LogOut size={18}/> Sign out <ChevronRight size={18}/></button></section>}
 
-    <nav className="pb-bottom-nav" aria-label="Personal navigation">{tabs.map(tab=>{const Icon=tab.icon;return <button key={tab.id} className={activeTab===tab.id?"active":""} onClick={()=>setActiveTab(tab.id)}><Icon size={21}/><span>{tab.label}</span></button>;})}</nav>
     {action && renderActionForm()}
     {notice && <div className="pb-toast" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="Dismiss"><X size={17}/></button></div>}
   </main>;
