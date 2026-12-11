@@ -10,8 +10,8 @@ import {
 
 test("accepts only Paystack's documented NG sandbox bank fixture", () => {
   assert.deepEqual(validatePaystackSandboxFixture(PAYSTACK_NG_SANDBOX_FIXTURE), PAYSTACK_NG_SANDBOX_FIXTURE);
-  assert.throws(() => validatePaystackSandboxFixture({ ...PAYSTACK_NG_SANDBOX_FIXTURE, accountNumber: "1234567890" }), /only Paystack's documented/);
-  assert.throws(() => validatePaystackSandboxFixture({ ...PAYSTACK_NG_SANDBOX_FIXTURE, countryCode: "US" }), /only Paystack's documented/);
+  assert.throws(() => validatePaystackSandboxFixture({ ...PAYSTACK_NG_SANDBOX_FIXTURE, accountNumber: "1234567890" }), /[Oo]nly Paystack's documented/);
+  assert.throws(() => validatePaystackSandboxFixture({ ...PAYSTACK_NG_SANDBOX_FIXTURE, countryCode: "US" }), /[Oo]nly Paystack's documented/);
 });
 
 test("bounds sandbox transfer amounts and converts to kobo exactly", () => {
