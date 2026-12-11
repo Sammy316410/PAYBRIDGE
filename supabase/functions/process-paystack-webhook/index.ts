@@ -15,18 +15,18 @@ async function processOne(ctx: any, inboxId: string) {
     .eq("id", inboxId)
     .maybeSingle();
   if (loadError || !eventRow) return { inboxId, outcome: "not_found" };
-  if (["processed", "ignored"].includes(eventRow.status)) return { inboxId, outcome: eventRow.status };
-  // Defense in depth: never process or retry an inbox row unless the receiver
-  // persisted a successful signature verification for the exact raw payload.
+  // Check the trust marker before terminal-state handling too. An unsigned row
+  // must never be accepted merely because an older processor marked it terminal.
   if (eventRow.signature_verified !== true) {
     await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
       status: "ignored",
       processed_at: new Date().toISOString(),
       processing_started_at: null,
       last_error: "signature_verification_required"
-    }).eq("id", inboxId).in("status", ["received", "failed"]);
+    }).eq("id", inboxId);
     return { inboxId, outcome: "ignored_unverified_signature" };
   }
+  if (["processed", "ignored"].includes(eventRow.status)) return { inboxId, outcome: eventRow.status };
 
   const attempts = Number(eventRow.attempts || 0) + 1;
   const now = new Date().toISOString();
