@@ -111,13 +111,14 @@ export async function getSession() {
 }
 
 export async function getCurrentUser() {
-  // Supabase's client-only implicit confirmation flow returns tokens in the URL hash.
-  // Persist them before cleaning the URL so the merchant remains signed in after confirmation.
+  // Supabase's default confirmation template verifies the link, then redirects
+  // back with the signed-in session in the URL hash (implicit flow).
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-  const callbackError = hash.get("error_description") || hash.get("error");
+  const query = new URLSearchParams(window.location.search);
+  const callbackError = hash.get("error_description") || hash.get("error") || query.get("error_description") || query.get("error");
   if (callbackError) {
-    window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-    throw new Error(decodeURIComponent(callbackError.replace(/\\+/g, " ")));
+    window.history.replaceState({}, document.title, window.location.pathname);
+    throw new Error(callbackError.replace(/\\+/g, " "));
   }
   const accessToken = hash.get("access_token");
   const refreshToken = hash.get("refresh_token");
@@ -128,7 +129,7 @@ export async function getCurrentUser() {
       expires_in: hash.get("expires_in") || 3600,
       user: null
     });
-    window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    window.history.replaceState({}, document.title, window.location.pathname);
   }
   const session = await getSession();
   if (!session) return null;
@@ -140,7 +141,6 @@ export async function getCurrentUser() {
     return null;
   }
 }
-
 export async function signOut() {
   const session = await getSession();
   try {
