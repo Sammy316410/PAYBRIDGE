@@ -23,3 +23,7 @@ verify_jwt = false
 [functions.process-paystack-webhook]
 # Internal service-key authentication is enforced by withSupabase(auth: "secret").
 verify_jwt = false
+
+[functions.list-paystack-banks]
+# User JWT is validated inside the function; Paystack credentials remain server-side.
+verify_jwt = false
