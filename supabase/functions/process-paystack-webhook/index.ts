@@ -11,11 +11,22 @@ function reply(body: unknown, status = 200) {
 async function processOne(ctx: any, inboxId: string) {
   const { data: eventRow, error: loadError } = await ctx.supabaseAdmin
     .from("pb_provider_webhook_inbox")
-    .select("id, provider_code, environment, event_type, payload, status, attempts")
+    .select("id, provider_code, environment, event_type, payload, signature_verified, status, attempts")
     .eq("id", inboxId)
     .maybeSingle();
   if (loadError || !eventRow) return { inboxId, outcome: "not_found" };
   if (["processed", "ignored"].includes(eventRow.status)) return { inboxId, outcome: eventRow.status };
+  // Defense in depth: never process or retry an inbox row unless the receiver
+  // persisted a successful signature verification for the exact raw payload.
+  if (eventRow.signature_verified !== true) {
+    await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
+      status: "ignored",
+      processed_at: new Date().toISOString(),
+      processing_started_at: null,
+      last_error: "signature_verification_required"
+    }).eq("id", inboxId).in("status", ["received", "failed"]);
+    return { inboxId, outcome: "ignored_unverified_signature" };
+  }
 
   const attempts = Number(eventRow.attempts || 0) + 1;
   const now = new Date().toISOString();
