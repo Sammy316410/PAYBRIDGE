@@ -74,7 +74,7 @@ Copy `.env.example` to `.env.local` and add the project's publishable key before
 - Hosted Supabase migrations now include the five foreign-key indexes and Business-only RLS policies for payment requests and webhook endpoints. The RLS policy changes were applied and read back from the hosted project.
 - Leaked-password protection remains disabled and requires a project-level Auth setting change; session tokens remain in tab-scoped `sessionStorage`, so this is still a hackathon prototype, not production-ready.
 - Database permission checks: merchants cannot update request status, read/write payment events, read webhook deliveries, or read webhook secret hashes.
-- End-to-end merchant and provider test: **not yet completed**. The updated Edge Function source in PR #3 has not yet been deployed or exercised end to end. The Paystack flow requires a Paystack test secret stored in Supabase Edge Function Secrets and a manual hosted-checkout run. No secret should be committed to Git or placed in a Vite variable. See `docs/phase-4-paystack-sandbox.md` and `docs/merchant-flow-test-plan.md`.
+- End-to-end merchant and provider test: **not yet completed**. Updated Edge Functions are deployed to the hosted Supabase project and their entrypoint source matches PR #3, but hosted checkout and webhook behavior have not been exercised end to end. The Paystack flow requires a Paystack test secret stored in Supabase Edge Function Secrets and a manual hosted-checkout run. No secret should be committed to Git or placed in a Vite variable. See `docs/phase-4-paystack-sandbox.md` and `docs/merchant-flow-test-plan.md`.
 
 ## Development
 
