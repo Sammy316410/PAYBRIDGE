@@ -1,3 +1,4 @@
+import { requireBusinessAccount } from "../_shared/merchant-auth.ts";
 import { withSupabase } from "npm:@supabase/server";
 import {
   validatePaystackSandboxFixture,
@@ -38,6 +39,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
   const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
   if (!merchantId) return reply({ error: "unauthorized" }, 401);
+  const accountAccess = await requireBusinessAccount(ctx, merchantId);
+  if (!accountAccess.ok) return reply({ error: accountAccess.error }, accountAccess.status);
 
   // This function intentionally refuses live credentials. It is a sandbox-only test fixture.
   const secretKey = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
