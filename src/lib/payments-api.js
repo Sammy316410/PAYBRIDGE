@@ -241,3 +241,37 @@ export async function listPaystackBanks(accessToken, countryCode = "NG") {
   const data = await parseResponse(response);
   return Array.isArray(data?.banks) ? data.banks : [];
 }
+
+
+/** Resolve Paystack's documented NG sandbox fixture on the server. */
+export async function resolvePaystackSandboxRecipient(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/paystack-sandbox-transfer`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({ action: "resolve", ...input })
+  });
+  return parseResponse(response);
+}
+
+/** Initiate an idempotent, bounded Paystack test-mode bank transfer. */
+export async function createPaystackSandboxTransfer(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/paystack-sandbox-transfer`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({ action: "send", ...input })
+  });
+  return parseResponse(response);
+}
+
+/** Retrieve Paystack's authoritative status for an earlier sandbox transfer. */
+export async function verifyPaystackSandboxTransfer(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/paystack-sandbox-transfer`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({ action: "verify", ...input })
+  });
+  return parseResponse(response);
+}
