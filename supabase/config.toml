@@ -31,3 +31,7 @@ verify_jwt = false
 [functions.paystack-sandbox-transfer]
 # The @supabase/server wrapper validates the merchant JWT; the function rejects live Paystack keys.
 verify_jwt = false
+
+[functions.get-public-payment]
+# Public endpoint returns only the minimum fields needed to display a payment request.
+verify_jwt = false
