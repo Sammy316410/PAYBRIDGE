@@ -15,7 +15,7 @@ export default function AuthGate() {
  async function resend(){setError("");setMessage("");setResending(true);try{await resendConfirmation(email);setMessage("Confirmation request submitted. Check your inbox and spam folder.");}catch(e){setError(e.message||"Could not request another confirmation email.");}finally{setResending(false);}}
  async function logout(){await signOut();setSession(null);setUser(null);setProfile(null);setMode("signin");}
  if(checking)return <div className="auth-loading"><div className="auth-spinner"/>Checking secure workspace…</div>;
- if(session&&user&&profile?.account_type==="personal")return <PersonalHome user={user} profile={profile} onSignOut={logout}/>;
+ if(session&&user&&profile?.account_type==="personal")return <PersonalHome user={user} profile={profile} accessToken={session.access_token} onSignOut={logout}/>;
  if(session&&user&&profile)return <Shell session={session} user={user} profile={profile} onSignOut={logout}/>;
  const params=new URLSearchParams(window.location.search);if(params.has("reference")||params.has("trxref"))return <main className={"auth-shell auth-"+(mode==="signup"?signupType:loginType)}><section className="auth-panel"><h1>Back from checkout</h1><p className="auth-intro">This page does not confirm payment. The seller checks payment with the provider.</p></section></main>;
  if(demoMode)return <Shell demoMode onExitDemo={()=>setDemoMode(false)}/>;
