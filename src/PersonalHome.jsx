@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { listPaystackBanks } from "./lib/payments-api.js";
 import {
   Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, Bolt, Check,
   ChevronRight, CircleHelp, Copy, CreditCard, Eye, EyeOff, Gift, Globe2,
@@ -53,7 +54,7 @@ function shuffleForUser(items, seed) {
   return result;
 }
 
-export default function PersonalHome({ user, profile, onSignOut }) {
+export default function PersonalHome({ user, profile, accessToken, onSignOut }) {
   const [country, setCountry] = useState(() => detectCountry(profile));
   const [currency, setCurrency] = useState(() => detectCountry(profile) === "NG" ? "NGN" : "USD");
   const [balanceVisible, setBalanceVisible] = useState(false);
@@ -61,7 +62,12 @@ export default function PersonalHome({ user, profile, onSignOut }) {
   const [action, setAction] = useState(null);
   const [notice, setNotice] = useState("");
   const [activity, setActivity] = useState([]);
-  const [form, setForm] = useState({ recipient:"", amount:"", bank:"", phone:"", provider:"", plan:"", email:"", message:"" });
+  const [form, setForm] = useState({ recipient:"", amount:"", bank:"", bankName:"", phone:"", provider:"", plan:"", email:"", message:"" });
+  const [bankCountry, setBankCountry] = useState("NG");
+  const [banks, setBanks] = useState([]);
+  const [banksLoading, setBanksLoading] = useState(false);
+  const [bankSearch, setBankSearch] = useState("");
+  const [bankError, setBankError] = useState("");
 
 
   const name = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "there";
@@ -80,13 +86,28 @@ export default function PersonalHome({ user, profile, onSignOut }) {
     );
     return [...pinned, ...personalised];
   }, [user?.id, user?.email]);
-  const banks = country === "NG"
-    ? ["Access Bank","Fidelity Bank","FirstBank","GTBank","Kuda","Moniepoint","OPay","UBA","Zenith Bank"]
-    : ["Bank of America","Capital One","Chase","Citibank","Wells Fargo"];
+  const bankCurrency = "NGN";
+  const filteredBanks = useMemo(() => {
+    const query = bankSearch.trim().toLowerCase();
+    return query ? banks.filter(bank => bank.name.toLowerCase().includes(query)) : banks;
+  }, [banks, bankSearch]);
+
+  useEffect(() => {
+    if (action !== "bank") return undefined;
+    let active = true;
+    setBanksLoading(true);
+    setBankError("");
+    listPaystackBanks(accessToken, bankCountry)
+      .then(items => { if (active) setBanks(items); })
+      .catch(error => { if (active) { setBanks([]); setBankError(error.message || "Could not load the bank directory."); } })
+      .finally(() => { if (active) setBanksLoading(false); });
+    return () => { active = false; };
+  }, [action, accessToken, bankCountry]);
 
   function openAction(id) {
     if (id === "more") { setNotice("More personal services will appear here as providers are connected."); return; }
-    setForm({ recipient:"", amount:"", bank:"", phone:"", provider:"", plan:"", email:"", message:"" });
+    setForm({ recipient:"", amount:"", bank:"", bankName:"", phone:"", provider:"", plan:"", email:"", message:"" });
+    if (id === "bank") { setBankCountry("NG"); setBankSearch(""); setBankError(""); }
     setAction(id);
   }
 
@@ -103,9 +124,9 @@ export default function PersonalHome({ user, profile, onSignOut }) {
     const record = {
       id:"PB-DEMO-" + Date.now().toString().slice(-7),
       title:ACTION_LABELS[action] || "Personal payment",
-      detail:form.recipient || form.phone || form.provider || form.bank || "Sandbox demo",
+      detail:action === "bank" ? `${form.bankName || "Bank"} · ${form.recipient}` : (form.recipient || form.phone || form.provider || form.bank || "Sandbox demo"),
       amount:Number.isFinite(amount) && amount > 0 ? amount : 0,
-      currency:currency,
+      currency:action === "bank" ? bankCurrency : currency,
       date:new Date().toLocaleString(),
       status:"Demo only"
     };
@@ -139,10 +160,16 @@ export default function PersonalHome({ user, profile, onSignOut }) {
             <label>Note (optional)<input value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="What's it for?"/></label>
           </>}
           {action === "bank" && <>
-            <label>Destination country<select value={country} onChange={e=>{setCountry(e.target.value);setCurrency(e.target.value==="NG"?"NGN":"USD");}}><option value="NG">Nigeria</option><option value="US">United States</option></select></label>
-            <label>Bank<select value={form.bank} onChange={e=>setForm({...form,bank:e.target.value})} required><option value="">Choose a demo bank</option>{banks.map(v=><option key={v}>{v}</option>)}</select></label>
-            <label>Recipient display name<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo recipient only" required/></label>
-            <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="Amount" required/></label>
+            <label>Bank directory<select value={bankCountry} onChange={e=>{setBankCountry(e.target.value);setForm(current=>({...current,bank:"",bankName:""}));}}><option value="NG">Nigeria · NGN</option></select></label>
+            <label>Search banks<input value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search by bank name"/></label>
+            <label>Bank<select value={form.bank} onChange={e=>{const selected=banks.find(bank=>bank.code===e.target.value);setForm(current=>({...current,bank:e.target.value,bankName:selected?.name||""}));}} disabled={banksLoading || filteredBanks.length===0} required><option value="">{banksLoading?"Loading Paystack bank directory…":"Choose a bank"}</option>{filteredBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
+            {banksLoading && <p className="pb-bank-status">Loading the latest available bank directory…</p>}
+            {bankError && <p className="pb-bank-error" role="alert">{bankError}</p>}
+            {!banksLoading && !bankError && banks.length>0 && <p className="pb-bank-status">{banks.length} active bank and financial-institution entries returned by Paystack.</p>}
+            {!banksLoading && !bankError && banks.length===0 && <p className="pb-bank-error">No bank entries were returned for this region.</p>}
+            <label>Recipient display name<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo recipient name only" required/></label>
+            <label>Amount ({bankCurrency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="Demo amount" required/></label>
+            <p className="pb-bank-status">Bank discovery is connected in sandbox. Account verification and outgoing bank transfers are not enabled in this preview.</p>
           </>}
           {["airtime","data"].includes(action) && <>
             <label>Phone number<input inputMode="tel" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="Use a test number only" required/></label>
