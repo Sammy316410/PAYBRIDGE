@@ -1,121 +1,188 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, ChevronRight,
-  CircleHelp, Copy, CreditCard, Eye, EyeOff, Gift, Home, LogOut,
-  Plus, QrCode, ShieldCheck, Sparkles, UserRound, Wallet
+  Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, Bolt, Check,
+  ChevronRight, CircleHelp, Copy, CreditCard, Eye, EyeOff, Gift, Globe2,
+  HandCoins, Headphones, Home, Landmark, LogOut, Menu, Plus, QrCode,
+  Receipt, Send, ShieldCheck, Smartphone, Tv, UserRound, Wallet, Wifi, X,
+  Zap, Sparkles, CircleDollarSign, History, Settings, BadgeCheck
 } from "lucide-react";
 import "./personal-home.css";
 
+const SERVICES = [
+  { id:"paybridge", title:"To PAYBRIDGE", detail:"Send to a friend", icon:ArrowLeftRight, tone:"mint" },
+  { id:"bank", title:"To Bank", detail:"Local bank transfer", icon:Landmark, tone:"blue" },
+  { id:"giftcards", title:"Gift cards", detail:"Shop or send a gift", icon:Gift, tone:"violet" },
+  { id:"airtime", title:"Airtime", detail:"Top up a phone", icon:Smartphone, tone:"orange" },
+  { id:"data", title:"Data", detail:"Buy a data plan", icon:Wifi, tone:"cyan" },
+  { id:"tv", title:"TV", detail:"Renew a subscription", icon:Tv, tone:"pink" },
+  { id:"electricity", title:"Electricity", detail:"Pay your power bill", icon:Zap, tone:"yellow" },
+  { id:"more", title:"More", detail:"Explore services", icon:Menu, tone:"slate" }
+];
+
+const ACTION_LABELS = {
+  paybridge:"PAYBRIDGE transfer", bank:"Bank transfer", giftcards:"Gift card",
+  airtime:"Airtime", data:"Data", tv:"TV subscription", electricity:"Electricity"
+};
+
+const fmt = (amount, currency) => new Intl.NumberFormat(currency === "NGN" ? "en-NG" : "en-US", {
+  style:"currency", currency, maximumFractionDigits:2
+}).format(amount);
+
 export default function PersonalHome({ user, profile, onSignOut }) {
-  const [copied, setCopied] = useState(false);
-  const [visible, setVisible] = useState(true);
+  const [country, setCountry] = useState("NG");
+  const [currency, setCurrency] = useState("NGN");
+  const [balanceVisible, setBalanceVisible] = useState(false);
   const [activeTab, setActiveTab] = useState("home");
+  const [action, setAction] = useState(null);
   const [notice, setNotice] = useState("");
+  const [activity, setActivity] = useState([]);
+  const [form, setForm] = useState({ recipient:"", amount:"", bank:"", phone:"", provider:"", plan:"", email:"", message:"" });
+  const [showAllServices, setShowAllServices] = useState(false);
 
-  const label = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "there";
+  const name = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "there";
+  const firstName = name.split(/[\s@]/)[0];
   const accountNumber = profile?.account_number || "Not available";
+  const localCurrency = country === "NG" ? "NGN" : "USD";
+  const currentTimeZone = useMemo(() => {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || (country === "NG" ? "Africa/Lagos" : "America/New_York"); }
+    catch { return country === "NG" ? "Africa/Lagos" : "America/New_York"; }
+  }, [country]);
 
-  async function copyNumber() {
-    try {
-      await navigator.clipboard.writeText(accountNumber);
-      setCopied(true);
-      setNotice("Your PAYBRIDGE account ID has been copied.");
-      window.setTimeout(() => setCopied(false), 2200);
-    } catch {
-      setNotice("Copy isn't available in this browser. You can select the account ID instead.");
-    }
+  const serviceItems = showAllServices ? SERVICES : SERVICES.slice(0, 8);
+
+  function openAction(id) {
+    if (id === "more") { setShowAllServices(v => !v); setNotice(showAllServices ? "Showing your everyday services." : "All available sandbox services are shown."); return; }
+    setForm({ recipient:"", amount:"", bank:"", phone:"", provider:"", plan:"", email:"", message:"" });
+    setAction(id);
   }
 
-  const comingSoon = (feature) => setNotice(feature + " is coming soon. Your account is currently in sandbox mode.");
+  function completeDemoAction(e) {
+    e.preventDefault();
+    const amount = Number(form.amount);
+    if (action !== "airtime" && action !== "data" && action !== "tv" && action !== "electricity" && (!Number.isFinite(amount) || amount <= 0)) {
+      setNotice("Enter a valid demo amount.");
+      return;
+    }
+    if (["airtime","data"].includes(action) && !form.phone.trim()) { setNotice("Enter a demo phone number."); return; }
+    if (action === "bank" && (!form.bank || !form.recipient.trim())) { setNotice("Choose a bank and enter a demo recipient name."); return; }
+    if (action === "paybridge" && !form.recipient.trim()) { setNotice("Enter a PAYBRIDGE username or demo recipient."); return; }
+    const record = {
+      id:"PB-DEMO-" + Date.now().toString().slice(-7),
+      title:ACTION_LABELS[action] || "Personal payment",
+      detail:form.recipient || form.phone || form.provider || form.bank || "Sandbox demo",
+      amount:Number.isFinite(amount) && amount > 0 ? amount : 0,
+      currency:currency,
+      date:new Date().toLocaleString(),
+      status:"Demo only"
+    };
+    setActivity(items => [record, ...items]);
+    setAction(null);
+    setNotice("Demo action completed locally. No money was moved and no provider was charged.");
+  }
 
-  return (
-    <main className="personal-home">
-      <header className="personal-header">
-        <a className="personal-brand" href="#home" onClick={() => setActiveTab("home")} aria-label="PAYBRIDGE home">
-          <span className="personal-brand-mark"><ArrowDownLeft size={21}/></span>
-          <span>paybridge</span>
-          <span className="personal-brand-tag">PERSONAL</span>
-        </a>
-        <div className="personal-header-actions">
-          <span className="personal-sandbox"><span/> SANDBOX</span>
-          <button className="personal-icon-button" aria-label="Help" onClick={() => comingSoon("Help centre")}><CircleHelp size={19}/></button>
-          <button className="personal-signout" onClick={onSignOut}><LogOut size={16}/> <span>Sign out</span></button>
-        </div>
-      </header>
+  const tabs = [
+    { id:"home", label:"Home", icon:Home },
+    { id:"rewards", label:"Rewards", icon:Gift },
+    { id:"wealth", label:"Wealth", icon:HandCoins },
+    { id:"cards", label:"Cards", icon:CreditCard },
+    { id:"me", label:"Me", icon:UserRound }
+  ];
 
-      <div className="personal-layout">
-        <aside className="personal-sidebar" aria-label="Personal navigation">
-          <div className="personal-profile">
-            <div className="personal-avatar"><UserRound size={22}/></div>
-            <div><strong>{label}</strong><small>Personal account</small></div>
-          </div>
-          <nav className="personal-side-nav">
-            <button className={activeTab === "home" ? "active" : ""} onClick={() => setActiveTab("home")}><Home size={18}/> Home</button>
-            <button className={activeTab === "activity" ? "active" : ""} onClick={() => setActiveTab("activity")}><Activity size={18}/> Activity</button>
-            <button className={activeTab === "help" ? "active" : ""} onClick={() => setActiveTab("help")}><CircleHelp size={18}/> Help & support</button>
-          </nav>
-          <div className="personal-side-note"><ShieldCheck size={17}/><span>Your account is protected. PAYBRIDGE will always show you clearly when a feature is in sandbox mode.</span></div>
-        </aside>
-
-        <section className="personal-main" id="home">
-          <div className="personal-welcome">
-            <div>
-              <div className="personal-eyebrow"><Sparkles size={15}/> YOUR PERSONAL SPACE</div>
-              <h1>{activeTab === "home" ? <>Good day, {label} <span>✦</span></> : activeTab === "activity" ? "Your activity" : "We're here to help"}</h1>
-              <p>{activeTab === "home" ? "A simpler way to stay on top of your money." : activeTab === "activity" ? "Keep track of what happens in your personal account." : "Find your way around PAYBRIDGE with clear, friendly guidance."}</p>
-            </div>
-            <div className="personal-welcome-art" aria-hidden="true"><div className="personal-art-orbit orbit-one"/><div className="personal-art-orbit orbit-two"/><div className="personal-art-star">✦</div><div className="personal-art-dot"/></div>
-          </div>
-
-          {activeTab === "home" && <>
-            <section className="personal-account-card">
-              <div className="personal-card-heading"><span><ShieldCheck size={17}/> YOUR PAYBRIDGE ACCOUNT ID</span><span className="personal-card-label">PERSONAL</span></div>
-              <div className="personal-card-number">{visible ? accountNumber : "•••• •••• ••••"}</div>
-              <div className="personal-card-footer">
-                <span>Use this ID to identify your PAYBRIDGE account</span>
-                <div className="personal-card-controls">
-                  <button onClick={() => setVisible(v => !v)} aria-label={visible ? "Hide account ID" : "Show account ID"}>{visible ? <Eye size={17}/> : <EyeOff size={17}/>}<span>{visible ? "Hide" : "Show"}</span></button>
-                  <button onClick={copyNumber}>{copied ? <Check size={17}/> : <Copy size={17}/>}<span>{copied ? "Copied" : "Copy ID"}</span></button>
-                </div>
-              </div>
-              <div className="personal-card-sparkle">✦</div>
-            </section>
-
-            <div className="personal-section-heading"><div><h2>What would you like to do?</h2><p>Everyday actions, made simple.</p></div></div>
-            <section className="personal-quick-actions" aria-label="Personal actions">
-              <button className="personal-action" onClick={() => comingSoon("Send money")}><span className="action-icon action-blue"><ArrowUpRight size={22}/></span><strong>Send money</strong><small>To someone</small><em>Coming soon</em></button>
-              <button className="personal-action" onClick={() => comingSoon("Request money")}><span className="action-icon action-violet"><ArrowDownLeft size={22}/></span><strong>Request money</strong><small>Ask to be paid</small><em>Coming soon</em></button>
-              <button className="personal-action" onClick={() => comingSoon("Pay bills")}><span className="action-icon action-orange"><CreditCard size={22}/></span><strong>Pay bills</strong><small>Everyday payments</small><em>Coming soon</em></button>
-              <button className="personal-action" onClick={() => comingSoon("Gift cards")}><span className="action-icon action-pink"><Gift size={22}/></span><strong>Gift cards</strong><small>Send a little joy</small><em>Coming soon</em></button>
-            </section>
-
-            <section className="personal-lower-grid">
-              <div className="personal-panel personal-activity-panel">
-                <div className="personal-panel-heading"><div><h2>Recent activity</h2><p>Your latest personal account updates</p></div><button onClick={() => setActiveTab("activity")}>See all <ChevronRight size={16}/></button></div>
-                <div className="personal-empty-activity"><span className="personal-empty-icon"><Activity size={23}/></span><strong>No activity yet</strong><p>When you start using personal payment features, your activity will appear here.</p></div>
-              </div>
-              <div className="personal-panel personal-safety-panel">
-                <span className="personal-safety-icon"><ShieldCheck size={22}/></span>
-                <h2>Your money. Your control.</h2>
-                <p>We’ll make it clear what’s happening at every step. You’ll always see when a payment feature is ready to use.</p>
-                <button onClick={() => setActiveTab("help")}>How PAYBRIDGE works <ChevronRight size={16}/></button>
-              </div>
-            </section>
+  function renderActionForm() {
+    const title = ACTION_LABELS[action] || (action === "add" ? "Add money" : "Personal service");
+    return <div className="pb-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setAction(null); }}>
+      <section className="pb-modal" role="dialog" aria-modal="true" aria-labelledby="pb-modal-title">
+        <div className="pb-modal-top"><div><span className="pb-modal-kicker">PAYBRIDGE SANDBOX</span><h2 id="pb-modal-title">{title}</h2></div><button className="pb-close" onClick={() => setAction(null)} aria-label="Close"><X size={20}/></button></div>
+        <p className="pb-modal-intro">Try the flow with sample details. This preview does not contact a bank or move money.</p>
+        <form onSubmit={completeDemoAction} className="pb-action-form">
+          {action === "add" && <>
+            <label>Choose a demo funding route<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})} required><option value="">Select a method</option><option>Demo bank transfer</option><option>Demo card top-up</option><option>PAYBRIDGE demo voucher</option></select></label>
+            <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="e.g. 5000" required/></label>
           </>}
+          {action === "paybridge" && <>
+            <label>Recipient PAYBRIDGE username<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="e.g. alex@example.test" required/></label>
+            <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="e.g. 2500" required/></label>
+            <label>Note (optional)<input value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="What's it for?"/></label>
+          </>}
+          {action === "bank" && <>
+            <label>Destination country<select value={country} onChange={e=>{setCountry(e.target.value);setCurrency(e.target.value==="NG"?"NGN":"USD");}}><option value="NG">Nigeria</option><option value="US">United States</option></select></label>
+            <label>Bank<select value={form.bank} onChange={e=>setForm({...form,bank:e.target.value})} required><option value="">Choose a demo bank</option>{(country==="NG"?["Access Bank","First Bank","GTBank","Kuda","Moniepoint","OPay","UBA","Zenith Bank"]:["Bank of America","Chase","Citibank","Wells Fargo"]).map(v=><option key={v}>{v}</option>)}</select></label>
+            <label>Recipient display name<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo recipient only" required/></label>
+            <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="Amount" required/></label>
+          </>}
+          {["airtime","data"].includes(action) && <>
+            <label>Phone number<input inputMode="tel" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="Use a test number only" required/></label>
+            <label>Network<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})} required><option value="">Choose network</option>{(country==="NG"?["MTN","Airtel","Glo","9mobile"]:["AT&T","T-Mobile","Verizon"]).map(v=><option key={v}>{v}</option>)}</select></label>
+            {action==="data"&&<label>Data plan<select value={form.plan} onChange={e=>setForm({...form,plan:e.target.value})} required><option value="">Choose a demo plan</option><option>1 GB · Demo</option><option>5 GB · Demo</option><option>10 GB · Demo</option></select></label>}
+            {action==="airtime"&&<label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} required/></label>}
+          </>}
+          {action === "tv" && <>
+            <label>TV provider<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})} required><option value="">Choose provider</option><option>DStv</option><option>GOtv</option><option>StarTimes</option><option>Showmax</option></select></label>
+            <label>Smartcard / account reference<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo reference only" required/></label>
+            <label>Package<select value={form.plan} onChange={e=>setForm({...form,plan:e.target.value})} required><option value="">Choose package</option><option>Basic · Demo</option><option>Family · Demo</option><option>Premium · Demo</option></select></label>
+          </>}
+          {action === "electricity" && <>
+            <label>Distribution company<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})} required><option value="">Choose provider</option><option>IKEDC</option><option>EKEDC</option><option>Abuja Electricity</option><option>Ibadan Electricity</option><option>Other · Demo</option></select></label>
+            <label>Meter reference<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo meter reference" required/></label>
+            <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} required/></label>
+          </>}
+          {action === "giftcards" && <>
+            <label>Gift card category<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})} required><option value="">Choose category</option><option>Shopping</option><option>Entertainment</option><option>Gaming</option><option>Food & dining</option></select></label>
+            <label>Gift card value ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="e.g. 25" required/></label>
+            <label>Recipient email (optional)<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="name@example.test"/></label>
+          </>}
+          <div className="pb-demo-warning"><ShieldCheck size={17}/> Sandbox simulation only. Do not enter real banking, card or account details.</div>
+          <button className="pb-primary-button" type="submit">Continue demo <ChevronRight size={18}/></button>
+        </form>
+      </section>
+    </div>;
+  }
 
-          {activeTab === "activity" && <section className="personal-panel personal-tab-panel"><div className="personal-empty-activity"><span className="personal-empty-icon"><Activity size={23}/></span><strong>No activity to show yet</strong><p>Your personal account history will appear here when personal payment services become available.</p></div></section>}
-          {activeTab === "help" && <section className="personal-panel personal-tab-panel"><div className="personal-help-card"><span className="personal-empty-icon"><CircleHelp size={23}/></span><h2>Welcome to your personal account</h2><p>Your PAYBRIDGE personal account is active for account identification and preview. Sending, receiving and bill payment features are not live yet. No real balance or money movement is enabled.</p><div className="personal-help-status"><ShieldCheck size={17}/> Sandbox mode · No real funds are moved</div></div></section>}
-
-          <footer className="personal-foot"><ShieldCheck size={16}/><span><strong>You're in the PAYBRIDGE sandbox.</strong> No real funds are held or transferred.</span></footer>
-        </section>
+  return <main className="pb-personal-app">
+    <header className="pb-topbar">
+      <div className="pb-user-heading"><div className="pb-user-avatar">{firstName.slice(0,1).toUpperCase()}</div><div><span>HI, {firstName.toUpperCase()}</span><small>Welcome to your personal space</small></div></div>
+      <div className="pb-top-actions">
+        <button aria-label="Help and support" onClick={()=>setActiveTab("me")}><Headphones size={22}/><small>HELP</small></button>
+        <button aria-label="Show my account QR" onClick={()=>setNotice("Your personal account QR will be available when secure receiving is enabled.")}><QrCode size={22}/></button>
+        <button aria-label="Notifications" onClick={()=>setNotice("You're all caught up. No new notifications.")}><Bell size={22}/><i>0</i></button>
       </div>
+    </header>
 
-      <nav className="personal-mobile-nav" aria-label="Mobile navigation">
-        <button className={activeTab === "home" ? "active" : ""} onClick={() => setActiveTab("home")}><Home size={20}/><span>Home</span></button>
-        <button className={activeTab === "activity" ? "active" : ""} onClick={() => setActiveTab("activity")}><Activity size={20}/><span>Activity</span></button>
-        <button className={activeTab === "help" ? "active" : ""} onClick={() => setActiveTab("help")}><CircleHelp size={20}/><span>Help</span></button>
-      </nav>
-      {notice && <div className="personal-toast" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss">×</button></div>}
-    </main>
-  );
+    <div className="pb-country-row">
+      <div className="pb-country-select"><Globe2 size={16}/><select aria-label="Country and banking region" value={country} onChange={e=>{setCountry(e.target.value);setCurrency(e.target.value==="NG"?"NGN":"USD");}}><option value="NG">Nigeria · NGN</option><option value="US">United States · USD</option></select></div>
+      <span className="pb-timezone">{currentTimeZone}</span>
+    </div>
+
+    <section className="pb-balance-card">
+      <div className="pb-balance-head"><span><i/> AVAILABLE BALANCE <em>DEMO</em></span><button onClick={()=>setAction("add")}><Plus size={17}/> Add money</button></div>
+      <div className="pb-balance-main"><strong>{balanceVisible ? fmt(country==="NG"?245000:1800,currency) : "••••••••"}</strong><button aria-label={balanceVisible?"Hide balance":"Show balance"} onClick={()=>setBalanceVisible(v=>!v)}>{balanceVisible?<Eye size={20}/>:<EyeOff size={20}/>}</button></div>
+      <div className="pb-balance-foot"><span>Personal sandbox balance · Not spendable</span><button onClick={()=>setBalanceVisible(v=>!v)}>{balanceVisible?"Hide balance":"Show balance"}</button></div>
+      <div className="pb-currency-switch"><button className={currency==="NGN"?"active":""} onClick={()=>setCurrency("NGN")}>NGN balance</button><button className={currency==="USD"?"active":""} onClick={()=>setCurrency("USD")}>USD balance</button></div>
+    </section>
+
+    <section className="pb-promo-strip"><span><Check size={17}/></span><p><b>Your personal account is ready.</b><small>Payments are in sandbox preview and no real funds move.</small></p><button onClick={()=>setActiveTab("activity")}>Activity <ChevronRight size={17}/></button></section>
+
+    {activeTab === "home" && <>
+      <section className="pb-section">
+        <div className="pb-section-title"><div><h2>Move money</h2><p>Simple ways to pay and get paid</p></div></div>
+        <div className="pb-service-grid">{serviceItems.map(item=>{const Icon=item.icon;return <button className="pb-service-tile" key={item.id} onClick={()=>openAction(item.id)}><span className={"pb-service-icon "+item.tone}><Icon size={23}/></span><b>{item.title}</b><small>{item.detail}</small></button>;})}</div>
+      </section>
+      <section className="pb-section pb-secondary-actions">
+        <button onClick={()=>setAction("add")}><span className="pb-secondary-icon"><Plus size={21}/></span><span><b>Add money</b><small>Explore demo funding methods</small></span><ChevronRight size={18}/></button>
+        <button onClick={()=>setActiveTab("activity")}><span className="pb-secondary-icon"><Receipt size={21}/></span><span><b>Transactions</b><small>View your personal activity</small></span><ChevronRight size={18}/></button>
+      </section>
+      <section className="pb-section pb-rewards-banner"><div><span className="pb-rewards-icon"><Gift size={22}/></span><div><b>A little something to look forward to</b><p>Explore rewards and offers as PAYBRIDGE grows.</p></div></div><button onClick={()=>setActiveTab("rewards")}>Explore rewards <ChevronRight size={16}/></button></section>
+    </>}
+
+    {activeTab === "activity" && <section className="pb-section pb-content-panel"><div className="pb-section-title"><div><h2>Transactions</h2><p>Your personal payment activity</p></div><History size={20}/></div>{activity.length ? activity.map(item=><div className="pb-transaction-row" key={item.id}><span className="pb-transaction-icon"><ArrowUpRight size={18}/></span><div><b>{item.title}</b><small>{item.detail} · {item.date}</small><em>{item.status}</em></div><strong>{item.amount?fmt(item.amount,item.currency):"—"}</strong></div>) : <div className="pb-empty-state"><span><Receipt size={25}/></span><b>No transactions yet</b><p>When you try a sandbox action, its demo receipt will appear here.</p></div>}</section>}
+
+    {activeTab === "rewards" && <section className="pb-section pb-feature-page"><span className="pb-feature-icon"><Gift size={28}/></span><h2>Rewards</h2><p>Your offers, cashback and reward activity will live here. The rewards programme is not active in this preview yet.</p><button onClick={()=>setNotice("Rewards programme is not connected yet.")}>Check rewards status</button></section>}
+    {activeTab === "wealth" && <section className="pb-section pb-feature-page"><span className="pb-feature-icon"><HandCoins size={28}/></span><h2>Wealth</h2><p>A future home for savings goals and financial tools. No investment or savings products are enabled in this preview.</p><button onClick={()=>setNotice("Wealth features are not active in this preview.")}>Explore tools</button></section>}
+    {activeTab === "cards" && <section className="pb-section pb-feature-page"><span className="pb-feature-icon"><CreditCard size={28}/></span><h2>Your cards</h2><div className="pb-demo-card"><span>PAYBRIDGE</span><b>•••• •••• •••• 2048</b><small>DEMO CARD · NOT VALID FOR PAYMENT</small></div><p>Card issuing and real card payments are not connected.</p><button onClick={()=>setNotice("Card issuing is not connected. This is a visual demo card only.")}>Card settings</button></section>}
+    {activeTab === "me" && <section className="pb-section pb-content-panel pb-profile-page"><div className="pb-profile-head"><div className="pb-user-avatar large">{firstName.slice(0,1).toUpperCase()}</div><div><h2>{name}</h2><p>{user?.email || "Personal PAYBRIDGE account"}</p></div></div><div className="pb-profile-id"><span>PAYBRIDGE account ID</span><b>{accountNumber}</b><button onClick={()=>{navigator.clipboard?.writeText(accountNumber).then(()=>setNotice("Account ID copied.")).catch(()=>setNotice("Copy isn't available in this browser."));}}>Copy ID <Copy size={15}/></button></div><button className="pb-profile-row" onClick={()=>setNotice("Your account security settings are managed by secure sign-in.")}><ShieldCheck size={18}/> Security & privacy <ChevronRight size={18}/></button><button className="pb-profile-row" onClick={()=>setNotice("Help centre is being prepared.")}><CircleHelp size={18}/> Help & support <ChevronRight size={18}/></button><button className="pb-profile-row" onClick={onSignOut}><LogOut size={18}/> Sign out <ChevronRight size={18}/></button></section>}
+
+    <nav className="pb-bottom-nav" aria-label="Personal navigation">{tabs.map(tab=>{const Icon=tab.icon;return <button key={tab.id} className={activeTab===tab.id?"active":""} onClick={()=>setActiveTab(tab.id)}><Icon size={21}/><span>{tab.label}</span></button>;})}</nav>
+    {action && renderActionForm()}
+    {notice && <div className="pb-toast" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="Dismiss"><X size={17}/></button></div>}
+  </main>;
 }
