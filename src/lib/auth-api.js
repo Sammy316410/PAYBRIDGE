@@ -56,7 +56,7 @@ async function authRequest(path, { method = "GET", body, accessToken } = {}) {
   return data;
 }
 
-export async function signUp(email, password, businessName) {
+export async function signUp(email, password, accountType, businessName) {
   // Return email-confirmation links to this deployed app, not the local dev server.
   const redirectTo = `${window.location.origin}/`;
   const data = await authRequest(`signup?redirect_to=${encodeURIComponent(redirectTo)}`, {
@@ -64,11 +64,25 @@ export async function signUp(email, password, businessName) {
     body: {
       email: String(email).trim().toLowerCase(),
       password,
-      data: { business_name: String(businessName || "").trim() }
+      data: { account_type: accountType === "personal" ? "personal" : "business", business_name: String(businessName || "").trim() }
     }
   });
   const session = data?.access_token ? saveSession(data) : null;
   return { user: data?.user ?? null, session, confirmationRequired: !session };
+}
+
+/** Verify a new signup using the one-time email code from Supabase. */
+export async function verifySignupOtp(email, token) {
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const code = String(token).replace(/\s/g, "");
+  if (!/^\d{6,8}$/.test(code)) throw new Error("Enter the verification code from your email.");
+  const data = await authRequest("verify", {
+    method: "POST",
+    body: { type: "email", email: normalizedEmail, token: code }
+  });
+  const session = saveSession(data);
+  if (!session) throw new Error("Email confirmed, but sign-in could not be completed. Please sign in.");
+  return { user: data.user, session };
 }
 
 export async function signIn(email, password) {
@@ -97,13 +111,14 @@ export async function getSession() {
 }
 
 export async function getCurrentUser() {
-  // Supabase's client-only implicit confirmation flow returns tokens in the URL hash.
-  // Persist them before cleaning the URL so the merchant remains signed in after confirmation.
+  // Supabase's default confirmation template verifies the link, then redirects
+  // back with the signed-in session in the URL hash (implicit flow).
   const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-  const callbackError = hash.get("error_description") || hash.get("error");
+  const query = new URLSearchParams(window.location.search);
+  const callbackError = hash.get("error_description") || hash.get("error") || query.get("error_description") || query.get("error");
   if (callbackError) {
-    window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-    throw new Error(decodeURIComponent(callbackError.replace(/\\+/g, " ")));
+    window.history.replaceState({}, document.title, window.location.pathname);
+    throw new Error(callbackError);
   }
   const accessToken = hash.get("access_token");
   const refreshToken = hash.get("refresh_token");
@@ -114,7 +129,7 @@ export async function getCurrentUser() {
       expires_in: hash.get("expires_in") || 3600,
       user: null
     });
-    window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    window.history.replaceState({}, document.title, window.location.pathname);
   }
   const session = await getSession();
   if (!session) return null;
@@ -126,7 +141,6 @@ export async function getCurrentUser() {
     return null;
   }
 }
-
 export async function signOut() {
   const session = await getSession();
   try {

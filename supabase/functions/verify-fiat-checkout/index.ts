@@ -1,5 +1,6 @@
+import { requireBusinessAccount } from "../_shared/merchant-auth.ts";
 import { withSupabase } from "npm:@supabase/server";
-import { evaluatePaystackVerification } from "./_shared/paystack.js";
+import { evaluatePaystackVerification, resolvePaystackIntentStatus } from "../_shared/paystack.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -16,6 +17,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
   const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
   if (!merchantId) return reply({ error: "unauthorized" }, 401);
+  const accountAccess = await requireBusinessAccount(ctx, merchantId);
+  if (!accountAccess.ok) return reply({ error: accountAccess.error }, accountAccess.status);
 
   const secretKey = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
   if (!secretKey.startsWith("sk_test_")) return reply({ error: "paystack_sandbox_not_configured" }, 503);
@@ -65,7 +68,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   }
 
   const evaluation = evaluatePaystackVerification(providerBody.data, intent);
-  let nextStatus = intent.status;
+  const statusResolution = resolvePaystackIntentStatus(providerBody.data.status, intent.status, evaluation.accepted);
+  let nextStatus = statusResolution.status;
   let ledgerTransactionId: string | null = null;
   if (evaluation.accepted) {
     const { data: postedLedgerId, error: postingError } = await ctx.supabaseAdmin.rpc("pb_post_verified_payment", {
@@ -81,10 +85,6 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     ledgerTransactionId = String(postedLedgerId);
     nextStatus = "paid";
   }
-  else if (providerBody.data.status === "success") nextStatus = "review";
-  // "abandoned" only means the customer has not finished, so the payment link must stay usable.
-  else if (String(providerBody.data.status || "").toLowerCase() === "failed") nextStatus = "failed";
-  else if (["pending", "ongoing", "processing"].includes(String(providerBody.data.status || "").toLowerCase())) nextStatus = "processing";
 
   if (nextStatus !== intent.status && !evaluation.accepted) {
     const { error: updateError } = await ctx.supabaseAdmin.from("pb_payment_intents")

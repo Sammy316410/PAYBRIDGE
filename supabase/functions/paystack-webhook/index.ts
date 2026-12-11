@@ -1,6 +1,6 @@
 /// <reference types="jsr:@supabase/functions-js/edge-runtime.d.ts" />
 import { withSupabase } from "npm:@supabase/server";
-import { verifyPaystackWebhookSignature } from "./_shared/paystack.js";
+import { verifyPaystackWebhookSignature } from "../_shared/paystack.js";
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -83,7 +83,11 @@ export default {
       }).then(async response => {
         if (!response.ok) console.error("paystack_webhook_processor_non_2xx", response.status);
       }).catch(error => console.error("paystack_webhook_processor_invoke_failed", String(error)));
-      EdgeRuntime.waitUntil(task);
+      const runtime = globalThis as typeof globalThis & {
+        EdgeRuntime?: { waitUntil(promise: Promise<unknown>): void };
+      };
+      if (runtime.EdgeRuntime?.waitUntil) runtime.EdgeRuntime.waitUntil(task);
+      else await task;
     } else {
       console.error("paystack_webhook_processor_not_configured_inbox_retained", inbox.id);
     }

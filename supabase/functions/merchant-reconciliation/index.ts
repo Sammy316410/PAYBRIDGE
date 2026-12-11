@@ -1,3 +1,4 @@
+import { requireBusinessAccount } from "../_shared/merchant-auth.ts";
 import { withSupabase } from "npm:@supabase/server";
 
 function reply(body: unknown, status = 200) {
@@ -42,6 +43,8 @@ export default {
   fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
     const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
     if (!merchantId) return reply({ error: "unauthorized" }, 401);
+  const accountAccess = await requireBusinessAccount(ctx, merchantId);
+  if (!accountAccess.ok) return reply({ error: accountAccess.error }, accountAccess.status);
 
     if (req.method === "GET") {
       const { data, error } = await ctx.supabaseAdmin.from("pb_reconciliation_items")

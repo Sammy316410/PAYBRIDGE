@@ -1,17 +1,21 @@
 name: Build check
 on:
   push:
-    branches: [main, hackathon-financial-app-demo, paybridge-safe-upgrade]
+    branches: [main, hackathon-financial-app-demo, paybridge-safe-upgrade, paybridge-command-centre]
   pull_request:
     branches: [main, hackathon-financial-app-demo]
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm install
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check --node-modules-dir=auto supabase/functions/*/index.ts
       - run: npm test
       - run: npm run build

@@ -11,11 +11,12 @@ const sample = [
   { id: "s3", reference: "SAMPLE-1040", customerName: "Chidi E.", amount: "7500", currencyCode: "NGN", status: "simulated_paid" }
 ];
 
-const isPaid = (item) => ["paid", "reconciled", "simulated_paid"].includes(item.status);
+const isPaid = (item) => !item.refundReview && ["paid", "reconciled", "simulated_paid"].includes(item.status);
 const isDead = (item) => ["failed", "expired", "cancelled"].includes(item.status);
 const isReview = (item) => ["review", "unknown", "underpaid", "overpaid", "reconciliation_pending"].includes(item.status);
 
 function paymentLabel(item, demoMode) {
+  if (item.refundReview) return ["review", "Refund event received · Manual ledger review required · Do not fulfil"];
   if (item.status === "simulated_paid" || (demoMode && isPaid(item))) {
     return ["paid", "Simulated payment · No funds moved"];
   }
@@ -25,7 +26,7 @@ function paymentLabel(item, demoMode) {
   return ["waiting", "Awaiting provider confirmation · Do not fulfil yet"];
 }
 
-export default function SellerHome({ session, user, onSignOut, demoMode = false, onExitDemo }) {
+export default function SellerHome({ session, user, profile, onSignOut, demoMode = false, onExitDemo }) {
   const [items, setItems] = useState(demoMode ? sample : []);
   const [loading, setLoading] = useState(!demoMode);
   const [busy, setBusy] = useState("");
@@ -35,7 +36,7 @@ export default function SellerHome({ session, user, onSignOut, demoMode = false,
   const token = session?.access_token;
 
   useEffect(() => {
-    if (demoMode) return;
+    if (demoMode || !token) return;
     let active = true;
     async function load() {
       try {
@@ -43,7 +44,12 @@ export default function SellerHome({ session, user, onSignOut, demoMode = false,
         const reference = params.get("reference") || params.get("trxref");
         if (reference) {
           window.history.replaceState({}, document.title, window.location.pathname);
-          await verifyFiatCheckout(token, reference).catch(() => {});
+          try {
+            const result = await verifyFiatCheckout(token, reference);
+            if (active && !result.accepted) setNotice("Checkout returned, but Paystack has not confirmed payment. Do not fulfil yet.");
+          } catch (error) {
+            if (active) setNotice("Checkout returned, but verification could not complete: " + error.message);
+          }
         }
         const rows = await listFiatPaymentIntents(token);
         if (active) setItems(rows);
@@ -56,6 +62,21 @@ export default function SellerHome({ session, user, onSignOut, demoMode = false,
     load();
     return () => { active = false; };
   }, [demoMode, token]);
+
+  useEffect(() => {
+    if (demoMode || !token || !items.some((item) => !isPaid(item) && !isDead(item))) return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const rows = await listFiatPaymentIntents(token);
+        if (active) setItems(rows);
+      } catch (error) {
+        if (active) setNotice("Automatic payment refresh failed: " + error.message);
+      }
+    };
+    const timer = window.setInterval(refresh, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [demoMode, token, items]);
 
   async function createLink(event) {
     event.preventDefault();
@@ -131,6 +152,7 @@ export default function SellerHome({ session, user, onSignOut, demoMode = false,
     <main className="seller">
       <header className="seller-header">
         <div className="seller-brand"><span className="seller-mark">P</span><strong>paybridge</strong></div>
+        {!demoMode && profile?.account_number && <div className="seller-account-id"><small>BUSINESS ACCOUNT</small><b>{profile.account_number}</b></div>}
         <button type="button" className="link" onClick={demoMode ? onExitDemo : onSignOut}>
           {demoMode ? "Seller sign in" : "Sign out"}
         </button>
@@ -213,7 +235,7 @@ export default function SellerHome({ session, user, onSignOut, demoMode = false,
                   <strong>{naira(item.amount, item.currencyCode)}</strong>
                 </div>
                 <p className={"status " + tone}><span className="status-dot" />{statusText}</p>
-                {!isPaid(item) && !isDead(item) && (demoMode
+                {!item.refundReview && !isPaid(item) && !isDead(item) && (demoMode
                   ? <button type="button" className="secondary-action" onClick={() => simulate(item)}>Simulate status change</button>
                   : <button type="button" className="secondary-action" disabled={busy === item.id} onClick={() => check(item)}>{busy === item.id ? "Checking provider…" : "Verify with Paystack"}</button>)}
               </article>

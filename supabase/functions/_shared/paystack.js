@@ -111,3 +111,38 @@ export async function verifyPaystackWebhookSignature({
   }
   return false;
 }
+
+/**
+ * Keep non-final checkout states usable. Paystack's "abandoned" means the
+ * customer did not complete checkout; it is not a failed payment.
+ */
+export function resolvePaystackIntentStatus(providerStatus, currentStatus, accepted = false) {
+  if (accepted) return Object.freeze({ status: "paid", outcome: "payment_verified", terminal: true });
+  const status = String(providerStatus || "").trim().toLowerCase();
+  if (status === "success") return Object.freeze({ status: "review", outcome: "payment_requires_review", terminal: true });
+  if (status === "failed") return Object.freeze({ status: "failed", outcome: "payment_failed", terminal: true });
+  if (["pending", "ongoing", "processing"].includes(status)) {
+    return Object.freeze({ status: "processing", outcome: "payment_processing", terminal: false });
+  }
+  if (status === "abandoned") {
+    return Object.freeze({ status: String(currentStatus || "pending"), outcome: "checkout_not_completed", terminal: true });
+  }
+  return Object.freeze({ status: String(currentStatus || "unknown"), outcome: "provider_status_unrecognised", terminal: false });
+}
+
+/** Exponential retry delay for durable webhook processing, capped at one hour. */
+export function getPaystackWebhookRetryDelaySeconds(attempts) {
+  const count = Number(attempts);
+  if (!Number.isSafeInteger(count) || count < 1) throw new Error("Webhook attempt count must be a positive integer.");
+  return Math.min(3600, 30 * (2 ** Math.min(count - 1, 7)));
+}
+
+/** Stop retrying a webhook after a bounded number of attempts. */
+export function isPaystackWebhookRetryExhausted(attempts, maxAttempts = 8) {
+  const count = Number(attempts);
+  const maximum = Number(maxAttempts);
+  if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(maximum) || maximum < 1) {
+    throw new Error("Webhook attempt limits must be positive integers.");
+  }
+  return count >= maximum;
+}

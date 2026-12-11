@@ -1,0 +1,11 @@
+name = "paybridge-sandbox-retry"
+main = "cloudflare/retry-scheduler.js"
+compatibility_date = "2026-12-03"
+workers_dev = true
+
+[vars]
+SUPABASE_PROJECT_REF = "rlksruiwklwgrekcsngx"
+SUPABASE_URL = "https://rlksruiwklwgrekcsngx.supabase.co"
+
+[triggers]
+crons = ["*/5 * * * *"]

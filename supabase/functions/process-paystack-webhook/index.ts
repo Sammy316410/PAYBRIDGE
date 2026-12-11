@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
-import { evaluatePaystackVerification } from "./_shared/paystack.js";
+import { evaluatePaystackVerification, getPaystackWebhookRetryDelaySeconds, isPaystackWebhookRetryExhausted, resolvePaystackIntentStatus } from "../_shared/paystack.js";
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -11,10 +11,21 @@ function reply(body: unknown, status = 200) {
 async function processOne(ctx: any, inboxId: string) {
   const { data: eventRow, error: loadError } = await ctx.supabaseAdmin
     .from("pb_provider_webhook_inbox")
-    .select("id, provider_code, environment, event_type, payload, status, attempts")
+    .select("id, provider_code, environment, event_type, payload, signature_verified, status, attempts")
     .eq("id", inboxId)
     .maybeSingle();
   if (loadError || !eventRow) return { inboxId, outcome: "not_found" };
+  // Check the trust marker before terminal-state handling too. An unsigned row
+  // must never be accepted merely because an older processor marked it terminal.
+  if (eventRow.signature_verified !== true) {
+    await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
+      status: "ignored",
+      processed_at: new Date().toISOString(),
+      processing_started_at: null,
+      last_error: "signature_verification_required"
+    }).eq("id", inboxId);
+    return { inboxId, outcome: "ignored_unverified_signature" };
+  }
   if (["processed", "ignored"].includes(eventRow.status)) return { inboxId, outcome: eventRow.status };
 
   const attempts = Number(eventRow.attempts || 0) + 1;
@@ -30,7 +41,16 @@ async function processOne(ctx: any, inboxId: string) {
   if (!claimed) return { inboxId, outcome: "already_claimed" };
 
   const fail = async (reason: string) => {
-    const delaySeconds = Math.min(3600, 30 * (2 ** Math.min(attempts - 1, 7)));
+    if (isPaystackWebhookRetryExhausted(attempts)) {
+      await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
+        status: "ignored",
+        processed_at: new Date().toISOString(),
+        last_error: ("permanent_failure_after_" + attempts + "_attempts:" + reason).slice(0, 500),
+        processing_started_at: null
+      }).eq("id", inboxId);
+      return { inboxId, outcome: "permanently_failed", reason };
+    }
+    const delaySeconds = getPaystackWebhookRetryDelaySeconds(attempts);
     await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
       status: "failed",
       last_error: reason.slice(0, 500),
@@ -44,6 +64,45 @@ async function processOne(ctx: any, inboxId: string) {
     await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({ status: "ignored", processed_at: now, processing_started_at: null }).eq("id", inboxId);
     return { inboxId, outcome: "ignored_unsupported_route" };
   }
+  if (["charge.refunded", "refund.processed"].includes(eventRow.event_type)) {
+    const refundData = eventRow.payload?.data || {};
+    const refundReference = String(refundData.transaction?.reference || refundData.reference || refundData.transaction_reference || "").trim();
+    if (!refundReference) return await fail("refund_event_reference_missing");
+    const { data: refundedIntent, error: refundLookupError } = await ctx.supabaseAdmin
+      .from("pb_payment_intents")
+      .select("id, reference, status, metadata")
+      .eq("provider_code", "paystack")
+      .eq("reference", refundReference)
+      .maybeSingle();
+    if (refundLookupError) return await fail("refund_intent_lookup_failed");
+    if (!refundedIntent) return await fail("refund_payment_intent_not_found");
+
+    const refundReview = {
+      source: "signed_paystack_refund_webhook",
+      eventType: eventRow.event_type,
+      observedAt: now,
+      providerRefundId: refundData.id == null ? null : String(refundData.id),
+      amountMinor: refundData.amount == null ? null : String(refundData.amount),
+      status: "manual_ledger_review_required"
+    };
+    const update = {
+      metadata: { ...(refundedIntent.metadata || {}), refundReview }
+    };
+    if (!["reconciled", "failed", "expired", "cancelled"].includes(refundedIntent.status)) {
+      Object.assign(update, { status: "reconciliation_pending" });
+    }
+    const { error: intentUpdateError } = await ctx.supabaseAdmin
+      .from("pb_payment_intents").update(update).eq("id", refundedIntent.id);
+    if (intentUpdateError) return await fail("refund_review_flag_failed");
+
+    const { error: inboxUpdateError } = await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
+      status: "processed", processed_at: now, processing_started_at: null,
+      last_error: "refund_event_flagged_manual_review_no_automatic_ledger_reversal"
+    }).eq("id", inboxId);
+    if (inboxUpdateError) return await fail("refund_webhook_completion_failed");
+    return { inboxId, outcome: "refund_flagged_for_manual_review", reference: refundReference };
+  }
+
   if (eventRow.event_type !== "charge.success") {
     await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({ status: "ignored", processed_at: now, processing_started_at: null }).eq("id", inboxId);
     return { inboxId, outcome: "ignored_event_type" };
@@ -93,7 +152,8 @@ async function processOne(ctx: any, inboxId: string) {
   }
   const evaluation = evaluatePaystackVerification(verifiedData, intent);
   const providerStatus = String(verifiedData.status || "").toLowerCase();
-  let nextStatus = intent.status;
+  const statusResolution = resolvePaystackIntentStatus(providerStatus, intent.status, evaluation.accepted);
+  let nextStatus = statusResolution.status;
   if (evaluation.accepted) {
     const { data: postedLedgerId, error: postingError } = await ctx.supabaseAdmin.rpc("pb_post_verified_payment", {
       p_intent_id: intent.id,
@@ -105,9 +165,6 @@ async function processOne(ctx: any, inboxId: string) {
     if (postingError || !postedLedgerId) return await fail("verified_payment_ledger_posting_failed");
     nextStatus = "paid";
   }
-  else if (providerStatus === "success") nextStatus = "review";
-  else if (["failed", "abandoned"].includes(providerStatus)) nextStatus = "failed";
-  else if (["pending", "ongoing", "processing"].includes(providerStatus)) nextStatus = "processing";
 
   if (nextStatus !== intent.status && !evaluation.accepted) {
     const { error: updateError } = await ctx.supabaseAdmin.from("pb_payment_intents").update({
@@ -132,12 +189,16 @@ async function processOne(ctx: any, inboxId: string) {
     }).eq("id", inboxId);
     return { inboxId, outcome: "payment_verified", reference };
   }
-  if (providerStatus === "success") {
-    await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
+  if (statusResolution.terminal) {
+    const reviewNote = statusResolution.outcome === "payment_requires_review"
+      ? "provider_success_requires_manual_review:" + evaluation.reasons.join(",")
+      : null;
+    const { error: inboxUpdateError } = await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
       status: "processed", processed_at: now, processing_started_at: null,
-      last_error: "provider_success_requires_manual_review:" + evaluation.reasons.join(",")
+      last_error: reviewNote
     }).eq("id", inboxId);
-    return { inboxId, outcome: "payment_requires_review", reference, reasons: evaluation.reasons };
+    if (inboxUpdateError) return await fail("webhook_inbox_completion_failed");
+    return { inboxId, outcome: statusResolution.outcome, reference, reasons: evaluation.reasons };
   }
   return await fail("provider_transaction_not_final:" + providerStatus);
 }
@@ -145,6 +206,14 @@ async function processOne(ctx: any, inboxId: string) {
 export default {
   fetch: withSupabase({ auth: "secret" }, async (req, ctx) => {
     if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
+
+    // Fail closed even when the retry queue is empty. A successful scheduler
+    // invocation must not mask a missing or live-mode Paystack credential.
+    const configuredPaystackKey = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
+    if (!configuredPaystackKey.startsWith("sk_test_")) {
+      return reply({ error: "paystack_test_secret_not_configured" }, 503);
+    }
+
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return reply({ error: "invalid_json" }, 400); }
 

@@ -1,3 +1,5 @@
+project_id = "paybridge"
+
 [functions.verify-payment-event]
 # New publishable/secret API key model: the function validates user JWTs with @supabase/server.
 verify_jwt = false
@@ -20,4 +22,16 @@ verify_jwt = false
 
 [functions.process-paystack-webhook]
 # Internal service-key authentication is enforced by withSupabase(auth: "secret").
+verify_jwt = false
+
+[functions.list-paystack-banks]
+# User JWT is validated inside the function; Paystack credentials remain server-side.
+verify_jwt = false
+
+[functions.paystack-sandbox-transfer]
+# The @supabase/server wrapper validates the merchant JWT; the function rejects live Paystack keys.
+verify_jwt = false
+
+[functions.get-public-payment]
+# Public endpoint returns only the minimum fields needed to display a payment request.
 verify_jwt = false

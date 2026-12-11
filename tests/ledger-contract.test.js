@@ -52,6 +52,7 @@ import {
   verifyPaystackWebhookSignature
 } from "../supabase/functions/_shared/paystack.js";
 import { createHmac } from "node:crypto";
+import { getPaystackWebhookRetryDelaySeconds, isPaystackWebhookRetryExhausted, resolvePaystackIntentStatus } from "../supabase/functions/_shared/paystack.js";
 
 test("parses Paystack's versioned signature header and rejects malformed values", () => {
   const signature = "a".repeat(128);
@@ -102,4 +103,60 @@ test("verifies legacy Paystack signatures over the exact raw body", async () => 
   assert.equal(await verifyPaystackWebhookSignature({
     rawBody: raw + " ", legacySignature: digest, secretKey: secret
   }), false);
+});
+
+
+test("Paystack abandoned checkout remains usable and does not become failed", () => {
+  assert.deepEqual(resolvePaystackIntentStatus("abandoned", "pending"), {
+    status: "pending", outcome: "checkout_not_completed", terminal: true
+  });
+  assert.deepEqual(resolvePaystackIntentStatus("abandoned", "processing"), {
+    status: "processing", outcome: "checkout_not_completed", terminal: true
+  });
+});
+
+test("Paystack failed and successful-but-mismatched outcomes remain distinct", () => {
+  assert.deepEqual(resolvePaystackIntentStatus("failed", "pending"), {
+    status: "failed", outcome: "payment_failed", terminal: true
+  });
+  assert.deepEqual(resolvePaystackIntentStatus("success", "pending", false), {
+    status: "review", outcome: "payment_requires_review", terminal: true
+  });
+  assert.deepEqual(resolvePaystackIntentStatus("success", "pending", true), {
+    status: "paid", outcome: "payment_verified", terminal: true
+  });
+});
+
+test("Paystack pending provider responses remain retryable processing states", () => {
+  assert.deepEqual(resolvePaystackIntentStatus("ongoing", "pending"), {
+    status: "processing", outcome: "payment_processing", terminal: false
+  });
+  assert.deepEqual(resolvePaystackIntentStatus("unrecognised", "pending"), {
+    status: "pending", outcome: "provider_status_unrecognised", terminal: false
+  });
+});
+
+
+test("Paystack webhook retries use bounded exponential backoff", () => {
+  assert.equal(getPaystackWebhookRetryDelaySeconds(1), 30);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(2), 60);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(3), 120);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(7), 1920);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(8), 3600);
+  assert.equal(getPaystackWebhookRetryDelaySeconds(100), 3600);
+});
+
+test("Paystack webhook retry policy rejects invalid attempt counts", () => {
+  for (const attempts of [0, -1, 1.5, NaN, Infinity, "bad"]) {
+    assert.throws(() => getPaystackWebhookRetryDelaySeconds(attempts));
+  }
+});
+
+test("webhook retries stop after the configured maximum attempts", () => {
+  assert.equal(isPaystackWebhookRetryExhausted(7), false);
+  assert.equal(isPaystackWebhookRetryExhausted(8), true);
+  assert.equal(isPaystackWebhookRetryExhausted(9), true);
+  assert.equal(isPaystackWebhookRetryExhausted(7, 7), true);
+  assert.throws(() => isPaystackWebhookRetryExhausted(0));
+  assert.throws(() => isPaystackWebhookRetryExhausted(1, 0));
 });

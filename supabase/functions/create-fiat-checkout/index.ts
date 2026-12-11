@@ -1,5 +1,6 @@
+import { requireBusinessAccount } from "../_shared/merchant-auth.ts";
 import { withSupabase } from "npm:@supabase/server";
-import { buildPaystackInitializePayload, parseFiatAmountToMinor } from "./_shared/paystack.js";
+import { buildPaystackInitializePayload, parseFiatAmountToMinor } from "../_shared/paystack.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,6 +23,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
   const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
   if (!merchantId) return reply({ error: "unauthorized" }, 401);
+  const accountAccess = await requireBusinessAccount(ctx, merchantId);
+  if (!accountAccess.ok) return reply({ error: accountAccess.error }, accountAccess.status);
 
   const secretKey = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
   if (!secretKey.startsWith("sk_test_")) return reply({ error: "paystack_sandbox_not_configured" }, 503);
@@ -44,7 +47,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   let amountMinor: string;
   try { amountMinor = parseFiatAmountToMinor(amountDecimal, currencyCode); }
-  catch (error) { return reply({ error: error.message }, 400); }
+  catch (error) { return reply({ error: error instanceof Error ? error.message : "invalid_checkout_amount" }, 400); }
 
   const canonicalRequest = JSON.stringify({ amountDecimal, amountMinor, currencyCode, email, customerName, countryCode, provider: "paystack", mode: "sandbox" });
   const requestHash = await sha256(canonicalRequest);
@@ -99,7 +102,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     });
   } catch (error) {
     await ctx.supabaseAdmin.from("pb_payment_intents").update({ status: "failed" }).eq("id", intent.id);
-    return reply({ error: error.message }, 400);
+    return reply({ error: error instanceof Error ? error.message : "invalid_checkout_payload" }, 400);
   }
 
   let providerResponse: Response;

@@ -200,3 +200,78 @@ export async function runMerchantReconciliation(accessToken, limit = 25, offset 
   });
   return parseResponse(response);
 }
+
+
+/** Read the signed-in user's account identity. */
+export async function getAccountProfile(accessToken, user) {
+  if (!user?.id) throw new Error("A signed-in account is required.");
+  const url = new URL(`${SUPABASE_URL}/rest/v1/merchant_profiles`);
+  url.searchParams.set("select", "user_id,business_name,contact_email,account_type,account_number");
+  url.searchParams.set("user_id", `eq.${user.id}`);
+  const rows = await parseResponse(await fetch(url, { headers: headers(accessToken) }));
+  return rows?.[0] ?? null;
+}
+
+/** Create a typed profile once. The database, not the browser, generates the account number. */
+export async function ensureAccountProfile(accessToken, user, accountType = "business", businessName = "") {
+  const existing = await getAccountProfile(accessToken, user);
+  if (existing) return existing;
+  const type = accountType === "personal" ? "personal" : "business";
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/merchant_profiles`, {
+    method: "POST",
+    headers: headers(accessToken, { Prefer: "return=representation" }),
+    body: JSON.stringify({
+      user_id: user.id,
+      account_type: type,
+      business_name: type === "business" ? String(businessName || user.user_metadata?.business_name || user.email?.split("@")[0] || "Business").trim() : "Personal account",
+      contact_email: user.email || null
+    })
+  });
+  const rows = await parseResponse(response);
+  return rows?.[0] ?? await getAccountProfile(accessToken, user);
+}
+
+
+/** Load the authenticated user's Paystack bank directory through a server-side sandbox function. */
+export async function listPaystackBanks(accessToken, countryCode = "NG") {
+  requireConfig();
+  const url = new URL(`${SUPABASE_URL}/functions/v1/list-paystack-banks`);
+  url.searchParams.set("countryCode", String(countryCode || "NG").toUpperCase());
+  const response = await fetch(url, { method: "GET", headers: headers(accessToken) });
+  const data = await parseResponse(response);
+  return Array.isArray(data?.banks) ? data.banks : [];
+}
+
+
+/** Resolve Paystack's documented NG sandbox fixture on the server. */
+export async function resolvePaystackSandboxRecipient(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/paystack-sandbox-transfer`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({ action: "resolve", ...input })
+  });
+  return parseResponse(response);
+}
+
+/** Initiate an idempotent, bounded Paystack test-mode bank transfer. */
+export async function createPaystackSandboxTransfer(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/paystack-sandbox-transfer`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({ action: "send", ...input })
+  });
+  return parseResponse(response);
+}
+
+/** Retrieve Paystack's authoritative status for an earlier sandbox transfer. */
+export async function verifyPaystackSandboxTransfer(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/paystack-sandbox-transfer`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({ action: "verify", ...input })
+  });
+  return parseResponse(response);
+}
