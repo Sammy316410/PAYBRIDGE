@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Gift, Search, ShieldCheck, X, Globe2, Landmark, Send, UserRound, RefreshCw } from "lucide-react";
 import "./wallet-flows.css";
 import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directory.js";
-import { listPaystackBanks, resolvePaystackSandboxRecipient, createPaystackSandboxTransfer } from "./lib/payments-api.js";
+import { listPaystackBanks, resolvePaystackSandboxRecipient, createPaystackSandboxTransfer, verifyPaystackSandboxTransfer } from "./lib/payments-api.js";
 
 const giftCards = [
   {name:"YouTube",category:"Entertainment",tone:"red",mark:"▶ YouTube"},
@@ -39,6 +39,9 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   const [recipientChecking,setRecipientChecking] = useState(false);
   const [transferSubmitting,setTransferSubmitting] = useState(false);
   const [transferRequestKey,setTransferRequestKey] = useState(()=> "pbx-"+crypto.randomUUID());
+  const [receiptStatus,setReceiptStatus] = useState("");
+  const [receiptChecking,setReceiptChecking] = useState(false);
+  const [receiptCheckError,setReceiptCheckError] = useState("");
   const [bankSearch,setBankSearch] = useState("");
   const [gift,setGift] = useState({brand:null,value:"25",currency:"USD",recipient:"",email:"",message:""});
   const [category,setCategory] = useState("All categories");
@@ -51,6 +54,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   const [pendingKind,setPendingKind] = useState("");
   const [pinStep,setPinStep] = useState(false);
   const visibleCards = useMemo(()=>giftCards.filter(card=>(category==="All categories"||card.category===category)&&card.name.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==="A–Z"?a.name.localeCompare(b.name):0),[category,search,sort]);
+  useEffect(()=>{setReceiptStatus(receipt?.providerStatus||receipt?.status||"");setReceiptCheckError("");},[receipt]);
   useEffect(()=>{
     if(action!=="transfer" || route!=="bank" || !["NG","GH","ZA","KE"].includes(country)) return;
     let active=true;
@@ -94,6 +98,18 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
       setResolved(null);
       setError(error.message||"Paystack sandbox recipient verification failed.");
     } finally { setRecipientChecking(false); }
+  }
+  async function checkSandboxTransferStatus() {
+    if(!receipt?.idempotencyKey) return;
+    setReceiptChecking(true); setReceiptCheckError("");
+    try {
+      const result=await verifyPaystackSandboxTransfer(accessToken,{
+        countryCode:"NG",currencyCode:"NGN",bankCode:"057",accountNumber:"1000000001",
+        idempotencyKey:receipt.idempotencyKey
+      });
+      setReceiptStatus(String(result.status||"unknown").toLowerCase());
+    } catch(error) { setReceiptCheckError(error.message||"Could not retrieve the Paystack sandbox transfer status."); }
+    finally { setReceiptChecking(false); }
   }
   function requestPin(kind) { if (!pinConfigured) { setError("Set up a six-digit demo payment PIN in Identity & Security before checkout."); return; } setError(""); setPendingKind(kind); setPinEntry(""); setPinError(""); setPinStep(true); }
   async function confirmPin() {
@@ -145,7 +161,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
     }
   }
 
-  if (!action && receipt) return <div className="pb-flow-backdrop"><section className="pb-flow pb-receipt-flow"><div className="pb-receipt-icon"><CheckCircle2 size={34}/></div><span className="pb-kicker">PAYBRIDGE · DEMO RECEIPT</span><h2>{receipt.provider==="paystack"?"Paystack sandbox response received":receipt.kind==="transfer"?"Transfer demo recorded":"Gift order demo recorded"}</h2><p className="pb-receipt-subtitle">This is a simulated activity record, not a completed payment.</p><div className="pb-receipt-total">{money(receipt.amount,receipt.currencyCode||"USD")}</div><div className="pb-review-rows"><div><span>Reference</span><b>{receipt.reference}</b></div><div><span>Recipient</span><b>{receipt.customer}</b></div><div><span>Route</span><b>{receipt.route==="paybridge"?"PAYBRIDGE to PAYBRIDGE":receipt.route==="bank"?"PAYBRIDGE to local bank":"Gift-card demo"}</b></div><div><span>Payment status</span><b>{receipt.provider==="paystack"?(receipt.providerStatus||receipt.status||"unknown"):"Not processed"}</b></div></div><div className="pb-provider-note"><ShieldCheck size={15}/> {receipt.kind==="transfer" && receipt.provider==="paystack"?"Paystack test environment only. No real funds moved and no PAYBRIDGE wallet balance was debited.":receipt.kind==="transfer"?"No money moved. No bank, wallet or payment network was contacted.":"No redeemable gift-card code was issued and no supplier was charged."}</div><button className="pb-primary" onClick={onReceiptClose}>Return to PAYBRIDGE</button><p className="pb-receipt-ref">Demo reference: {receipt.reference}</p></section></div>;
+  if (!action && receipt) return <div className="pb-flow-backdrop"><section className="pb-flow pb-receipt-flow"><div className="pb-receipt-icon"><CheckCircle2 size={34}/></div><span className="pb-kicker">PAYBRIDGE · DEMO RECEIPT</span><h2>{receipt.provider==="paystack"?"Paystack sandbox response received":receipt.kind==="transfer"?"Transfer demo recorded":"Gift order demo recorded"}</h2><p className="pb-receipt-subtitle">This is a simulated activity record, not a completed payment.</p><div className="pb-receipt-total">{money(receipt.amount,receipt.currencyCode||"USD")}</div><div className="pb-review-rows"><div><span>Reference</span><b>{receipt.reference}</b></div><div><span>Recipient</span><b>{receipt.customer}</b></div><div><span>Route</span><b>{receipt.route==="paybridge"?"PAYBRIDGE to PAYBRIDGE":receipt.route==="bank"?"PAYBRIDGE to local bank":"Gift-card demo"}</b></div><div><span>Payment status</span><b>{receipt.provider==="paystack"?(receiptStatus||"unknown"):"Not processed"}</b></div></div><div className="pb-provider-note"><ShieldCheck size={15}/> {receipt.kind==="transfer" && receipt.provider==="paystack"?"Paystack test environment only. No real funds moved and no PAYBRIDGE wallet balance was debited.":receipt.kind==="transfer"?"No money moved. No bank, wallet or payment network was contacted.":"No redeemable gift-card code was issued and no supplier was charged."}</div>{receipt.provider==="paystack"&&<><button className="pb-secondary-action" disabled={receiptChecking} onClick={checkSandboxTransferStatus}>{receiptChecking?"Checking Paystack…":"Check Paystack transfer status"}</button>{receiptCheckError&&<p className="pb-flow-error">{receiptCheckError}</p>}</>}<button className="pb-primary" onClick={onReceiptClose}>Return to PAYBRIDGE</button><p className="pb-receipt-ref">Demo reference: {receipt.reference}</p></section></div>;
 
   return <><div className="pb-flow-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
     <section className={"pb-flow "+(action==="gift"?"pb-gift-flow":"pb-transfer-flow")}>
@@ -196,17 +212,17 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
             <div className="pb-route-summary"><Landmark size={18}/><span><b>PAYBRIDGE to local bank</b><small>Domestic transfer simulation only</small></span></div>
             <label className="pb-field-label">Recipient bank country<select value={country} onChange={e=>selectCountry(e.target.value)}>{BANK_COUNTRIES.map(item=><option key={item.code} value={item.code}>{item.name} · {item.currency}</option>)}</select></label>
             <label className="pb-field-label">Search banks<input value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search bank directory"/></label>
-            <label className="pb-field-label">Select bank<select value={transfer.bank} onChange={e=>{setTransfer({...transfer,bank:e.target.value});setResolved(null);}} disabled={providerMarket&&(banksLoading||!!banksError||visibleBanks.length===0)}><option value="">{banksLoading?"Loading live Paystack directory…":"Choose a bank"}</option>{visibleBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
-            <label className="pb-field-label">Bank account number<input inputMode="numeric" value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,17)});setResolved(null);}} placeholder="Enter fictitious demo account number"/></label>
+            <label className="pb-field-label">Select bank<select value={transfer.bank} onChange={e=>{setTransfer({...transfer,bank:e.target.value});setResolved(null);setTransferRequestKey("pbx-"+crypto.randomUUID());}} disabled={providerMarket&&(banksLoading||!!banksError||visibleBanks.length===0)}><option value="">{banksLoading?"Loading live Paystack directory…":"Choose a bank"}</option>{visibleBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
+            <label className="pb-field-label">Bank account number<input inputMode="numeric" value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,17)});setResolved(null);}} placeholder="Enter sandbox test account number"/><small>Paystack sandbox fixture: Zenith Bank · 057 · account 1000000001.</small></label>
             {country==="US"&&<label className="pb-field-label">ABA routing number (demo)<input inputMode="numeric" maxLength={9} value={transfer.routing} onChange={e=>{setTransfer({...transfer,routing:e.target.value.replace(/\D/g,"").slice(0,9)});setResolved(null);}} placeholder="9 digits"/></label>}
             <button className="pb-secondary-action" onClick={lookupRecipient} disabled={recipientChecking}>{recipientChecking?"Verifying with Paystack…":<><Search size={15}/> Verify sandbox recipient</>}</button>
             {providerMarket ? <div className="pb-demo-hint">{banksLoading?"Fetching the current bank directory from Paystack…":banksError?banksError:`${visibleBanks.length} matching provider-listed banks. Provider-backed sandbox testing is limited to Zenith Bank test account 1000000001 in Nigeria.`}</div> : <div className="pb-demo-hint">Preview directory only. This market is not enabled for sandbox transfer execution here. No funds move.</div>}
           </>}
           {resolved&&<div className="pb-recipient-confirm"><span><CheckCircle2 size={18}/></span><div><b>{resolved.name}</b><small>{route==="paybridge"?"PAYBRIDGE Global Account · ":""}{resolved.bank?resolved.bank+" · ":""}{resolved.country}</small></div><em>Demo match</em></div>}
           {resolved&&<>
-            <label className="pb-field-label">Amount to send<div className="pb-amount-control"><input type="number" min="0.01" step="0.01" value={transfer.amount} onChange={e=>setTransfer({...transfer,amount:e.target.value})} placeholder="0.00"/><select value={transfer.currency} onChange={e=>setTransfer({...transfer,currency:e.target.value})} disabled={route==="bank"}>{route==="paybridge"?<><option value="NGN">NGN</option><option value="USD">USD</option><option value="GHS">GHS</option></>:<option value={BANK_COUNTRY_BY_CODE[country]?.currency||"USD"}>{BANK_COUNTRY_BY_CODE[country]?.currency||"USD"}</option>}</select></div></label>
+            <label className="pb-field-label">Amount to send<div className="pb-amount-control"><input type="number" min="0.01" step="0.01" value={transfer.amount} onChange={e=>{setTransfer({...transfer,amount:e.target.value});setTransferRequestKey("pbx-"+crypto.randomUUID());}} placeholder="0.00"/><select value={transfer.currency} onChange={e=>setTransfer({...transfer,currency:e.target.value})} disabled={route==="bank"}>{route==="paybridge"?<><option value="NGN">NGN</option><option value="USD">USD</option><option value="GHS">GHS</option></>:<option value={BANK_COUNTRY_BY_CODE[country]?.currency||"USD"}>{BANK_COUNTRY_BY_CODE[country]?.currency||"USD"}</option>}</select></div></label>
             <label className="pb-field-label">Transfer note <small>OPTIONAL</small><input value={transfer.note} onChange={e=>setTransfer({...transfer,note:e.target.value})} placeholder="What's it for?"/></label>
-            <button className="pb-primary" onClick={()=>{if(Number(transfer.amount)<=0){setError("Enter an amount greater than zero.");return;}setError("");setStep(2);}}>Review transfer <ArrowRight size={16}/></button>
+            <button className="pb-primary" onClick={()=>{if(Number(transfer.amount)<=0){setError("Enter an amount greater than zero.");return;}if(route==="bank"&&(country!=="NG"||Number(transfer.amount)<100||Number(transfer.amount)>1000)){setError("Paystack sandbox transfers are limited to NGN 100–1,000 on the Nigeria test fixture.");return;}setError("");setStep(2);}}>Review transfer <ArrowRight size={16}/></button>
           </>}
           {error&&<p className="pb-flow-error">{error}</p>}
         </div> : <div className="pb-transfer-review">
