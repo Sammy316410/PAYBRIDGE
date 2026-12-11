@@ -112,13 +112,12 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   }
 
   const uniqueReasons = [...new Set(reasons)];
-  const accepted = uniqueReasons.length === 0;
-  const verificationStatus = accepted ? "verified" : "review";
-  let nextRequestStatus = "review";
-  if (accepted) nextRequestStatus = "paid";
-  else if (uniqueReasons.length === 1 && uniqueReasons[0] === "underpayment") nextRequestStatus = "underpaid";
-  else if (uniqueReasons.length === 1 && uniqueReasons[0] === "overpayment") nextRequestStatus = "overpaid";
-  else if (uniqueReasons.includes("request_expired")) nextRequestStatus = "expired";
+  // A merchant-submitted payload is not independent chain evidence. Even a
+  // perfectly matching hash/amount/address remains an observation for review.
+  const payloadMatches = uniqueReasons.length === 0;
+  const accepted = false;
+  const verificationStatus = "review";
+  const nextRequestStatus = "review";
 
   const eventPayload = {
     paymentRequestId,
@@ -168,12 +167,13 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   return reply({
     accepted,
+    payloadMatches,
     verificationStatus,
     requestStatus: nextRequestStatus,
-    reasons: uniqueReasons,
+    reasons: payloadMatches ? ["sandbox_payload_not_independently_verified"] : uniqueReasons,
     eventId: insertedEvent.id,
     transactionHash,
-    verificationMode: "sandbox_payload_validation"
+    verificationMode: "unverified_sandbox_payload"
   }, accepted ? 200 : 202);
 });
 
