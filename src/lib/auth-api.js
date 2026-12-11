@@ -71,6 +71,20 @@ export async function signUp(email, password, accountType, businessName) {
   return { user: data?.user ?? null, session, confirmationRequired: !session };
 }
 
+/** Verify a new signup using the one-time email code from Supabase. */
+export async function verifySignupOtp(email, token) {
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const code = String(token).replace(/\\s/g, "");
+  if (!/^\\d{6,8}$/.test(code)) throw new Error("Enter the verification code from your email.");
+  const data = await authRequest("verify", {
+    method: "POST",
+    body: { type: "email", email: normalizedEmail, token: code }
+  });
+  const session = saveSession(data);
+  if (!session) throw new Error("Email confirmed, but sign-in could not be completed. Please sign in.");
+  return { user: data.user, session };
+}
+
 export async function signIn(email, password) {
   const data = await authRequest("token?grant_type=password", {
     method: "POST",
