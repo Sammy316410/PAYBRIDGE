@@ -45,7 +45,7 @@ export function buildPaystackSandboxTransferPayload({ amountMinor, recipientCode
   const amount = String(amountMinor || "");
   const recipient = String(recipientCode || "").trim();
   const ref = String(reference || "").trim();
-  if (!/^[1-9]\\d*$/.test(amount) || BigInt(amount) < 10000n || BigInt(amount) > 100000n) {
+  if (!/^[1-9]\d*$/.test(amount) || BigInt(amount) < 10000n || BigInt(amount) > 100000n) {
     throw new Error("Sandbox transfer amount is invalid.");
   }
   if (!/^RCP_[A-Za-z0-9]+$/.test(recipient)) throw new Error("Paystack recipient code is invalid.");
