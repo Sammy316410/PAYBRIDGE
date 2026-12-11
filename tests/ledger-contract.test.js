@@ -52,7 +52,7 @@ import {
   verifyPaystackWebhookSignature
 } from "../supabase/functions/_shared/paystack.js";
 import { createHmac } from "node:crypto";
-import { getPaystackWebhookRetryDelaySeconds, resolvePaystackIntentStatus } from "../supabase/functions/_shared/paystack.js";
+import { getPaystackWebhookRetryDelaySeconds, isPaystackWebhookRetryExhausted, resolvePaystackIntentStatus } from "../supabase/functions/_shared/paystack.js";
 
 test("parses Paystack's versioned signature header and rejects malformed values", () => {
   const signature = "a".repeat(128);
@@ -150,4 +150,13 @@ test("Paystack webhook retry policy rejects invalid attempt counts", () => {
   for (const attempts of [0, -1, 1.5, NaN, Infinity, "bad"]) {
     assert.throws(() => getPaystackWebhookRetryDelaySeconds(attempts));
   }
+});
+
+test("webhook retries stop after the configured maximum attempts", () => {
+  assert.equal(isPaystackWebhookRetryExhausted(7), false);
+  assert.equal(isPaystackWebhookRetryExhausted(8), true);
+  assert.equal(isPaystackWebhookRetryExhausted(9), true);
+  assert.equal(isPaystackWebhookRetryExhausted(7, 7), true);
+  assert.throws(() => isPaystackWebhookRetryExhausted(0));
+  assert.throws(() => isPaystackWebhookRetryExhausted(1, 0));
 });
