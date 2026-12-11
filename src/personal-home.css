@@ -101,3 +101,10 @@
 .pb-bank-unavailable p{margin:6px 0 0;color:#d5c4a5}
 .pb-personal-app{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 .pb-bottom-nav{display:grid}
+
+/* Mobile readability: keep secondary text comfortably legible. */
+@media(max-width:640px){
+  .pb-personal-app small,.pb-personal-app .pb-timezone,.pb-personal-app .pb-service-tile small{font-size:11px}
+  .pb-personal-app .pb-service-tile b{font-size:12px}
+  .pb-personal-app .pb-top-actions button small{font-size:10px}
+}
