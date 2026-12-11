@@ -78,7 +78,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   async function lookupRecipient() {
     setError("");
     if(route==="paybridge") {
-      if(!/^\\d{10}$/.test(transfer.account)) { setError("Enter a valid 10-digit PAYBRIDGE Global Account Number."); setResolved(null); return; }
+      if(!/^\d{10}$/.test(transfer.account)) { setError("Enter a valid 10-digit PAYBRIDGE Global Account Number."); setResolved(null); return; }
       if(transfer.account!==DEMO_PGAN) { setError("No demo PAYBRIDGE account matches that number. Try the sample PGAN shown below."); setResolved(null); return; }
       setResolved({...DEMO_RECIPIENT,account:transfer.account,verified:true});
       return;
@@ -113,7 +113,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   }
   function requestPin(kind) { if (!pinConfigured) { setError("Set up a six-digit demo payment PIN in Identity & Security before checkout."); return; } setError(""); setPendingKind(kind); setPinEntry(""); setPinError(""); setPinStep(true); }
   async function confirmPin() {
-    if (!/^\\d{6}$/.test(pinEntry)) { setPinError("Enter your six-digit demo PIN."); return; }
+    if (!/^\d{6}$/.test(pinEntry)) { setPinError("Enter your six-digit demo PIN."); return; }
     if (!pinConfigured || !verifyDemoPin(pinEntry)) { setPinError("That PIN is incorrect. Try again."); setPinEntry(""); return; }
     const kind=pendingKind; setPinStep(false); setPendingKind(""); setPinEntry(""); setPinError("");
     await finish(kind);
