@@ -232,13 +232,17 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
     };
     if (demoMode) {
       const result = verifyPaymentEvent(target, event, { seenTransactionHashes: requests.map(r => r.txHash).filter(Boolean) });
-      const summary = result.accepted ? "All verification checks passed" : result.reasons.join(", ");
+      const payloadOnly = result.accepted;
+      const safeResult = payloadOnly
+        ? { ...result, accepted: false, status: "review", reasons: ["sandbox_payload_not_independently_verified"] }
+        : result;
+      const summary = payloadOnly ? "Payload matched, but no independent on-chain verification was performed" : result.reasons.join(", ");
       setRequests(prev => prev.map(r => r.id === target.id ? {
-        ...r, status:result.status, tx:txHash.slice(0,6) + "…" + txHash.slice(-4),
-        txHash, lastCheck:summary, verification:result
+        ...r, status:"attention", tx:txHash.slice(0,6) + "…" + txHash.slice(-4),
+        txHash, lastCheck:summary, verification:safeResult
       } : r));
       setShowVerify(null);
-      setNotice(result.accepted ? "Demo event verified locally." : "Demo event flagged: " + summary + ".");
+      setNotice("Sandbox payload recorded for review only. No on-chain verification was performed.");
       return;
     }
     if (!target.dbId) return;
@@ -253,7 +257,8 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         asset_mismatch:"Asset mismatch", network_mismatch:"Network mismatch",
         reference_mismatch:"Payment reference mismatch", destination_mismatch:"Destination mismatch",
         request_already_paid:"Request already paid", request_expired:"Request expired",
-        request_cancelled:"Request cancelled"
+        request_cancelled:"Request cancelled",
+        sandbox_payload_not_independently_verified:"Sandbox payload was not independently verified"
       };
       const summary = result.accepted ? "All verification checks passed" : result.reasons.map(reason => reasonLabels[reason] || reason).join(", ");
       const nextStatus = result.requestStatus === "paid" ? "paid" : result.requestStatus === "expired" ? "expired" : "attention";
@@ -480,7 +485,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
 
         <section className="bottom-grid">
           <div className="content-card network-card"><div className="small-card-heading"><div><h3>Network activity</h3><p>Sandbox request distribution</p></div><button className="icon-button"><MoreHorizontal size={18}/></button></div><div className="network-list">{networkActivity.map(({name,count})=><div className="network-row" key={name}><span className={"network-dot "+name.toLowerCase()}/><b>{name}</b><div className="bar-track"><div className="bar-fill" style={{width:(count/Math.max(1,...networkActivity.map(n=>n.count))*100)+"%"}}/></div><span>{count}</span></div>)}</div></div>
-          <div className="content-card activity-card"><div className="small-card-heading"><div><h3>Verification activity</h3><p>Recent sandbox events</p></div><span className="activity-label"><span className="live-dot"/>LIVE DEMO</span></div>{recentVerificationActivity.length ? recentVerificationActivity.map(r=><div className="activity-item" key={r.id}><span className={"activity-icon "+(r.status === "paid" ? "success" : "warning")}>{r.status === "paid" ? <Check size={15}/> : <CircleAlert size={15}/>}</span><div><b>{r.status === "paid" ? "Payment verified" : "Verification requires review"}</b><small>{r.customer} · {r.network}</small></div><time>{r.id}</time></div>) : <div className="empty-state">No verification events yet. Run a sandbox check to see activity here.</div>}</div>
+          <div className="content-card activity-card"><div className="small-card-heading"><div><h3>Verification activity</h3><p>Recent sandbox events</p></div><span className="activity-label"><span className="live-dot"/>LIVE DEMO</span></div>{recentVerificationActivity.length ? recentVerificationActivity.map(r=><div className="activity-item" key={r.id}><span className={"activity-icon "+(r.status === "paid" ? "success" : "warning")}>{r.status === "paid" ? <Check size={15}/> : <CircleAlert size={15}/>}</span><div><b>{r.status === "paid" ? "Sample payment marked verified" : "Sandbox payload · not independently verified"}</b><small>{r.customer} · {r.network}</small></div><time>{r.id}</time></div>) : <div className="empty-state">No verification events yet. Run a sandbox check to see activity here.</div>}</div>
         </section>
         <footer className="page-footer"><span>PAYBRIDGE <span>·</span> Payment verification, made clear.</span><span><ShieldCheck size={13}/> Sandbox environment — no real funds are transferred.</span></footer>
       </div>
