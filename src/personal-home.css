@@ -92,3 +92,5 @@
 .pb-action-form input,.pb-action-form select{background:#101a22;border-color:#354b54}
 .pb-primary-button{background:#8be5cf;color:#102d2b}
 @media(max-width:370px){.pb-service-grid{gap:5px}.pb-service-tile{min-height:72px}.pb-service-icon{width:28px;height:28px}.pb-service-tile b{font-size:8px}.pb-service-tile small{font-size:6px}.pb-balance-main strong{font-size:21px}}
+
+.pb-bank-status{margin:0;color:#a8c4c0;font-size:9px;line-height:1.55}.pb-bank-error{margin:0;color:#ffb7aa;font-size:9px;line-height:1.55}
