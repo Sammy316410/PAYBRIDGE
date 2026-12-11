@@ -166,7 +166,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
               {banksLoading && <p className="pb-bank-status">Loading the latest available bank directory…</p>}
               {bankError && <p className="pb-bank-error" role="alert">{bankError}</p>}
               {!banksLoading && !bankError && banks.length>0 && <p className="pb-bank-status">{banks.length} active bank entries returned by Paystack for {BANK_COUNTRY_BY_CODE[bankCountry]?.name}.</p>}
-              {!banksLoading && !bankError && banks.length===0 && <p className="pb-bank-error">No bank entries were returned for Nigeria.</p>}
+              {!banksLoading && !bankError && banks.length===0 && <p className="pb-bank-error">No bank entries were returned for {BANK_COUNTRY_BY_CODE[bankCountry]?.name || "this country"}.</p>}
               <label>Recipient display name<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo recipient name only" required/></label>
               <label>Amount ({bankCurrency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="Demo amount" required/></label>
               <p className="pb-bank-status">{BANK_COUNTRY_BY_CODE[bankCountry]?.name} bank directory loaded directly from Paystack. Recipient verification and outgoing transfer execution remain sandbox-only.</p>
