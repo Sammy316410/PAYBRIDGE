@@ -152,6 +152,9 @@ with check ((select auth.uid()) = user_id);
 drop policy if exists "Merchants can read own payment requests" on public.payment_requests;
 drop policy if exists "Merchants can create own payment requests" on public.payment_requests;
 drop policy if exists "Merchants can update own payment requests" on public.payment_requests;
+drop policy if exists "Business accounts can read own payment requests" on public.payment_requests;
+drop policy if exists "Business accounts can create own payment requests" on public.payment_requests;
+drop policy if exists "Business accounts can update own payment requests" on public.payment_requests;
 create policy "Business accounts can read own payment requests" on public.payment_requests
 for select to authenticated using (
   (select auth.uid()) = merchant_id and exists (
@@ -182,6 +185,9 @@ for update to authenticated using (
 drop policy if exists "Merchants can read own webhook endpoints" on public.webhook_endpoints;
 drop policy if exists "Merchants can create own webhook endpoints" on public.webhook_endpoints;
 drop policy if exists "Merchants can update own webhook endpoints" on public.webhook_endpoints;
+drop policy if exists "Business accounts can read own webhook endpoints" on public.webhook_endpoints;
+drop policy if exists "Business accounts can create own webhook endpoints" on public.webhook_endpoints;
+drop policy if exists "Business accounts can update own webhook endpoints" on public.webhook_endpoints;
 create policy "Business accounts can read own webhook endpoints" on public.webhook_endpoints
 for select to authenticated using (
   (select auth.uid()) = merchant_id and exists (
