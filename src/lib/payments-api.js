@@ -230,3 +230,14 @@ export async function ensureAccountProfile(accessToken, user, accountType = "bus
   const rows = await parseResponse(response);
   return rows?.[0] ?? await getAccountProfile(accessToken, user);
 }
+
+
+/** Load the authenticated user's Paystack bank directory through a server-side sandbox function. */
+export async function listPaystackBanks(accessToken, countryCode = "NG") {
+  requireConfig();
+  const url = new URL(`${SUPABASE_URL}/functions/v1/list-paystack-banks`);
+  url.searchParams.set("countryCode", String(countryCode || "NG").toUpperCase());
+  const response = await fetch(url, { method: "GET", headers: headers(accessToken) });
+  const data = await parseResponse(response);
+  return Array.isArray(data?.banks) ? data.banks : [];
+}
