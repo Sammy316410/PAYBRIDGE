@@ -59,3 +59,6 @@
 .auth-type-field input[type="radio"]{width:16px;height:16px;flex:0 0 16px}
 .auth-panel{max-width:480px}
 @media(max-width:520px){.auth-account-choices{gap:8px}.auth-choice{padding:11px}.auth-choice-icon{width:36px;height:36px;flex-basis:36px}}
+
+.auth-form input[readonly]{background:#f7f8fb;color:#72798b;cursor:default}
+.auth-form input[inputmode="numeric"]{font-size:20px;letter-spacing:7px;font-weight:800;text-align:center}
