@@ -11,11 +11,12 @@ const sample = [
   { id: "s3", reference: "SAMPLE-1040", customerName: "Chidi E.", amount: "7500", currencyCode: "NGN", status: "simulated_paid" }
 ];
 
-const isPaid = (item) => ["paid", "reconciled", "simulated_paid"].includes(item.status);
+const isPaid = (item) => !item.refundReview && ["paid", "reconciled", "simulated_paid"].includes(item.status);
 const isDead = (item) => ["failed", "expired", "cancelled"].includes(item.status);
 const isReview = (item) => ["review", "unknown", "underpaid", "overpaid", "reconciliation_pending"].includes(item.status);
 
 function paymentLabel(item, demoMode) {
+  if (item.refundReview) return ["review", "Refund event received · Manual ledger review required · Do not fulfil"];
   if (item.status === "simulated_paid" || (demoMode && isPaid(item))) {
     return ["paid", "Simulated payment · No funds moved"];
   }
@@ -234,7 +235,7 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
                   <strong>{naira(item.amount, item.currencyCode)}</strong>
                 </div>
                 <p className={"status " + tone}><span className="status-dot" />{statusText}</p>
-                {!isPaid(item) && !isDead(item) && (demoMode
+                {!item.refundReview && !isPaid(item) && !isDead(item) && (demoMode
                   ? <button type="button" className="secondary-action" onClick={() => simulate(item)}>Simulate status change</button>
                   : <button type="button" className="secondary-action" disabled={busy === item.id} onClick={() => check(item)}>{busy === item.id ? "Checking provider…" : "Verify with Paystack"}</button>)}
               </article>
