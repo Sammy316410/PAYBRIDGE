@@ -70,7 +70,7 @@ Copy `.env.example` to `.env.local` and add the project's publishable key before
 
 ## Verification status
 
-- Latest isolated branch head: `be99e3372cf4e35f7b2838bec0e260f5df76f452`. The latest Build check passed: Deno Edge Function type checks, all 72 Node tests, and the Vite production build succeeded. The account-identity workflow's local database reset and pgTAP step also passed on the preceding branch commit; the latest ledger database workflow is still running.
+- Latest webhook-hardening source commit: `be99e3372cf4e35f7b2838bec0e260f5df76f452`. The latest Build check passed: Deno Edge Function type checks, all 72 Node tests, and the Vite production build succeeded. The account-identity workflow's local database reset and pgTAP step also passed on the preceding branch commit; the latest ledger database workflow is still running.
 - Hosted Supabase read-only checks confirm one paid sandbox intent, one posted ledger transaction and two ledger entries. The ledger transaction is balanced. The webhook inbox currently contains zero events, so signed webhook receipt, processing and replay have not been demonstrated against the hosted endpoint.
 - The command-centre branch adds a processor-side defense-in-depth check before terminal-state handling: inbox rows are ignored unless `signature_verified = true`. This source change is not yet deployed to the hosted Supabase function; the deployed processor remains version 7 until an explicitly approved release.
 - Eleven tables with RLS enabled have no policies, but the inspected grants show only `service_role` and `postgres` access on those tables; no `anon` or `authenticated` table grants were found. Payment requests and webhook endpoints have Business-owner policies for authenticated users.
