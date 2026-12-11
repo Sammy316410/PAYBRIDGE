@@ -19,7 +19,11 @@ export function normalizePaystackBankDirectory(records, countryCode = "NG", curr
     if (!code || !name || !type || byCode.has(code)) continue;
     if (record.country && String(record.country).toLowerCase() !== market.country.toLowerCase()) continue;
     // Paystack currently advises excluding Bank of Ghana from Ghanaian payout destinations.
-    if (countryCode === "GH" && name.toLowerCase() === "bank of ghana") continue;
+    if (countryCode === "GH" && [
+      "absa bank ghana", "ecobank (ghana)", "ecobank ghana",
+      "bank of ghana", "omni bsic bank", "omnibusic bank",
+      "société générale", "societe generale"
+    ].includes(name.toLowerCase())) continue;
     byCode.set(code, Object.freeze({
       code, name, slug: String(record.slug || ""), country: market.country,
       currency, type
