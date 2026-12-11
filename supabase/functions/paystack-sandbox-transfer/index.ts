@@ -101,13 +101,20 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
       if (!response.ok || data?.status !== true || !data?.data) {
         return reply({ error: "paystack_transfer_verification_unavailable", status: existing.response_body.status || "unknown" }, 502);
       }
+      const providerAmount = Number(data.data.amount || 0);
+      const providerCurrency = String(data.data.currency || "").toUpperCase();
+      const providerReference = String(data.data.reference || "");
+      const expectedAmount = Number(existing.response_body.amount || 0);
+      const exactMatch = providerReference === reference && providerCurrency === "NGN" &&
+        Number.isSafeInteger(providerAmount) && providerAmount === expectedAmount;
       const verified = {
-        status: String(data.data.status || "unknown").toLowerCase(),
+        status: exactMatch ? String(data.data.status || "unknown").toLowerCase() : "review",
         reference,
-        amount: Number(data.data.amount || 0),
-        currency: String(data.data.currency || "NGN").toUpperCase(),
+        amount: providerAmount,
+        currency: providerCurrency || "NGN",
         environment: "sandbox",
         provider: "paystack",
+        ...(exactMatch ? {} : { error: "provider_verification_mismatch" }),
         message: "Provider status retrieved. No PAYBRIDGE wallet balance was changed."
       };
       await ctx.supabaseAdmin.from("pb_idempotency_records")
@@ -190,14 +197,20 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
       return reply(failure, 502);
     }
 
+    const providerAmount = Number(transfer.data.amount || 0);
+    const providerCurrency = String(transfer.data.currency || "").toUpperCase();
+    const providerReference = String(transfer.data.reference || "");
+    const exactMatch = providerReference === reference && providerCurrency === "NGN" &&
+      Number.isSafeInteger(providerAmount) && providerAmount === Number(amountMinor);
     const result = {
-      status: String(transfer.data.status || "unknown").toLowerCase(),
+      status: exactMatch ? String(transfer.data.status || "unknown").toLowerCase() : "review",
       reference,
-      amount: Number(transfer.data.amount || amountMinor),
-      currency: String(transfer.data.currency || "NGN").toUpperCase(),
+      amount: providerAmount,
+      currency: providerCurrency || "NGN",
       providerTransferCode: transfer.data.transfer_code || null,
       environment: "sandbox",
       provider: "paystack",
+      ...(exactMatch ? {} : { error: "provider_response_mismatch" }),
       message: "Paystack sandbox response received. No PAYBRIDGE wallet balance was changed."
     };
     const saved = await saveResult(result, 200);
