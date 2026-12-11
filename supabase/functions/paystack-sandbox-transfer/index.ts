@@ -1,6 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
 import {
-  PAYSTACK_NG_SANDBOX_FIXTURE,
   validatePaystackSandboxFixture,
   parseSandboxTransferAmount,
   buildPaystackSandboxRecipientPayload,
