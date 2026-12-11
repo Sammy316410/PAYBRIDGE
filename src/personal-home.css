@@ -94,3 +94,10 @@
 @media(max-width:370px){.pb-service-grid{gap:5px}.pb-service-tile{min-height:72px}.pb-service-icon{width:28px;height:28px}.pb-service-tile b{font-size:8px}.pb-service-tile small{font-size:6px}.pb-balance-main strong{font-size:21px}}
 
 .pb-bank-status{margin:0;color:#a8c4c0;font-size:9px;line-height:1.55}.pb-bank-error{margin:0;color:#ffb7aa;font-size:9px;line-height:1.55}
+
+/* Explicit unavailable state for regions without a connected payout rail. */
+.pb-bank-unavailable{padding:13px;border:1px solid #6b5940;border-radius:12px;background:#302b24;color:#f3dfbd;font-size:11px;line-height:1.6}
+.pb-bank-unavailable strong{display:block;font-size:12px;color:#ffe3b3}
+.pb-bank-unavailable p{margin:6px 0 0;color:#d5c4a5}
+.pb-personal-app{padding-bottom:18px}
+.pb-bottom-nav{display:none}
