@@ -27,7 +27,9 @@ jobs:
           version: 3.0.0
 
       - name: Start isolated local Supabase stack
-        run: supabase start
+        # The ledger suite does not test email delivery. Excluding Inbucket avoids
+        # binding its default host port (54324), which can collide on CI runners.
+        run: supabase start --exclude inbucket
         env:
           SUPABASE_TELEMETRY_DISABLED: "1"
 
