@@ -10,7 +10,7 @@ The current interface opens with a seller-first payment collection workspace. Th
 
 The interface distinguishes fictional demo activity from Paystack test-mode verification. Simulated activity is not settlement, no live funds are moved, and demo balances or receipts must not be treated as spendable money or proof of payment.
 
-The latest merged application passed the automated test suite (41 tests) and the Vite production build in GitHub Actions. The authenticated merchant and hosted Paystack test-mode journey still requires a manual end-to-end check.
+PR #3 is the active review branch. Its latest source changes are being checked by GitHub Actions; the hosted merchant and Paystack test-mode journey still requires a manual end-to-end check. Do not treat this branch as deployed or merged.
 
 ## Current build status
 
@@ -19,12 +19,12 @@ The current prototype includes:
 - An Identity & Security Centre preview with country-specific KYC journeys for Nigeria, Ghana and the United States, a demo-only global account identifier, and clearly labelled security-control previews.
 - Merchant registration and sign-in through Supabase Auth.
 - A persistent merchant workspace for creating and listing payment requests.
-- A server-side sandbox verifier that checks submitted event fields against a merchant-owned request and stores an audit event.
+- A server-side sandbox payload recorder that checks submitted fields against a merchant-owned request, stores an audit event and always leaves the request unverified pending independent chain evidence.
 - A Paystack test-mode fiat checkout path for NGN, USD, GHS, KES and ZAR, with server-side initialization, idempotency, hosted checkout and provider API verification.
-- A signed Paystack webhook receiver using raw-body HMAC verification, a durable deduplicated inbox, background processing and retry scheduling.
+- A signed Paystack webhook receiver using raw-body HMAC verification, a durable deduplicated inbox, background processing, bounded retries (maximum eight attempts) and manual-review flags for refund events.
 - A sandbox-only Paystack reconciliation worker that compares local intents with provider-side verification and any linked posted ledger transaction, persisting immutable findings.
 - Atomic double-entry ledger posting for newly verified Paystack sandbox payments, linked to both callback verification and signed-webhook processing.
-- A merchant-only reconciliation dashboard and paginated sandbox reconciliation endpoint.
+- A Business-account-only reconciliation dashboard and offset-paginated sandbox reconciliation endpoint.
 - A seller-first payment collection workspace, with the original feature set retained under **All features**.
 
 The public demo is intentionally separate from the authenticated merchant workspace. Demo activity is held in browser memory and is not persisted to the database. Authenticated merchant requests and sandbox verification events are persisted in Supabase.
@@ -42,9 +42,9 @@ The public demo is intentionally separate from the authenticated merchant worksp
 1. Merchant creates a payment request.
 2. PAYBRIDGE stores the request and generates a unique reference.
 3. A sandbox payment event is submitted for that request.
-4. The server validates the supplied fields against the saved request.
-5. The server records the event and updates the request status.
-6. The dashboard displays the verification result.
+4. The server compares the supplied fields against the saved request.
+5. The server records the payload as an unverified sandbox observation; a matching payload is not on-chain proof and never marks the request paid.
+6. The dashboard displays the review result. Independent chain verification is not implemented.
 
 ## Backend
 
@@ -55,7 +55,7 @@ PAYBRIDGE has a dedicated Supabase project in the EU West region. The current sc
 - Edge Function source: `supabase/functions/verify-payment-event/index.ts`
 - Deployed function: `verify-payment-event`
 - Function authentication: Supabase user JWT validated by `@supabase/server`
-- Merchant-owned rows are isolated with RLS.
+- Merchant-owned rows are isolated with RLS. Payment-request and webhook-endpoint access is additionally restricted to Business profiles.
 - Payment status and verification events are server-controlled.
 - Fiat checkout uses dedicated authenticated Edge Functions: `create-fiat-checkout`, `verify-fiat-checkout` and `list-fiat-intents`.
 - Paystack secret credentials are read only from Supabase Edge Function secrets; the deployed functions reject non-test keys.
@@ -64,16 +64,17 @@ PAYBRIDGE has a dedicated Supabase project in the EU West region. The current sc
 
 Copy `.env.example` to `.env.local` and add the project's publishable key before connecting the authenticated merchant workspace. The public demo does not require backend credentials.
 
-**Verification boundary:** the crypto verifier validates submitted sandbox event fields; it does not independently query a blockchain or prove an on-chain transfer. The fiat path independently verifies Paystack test transactions against the provider API and checks the exact reference, currency and minor-unit amount. Neither path processes live funds, provides custody, converts currencies or performs settlement. Transaction hashes in the crypto prototype are test payloads, not proof of settlement.
+**Verification boundary:** the crypto path only compares merchant-submitted sandbox payloads with a saved request. It does not independently query a blockchain, and even a matching payload remains in review; historical crypto requests previously marked paid are now shown as needing review. The fiat path independently verifies Paystack test transactions against the provider API and checks the exact reference, currency and minor-unit amount. Neither path processes live funds, provides custody, converts currencies or performs settlement. Transaction hashes in the crypto prototype are test payloads, not proof of settlement. Refund webhooks are flagged for manual ledger review; automatic ledger reversal is not implemented.
 
 **Session note:** the current Vite prototype keeps the short-lived auth session in tab-scoped `sessionStorage`. Treat this as a hackathon implementation, not a production-ready session design; a production release needs a formal security review and a supported server-managed session approach.
 
 ## Verification status
 
-- Automated verifier tests and production build: passing in GitHub Actions.
-- Supabase project is ACTIVE_HEALTHY and critical security checks report no findings. Leaked-password protection remains disabled (plan-limited warning); performance checks identified missing foreign-key indexes, with an additive migration prepared on this branch but not applied to production.
+- The independent source audit reported 66/66 unit tests passing locally and the previous PR head's CI green. CI is running again for the latest fixes; do not infer that the current head has passed until its run completes.
+- Hosted Supabase migrations now include the five foreign-key indexes and Business-only RLS policies for payment requests and webhook endpoints. The RLS policy changes were applied and read back from the hosted project.
+- Leaked-password protection remains disabled and requires a project-level Auth setting change; session tokens remain in tab-scoped `sessionStorage`, so this is still a hackathon prototype, not production-ready.
 - Database permission checks: merchants cannot update request status, read/write payment events, read webhook deliveries, or read webhook secret hashes.
-- End-to-end merchant and provider test: **not yet completed**. The Paystack flow requires a Paystack test secret stored in Supabase Edge Function Secrets and a manual hosted-checkout run. No secret should be committed to Git or placed in a Vite variable. See `docs/phase-4-paystack-sandbox.md` and `docs/merchant-flow-test-plan.md`.
+- End-to-end merchant and provider test: **not yet completed**. The updated Edge Function source in PR #3 has not yet been deployed or exercised end to end. The Paystack flow requires a Paystack test secret stored in Supabase Edge Function Secrets and a manual hosted-checkout run. No secret should be committed to Git or placed in a Vite variable. See `docs/phase-4-paystack-sandbox.md` and `docs/merchant-flow-test-plan.md`.
 
 ## Development
 
@@ -99,13 +100,14 @@ Run `npm install`, then `npm run dev`.
 - [x] Durable webhook retry metadata applied to Supabase
 - [x] Reconciliation run/finding/resolution schema applied to Supabase
 - [x] Sandbox Paystack reconciliation worker deployed (manual invocation; not yet end-to-end tested)
-- [x] Merchant reconciliation endpoint and dashboard view deployed
+- [x] Merchant reconciliation endpoint and dashboard view deployed (source changes in PR #3 add offset pagination)
 - [x] Merchant dashboard fiat checkout form and callback verification wired
 - [x] Country-specific identity and security demo centre
 - [x] Shared country/currency policy module and automated tests
 - [x] Seller-first payment collection workspace added while retaining the original tools
 - [ ] Configure Paystack test API key and webhook signing secret, then complete hosted-checkout and webhook end-to-end tests
-- [ ] Configure a scheduled trigger for the durable webhook retry batch
+- [x] Durable webhook retries now stop after eight attempts; unmatched events no longer retry forever
+- [ ] Configure a scheduled reconciliation sweep and exercise paginated batches
 - [ ] End-to-end merchant flow test
 - [ ] Production-grade session architecture and security review
 - [ ] Public deployment and recorded demo
