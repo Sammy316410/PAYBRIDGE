@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Gift, Search, ShieldCheck, X, Globe2, Landmark, Send, UserRound, RefreshCw } from "lucide-react";
 import "./wallet-flows.css";
 import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directory.js";
+import { listPaystackBanks } from "./lib/payments-api.js";
 
 const giftCards = [
   {name:"YouTube",category:"Entertainment",tone:"red",mark:"▶ YouTube"},
@@ -26,12 +27,16 @@ const DEMO_PGAN = "5556443877";
 const DEMO_RECIPIENT = { name:"PAYBRIDGE Demo Recipient", country:"Nigeria", currency:"NGN" };
 const money = (value,currency) => new Intl.NumberFormat("en-US",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0);
 
-export default function WalletFlows({action,onClose,onComplete,receipt,onReceiptClose,pinConfigured=false,verifyDemoPin=()=>false}) {
+export default function WalletFlows({action,onClose,onComplete,receipt,onReceiptClose,pinConfigured=false,verifyDemoPin=()=>false,accessToken}) {
   const [step,setStep] = useState(0);
   const [route,setRoute] = useState("");
   const [country,setCountry] = useState("NG");
   const [transfer,setTransfer] = useState({recipient:"",account:"",bank:"",routing:"",amount:"",currency:"NGN",note:""});
   const [resolved,setResolved] = useState(null);
+  const [banks,setBanks] = useState([]);
+  const [banksLoading,setBanksLoading] = useState(false);
+  const [banksError,setBanksError] = useState("");
+  const [bankSearch,setBankSearch] = useState("");
   const [gift,setGift] = useState({brand:null,value:"25",currency:"USD",recipient:"",email:"",message:""});
   const [category,setCategory] = useState("All categories");
   const [search,setSearch] = useState("");
@@ -43,12 +48,25 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   const [pendingKind,setPendingKind] = useState("");
   const [pinStep,setPinStep] = useState(false);
   const visibleCards = useMemo(()=>giftCards.filter(card=>(category==="All categories"||card.category===category)&&card.name.toLowerCase().includes(search.toLowerCase())).sort((a,b)=>sort==="A–Z"?a.name.localeCompare(b.name):0),[category,search,sort]);
+  useEffect(()=>{
+    if(action!=="transfer" || route!=="bank" || !["NG","GH","ZA","KE"].includes(country)) return;
+    let active=true;
+    setBanksLoading(true); setBanksError(""); setBanks([]);
+    listPaystackBanks(accessToken,country).then(items=>{if(active)setBanks(items);}).catch(error=>{if(active)setBanksError(error.message||"Could not load Paystack bank directory.");}).finally(()=>{if(active)setBanksLoading(false);});
+    return ()=>{active=false;};
+  },[action,route,country,accessToken]);
+  const providerMarket=["NG","GH","ZA","KE"].includes(country);
+  const visibleBanks=useMemo(()=>{
+    const source=providerMarket?banks:(BANKS[country]||[]).map((name,index)=>({code:name,name}));
+    const q=bankSearch.trim().toLowerCase();
+    return q?source.filter(bank=>bank.name.toLowerCase().includes(q)):source;
+  },[providerMarket,banks,country,bankSearch]);
   if (!action && !receipt) return null;
 
   function selectCountry(value) {
     setCountry(value);
     setTransfer(prev=>({...prev,bank:"",account:"",routing:"",recipient:"",currency:BANK_COUNTRY_BY_CODE[value]?.currency||"USD"}));
-    setResolved(null); setError("");
+    setResolved(null); setError(""); setBankSearch(""); setBanks([]); setBanksError("");
   }
   function lookupRecipient() {
     setError("");
@@ -136,11 +154,12 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
           </> : <>
             <div className="pb-route-summary"><Landmark size={18}/><span><b>PAYBRIDGE to local bank</b><small>Domestic transfer simulation only</small></span></div>
             <label className="pb-field-label">Recipient bank country<select value={country} onChange={e=>selectCountry(e.target.value)}>{BANK_COUNTRIES.map(item=><option key={item.code} value={item.code}>{item.name} · {item.currency}</option>)}</select></label>
-            <label className="pb-field-label">Select bank<select value={transfer.bank} onChange={e=>{setTransfer({...transfer,bank:e.target.value});setResolved(null);}}><option value="">Choose a bank</option>{(BANKS[country]||[]).map(bank=><option key={bank} value={bank}>{bank}</option>)}</select></label>
+            <label className="pb-field-label">Search banks<input value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search bank directory"/></label>
+            <label className="pb-field-label">Select bank<select value={transfer.bank} onChange={e=>{setTransfer({...transfer,bank:e.target.value});setResolved(null);}} disabled={providerMarket&&(banksLoading||!!banksError||visibleBanks.length===0)}><option value="">{banksLoading?"Loading live Paystack directory…":"Choose a bank"}</option>{visibleBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
             <label className="pb-field-label">Bank account number<input inputMode="numeric" value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,17)});setResolved(null);}} placeholder="Enter fictitious demo account number"/></label>
             {country==="US"&&<label className="pb-field-label">ABA routing number (demo)<input inputMode="numeric" maxLength={9} value={transfer.routing} onChange={e=>{setTransfer({...transfer,routing:e.target.value.replace(/\D/g,"").slice(0,9)});setResolved(null);}} placeholder="9 digits"/></label>}
             <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Verify demo recipient</button>
-            <div className="pb-demo-hint">Demo bank directory only. Recipient verification and transfers are simulated; no bank is contacted and no funds move. Use fictitious details only.</div>
+            {providerMarket ? <div className="pb-demo-hint">{banksLoading?"Fetching the current bank directory from Paystack…":banksError?banksError:`${visibleBanks.length} matching provider-listed banks. The directory is live; recipient verification and transfer execution in this demo remain simulated. No funds move.`}</div> : <div className="pb-demo-hint">Preview directory only. This market is not currently supported by the connected Paystack bank-transfer API. No bank is contacted and no funds move.</div>}
           </>}
           {resolved&&<div className="pb-recipient-confirm"><span><CheckCircle2 size={18}/></span><div><b>{resolved.name}</b><small>{route==="paybridge"?"PAYBRIDGE Global Account · ":""}{resolved.bank?resolved.bank+" · ":""}{resolved.country}</small></div><em>Demo match</em></div>}
           {resolved&&<>
