@@ -22,8 +22,7 @@ const giftCards = [
 ];
 const categories = ["All categories","Entertainment","Music","Gaming","Shopping","Food"];
 const BANKS = {
-  NG: ["Access Bank","Citibank Nigeria","Ecobank Nigeria","Fidelity Bank","FirstBank","FCMB","Globus Bank","GTBank","Jaiz Bank","Keystone Bank","Kuda","Moniepoint MFB","OPay","Optimus Bank","PalmPay","Parallex Bank","Polaris Bank","PremiumTrust Bank","Providus Bank","Stanbic IBTC","Standard Chartered Nigeria","Sterling Bank","SunTrust Bank","TajBank","Union Bank","Unity Bank","Wema Bank","Zenith Bank"],
-  US: ["Ally Bank","Bank of America","Capital One","Chase","Citibank","Discover Bank","Fifth Third Bank","Goldman Sachs Bank USA","HSBC USA","Huntington Bank","KeyBank","M&T Bank","Navy Federal Credit Union","PNC Bank","Regions Bank","TD Bank","Truist","U.S. Bank","Wells Fargo"]
+  NG: ["Access Bank","Citibank Nigeria","Ecobank Nigeria","Fidelity Bank","FirstBank","FCMB","Globus Bank","GTBank","Jaiz Bank","Keystone Bank","Kuda","Moniepoint MFB","OPay","Optimus Bank","PalmPay","Parallex Bank","Polaris Bank","PremiumTrust Bank","Providus Bank","Stanbic IBTC","Standard Chartered Nigeria","Sterling Bank","SunTrust Bank","TajBank","Union Bank","Unity Bank","Wema Bank","Zenith Bank"]
 };
 const DEMO_PGAN = "5556443877";
 const DEMO_RECIPIENT = { name:"PAYBRIDGE Demo Recipient", country:"Nigeria", currency:"NGN" };
@@ -61,6 +60,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
       setResolved({...DEMO_RECIPIENT,account:transfer.account,verified:true});
       return;
     }
+    if(country==="US") { setError("US bank transfers are not available yet. A supported US payout provider and verified bank directory are required."); setResolved(null); return; }
     if(!transfer.bank || !transfer.account.trim()) { setError("Choose a bank and enter the demo account number."); setResolved(null); return; }
     if(country==="NG" && !/^\d{10}$/.test(transfer.account)) { setError("Enter a 10-digit Nigerian demo account number."); setResolved(null); return; }
     if(country==="US" && !/^\d{9}$/.test(transfer.routing)) { setError("Enter a 9-digit demo routing number."); setResolved(null); return; }
@@ -139,11 +139,12 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
           </> : <>
             <div className="pb-route-summary"><Landmark size={18}/><span><b>PAYBRIDGE to local bank</b><small>Domestic transfer simulation only</small></span></div>
             <label className="pb-field-label">Recipient bank country<select value={country} onChange={e=>selectCountry(e.target.value)}><option value="NG">Nigeria</option><option value="US">United States</option></select></label>
-            <label className="pb-field-label">Select bank<select value={transfer.bank} onChange={e=>{setTransfer({...transfer,bank:e.target.value});setResolved(null);}}><option value="">Choose a {country==="NG"?"Nigerian":"US"} bank</option>{BANKS[country].map(bank=><option key={bank} value={bank}>{bank}</option>)}</select></label>
-            <label className="pb-field-label">{country==="NG"?"Bank account number":"Account number"}<input inputMode="numeric" value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,17)});setResolved(null);}} placeholder={country==="NG"?"Enter demo account number":"Enter demo account number"}/></label>
-            {country==="US"&&<label className="pb-field-label">ABA routing number (demo)<input inputMode="numeric" maxLength={9} value={transfer.routing} onChange={e=>{setTransfer({...transfer,routing:e.target.value.replace(/\D/g,"").slice(0,9)});setResolved(null);}} placeholder="9 digits"/></label>}
-            <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Verify demo recipient</button>
-            <div className="pb-demo-hint">Illustrative directory only — not complete or connected to banks. Use fictitious test values only; never enter real bank account or routing details.</div>
+            {country==="US" ? <div className="pb-provider-note"><ShieldCheck size={15}/> <span><b>US bank transfers are not available yet.</b><br/>The current PAYBRIDGE payout connection does not provide a verified US bank directory or domestic US payouts. We will not display sample bank names as if they were connected. USD support in other parts of PAYBRIDGE does not mean US bank transfers are enabled.</span></div> : <>
+              <label className="pb-field-label">Select bank<select value={transfer.bank} onChange={e=>{setTransfer({...transfer,bank:e.target.value});setResolved(null);}}><option value="">Choose a Nigerian bank</option>{BANKS.NG.map(bank=><option key={bank} value={bank}>{bank}</option>)}</select></label>
+              <label className="pb-field-label">Bank account number<input inputMode="numeric" value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,17)});setResolved(null);}} placeholder="Enter demo account number"/></label>
+              <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Verify demo recipient</button>
+              <div className="pb-demo-hint">Illustrative Nigerian directory only — not connected to banks. Use fictitious test values only; never enter real bank account details.</div>
+            </>}
           </>}
           {resolved&&<div className="pb-recipient-confirm"><span><CheckCircle2 size={18}/></span><div><b>{resolved.name}</b><small>{route==="paybridge"?"PAYBRIDGE Global Account · ":""}{resolved.bank?resolved.bank+" · ":""}{resolved.country}</small></div><em>Demo match</em></div>}
           {resolved&&<>
