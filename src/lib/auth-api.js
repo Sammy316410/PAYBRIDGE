@@ -74,8 +74,8 @@ export async function signUp(email, password, accountType, businessName) {
 /** Verify a new signup using the one-time email code from Supabase. */
 export async function verifySignupOtp(email, token) {
   const normalizedEmail = String(email).trim().toLowerCase();
-  const code = String(token).replace(/\\s/g, "");
-  if (!/^\\d{6,8}$/.test(code)) throw new Error("Enter the verification code from your email.");
+  const code = String(token).replace(/\s/g, "");
+  if (!/^\d{6,8}$/.test(code)) throw new Error("Enter the verification code from your email.");
   const data = await authRequest("verify", {
     method: "POST",
     body: { type: "email", email: normalizedEmail, token: code }
