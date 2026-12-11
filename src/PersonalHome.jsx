@@ -28,30 +28,60 @@ const fmt = (amount, currency) => new Intl.NumberFormat(currency === "NGN" ? "en
   style:"currency", currency, maximumFractionDigits:2
 }).format(amount);
 
+function detectCountry(profile) {
+  const saved = String(profile?.country_code || profile?.countryCode || profile?.country || "").toUpperCase();
+  if (["NG","NIGERIA"].includes(saved)) return "NG";
+  if (["US","USA","UNITED STATES"].includes(saved)) return "US";
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    if (zone === "Africa/Lagos" || zone.startsWith("Africa/")) return "NG";
+    if (zone.startsWith("America/")) return "US";
+  } catch {}
+  const locale = (navigator.language || "").toLowerCase();
+  return locale.endsWith("-ng") ? "NG" : "NG";
+}
+
+function shuffleForUser(items, seed) {
+  const result = [...items];
+  let value = 216_613_626;
+  for (const char of String(seed || "guest")) value = Math.imul(value ^ char.charCodeAt(0), 16777619) >>> 0;
+  for (let i = result.length - 1; i > 0; i--) {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    const j = value % (i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 export default function PersonalHome({ user, profile, onSignOut }) {
-  const [country, setCountry] = useState("NG");
-  const [currency, setCurrency] = useState("NGN");
+  const [country, setCountry] = useState(() => detectCountry(profile));
+  const [currency, setCurrency] = useState(() => detectCountry(profile) === "NG" ? "NGN" : "USD");
   const [balanceVisible, setBalanceVisible] = useState(false);
   const [activeTab, setActiveTab] = useState("home");
   const [action, setAction] = useState(null);
   const [notice, setNotice] = useState("");
   const [activity, setActivity] = useState([]);
   const [form, setForm] = useState({ recipient:"", amount:"", bank:"", phone:"", provider:"", plan:"", email:"", message:"" });
-  const [showAllServices, setShowAllServices] = useState(false);
+
 
   const name = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "there";
   const firstName = name.split(/[\s@]/)[0];
   const accountNumber = profile?.account_number || "Not available";
-  const localCurrency = country === "NG" ? "NGN" : "USD";
   const currentTimeZone = useMemo(() => {
     try { return Intl.DateTimeFormat().resolvedOptions().timeZone || (country === "NG" ? "Africa/Lagos" : "America/New_York"); }
     catch { return country === "NG" ? "Africa/Lagos" : "America/New_York"; }
   }, [country]);
 
-  const serviceItems = showAllServices ? SERVICES : SERVICES.slice(0, 8);
+  const serviceItems = useMemo(
+    () => shuffleForUser(SERVICES.filter(item => item.id !== "more"), user?.id || user?.email || "guest"),
+    [user?.id, user?.email]
+  );
+  const banks = country === "NG"
+    ? ["Access Bank","Fidelity Bank","FirstBank","GTBank","Kuda","Moniepoint","OPay","UBA","Zenith Bank"]
+    : ["Bank of America","Capital One","Chase","Citibank","Wells Fargo"];
 
   function openAction(id) {
-    if (id === "more") { setShowAllServices(v => !v); setNotice(showAllServices ? "Showing your everyday services." : "All available sandbox services are shown."); return; }
+    if (id === "more") { setNotice("More personal services will appear here as providers are connected."); return; }
     setForm({ recipient:"", amount:"", bank:"", phone:"", provider:"", plan:"", email:"", message:"" });
     setAction(id);
   }
@@ -106,7 +136,7 @@ export default function PersonalHome({ user, profile, onSignOut }) {
           </>}
           {action === "bank" && <>
             <label>Destination country<select value={country} onChange={e=>{setCountry(e.target.value);setCurrency(e.target.value==="NG"?"NGN":"USD");}}><option value="NG">Nigeria</option><option value="US">United States</option></select></label>
-            <label>Bank<select value={form.bank} onChange={e=>setForm({...form,bank:e.target.value})} required><option value="">Choose a demo bank</option>{(country==="NG"?["Access Bank","First Bank","GTBank","Kuda","Moniepoint","OPay","UBA","Zenith Bank"]:["Bank of America","Chase","Citibank","Wells Fargo"]).map(v=><option key={v}>{v}</option>)}</select></label>
+            <label>Bank<select value={form.bank} onChange={e=>setForm({...form,bank:e.target.value})} required><option value="">Choose a demo bank</option>{banks.map(v=><option key={v}>{v}</option>)}</select></label>
             <label>Recipient display name<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo recipient only" required/></label>
             <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="Amount" required/></label>
           </>}
@@ -154,10 +184,10 @@ export default function PersonalHome({ user, profile, onSignOut }) {
     </div>
 
     <section className="pb-balance-card">
-      <div className="pb-balance-head"><span><i/> AVAILABLE BALANCE <em>DEMO</em></span><button onClick={()=>setAction("add")}><Plus size={17}/> Add money</button></div>
-      <div className="pb-balance-main"><strong>{balanceVisible ? fmt(country==="NG"?245000:1800,currency) : "••••••••"}</strong><button aria-label={balanceVisible?"Hide balance":"Show balance"} onClick={()=>setBalanceVisible(v=>!v)}>{balanceVisible?<Eye size={20}/>:<EyeOff size={20}/>}</button></div>
-      <div className="pb-balance-foot"><span>Personal sandbox balance · Not spendable</span><button onClick={()=>setBalanceVisible(v=>!v)}>{balanceVisible?"Hide balance":"Show balance"}</button></div>
-      <div className="pb-currency-switch"><button className={currency==="NGN"?"active":""} onClick={()=>setCurrency("NGN")}>NGN balance</button><button className={currency==="USD"?"active":""} onClick={()=>setCurrency("USD")}>USD balance</button></div>
+      <div className="pb-balance-head"><span><i/> PERSONAL BALANCE <em>PREVIEW</em></span><button onClick={()=>setAction("add")}><Plus size={17}/> Add money</button></div>
+      <div className="pb-balance-main"><strong>{balanceVisible ? "Not connected" : "••••••"}</strong><button aria-label={balanceVisible?"Hide balance":"Show balance"} onClick={()=>setBalanceVisible(v=>!v)}>{balanceVisible?<Eye size={20}/>:<EyeOff size={20}/>}</button></div>
+      <div className="pb-balance-foot"><span>Balance appears when a wallet is connected</span><button onClick={()=>setBalanceVisible(v=>!v)}>{balanceVisible?"Hide balance":"Show balance"}</button></div>
+      <div className="pb-currency-switch"><span>{country === "NG" ? "Nigerian services · NGN" : "United States services · USD"}</span><button onClick={()=>setNotice("Your region is detected from your saved profile or device settings. You can change it above.")}>Region settings</button></div>
     </section>
 
     <section className="pb-promo-strip"><span><Check size={17}/></span><p><b>Your personal account is ready.</b><small>Payments are in sandbox preview and no real funds move.</small></p><button onClick={()=>setActiveTab("activity")}>Activity <ChevronRight size={17}/></button></section>
