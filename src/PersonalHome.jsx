@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { listPaystackBanks } from "./lib/payments-api.js";
+import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directory.js";
 import {
   Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, Bolt, Check,
   ChevronRight, CircleHelp, Copy, CreditCard, Eye, EyeOff, Gift, Globe2,
@@ -86,7 +87,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
     );
     return [...pinned, ...personalised];
   }, [user?.id, user?.email]);
-  const bankCurrency = bankCountry === "NG" ? "NGN" : "USD";
+  const bankCurrency = BANK_COUNTRY_BY_CODE[bankCountry]?.currency || "USD";
   const filteredBanks = useMemo(() => {
     const query = bankSearch.trim().toLowerCase();
     return query ? banks.filter(bank => bank.name.toLowerCase().includes(query)) : banks;
@@ -125,7 +126,6 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
       return;
     }
     if (["airtime","data"].includes(action) && !form.phone.trim()) { setNotice("Enter a demo phone number."); return; }
-    if (action === "bank" && bankCountry !== "NG") { setNotice("US bank transfers are not available yet. No US bank directory or payout provider is connected."); return; }
     if (action === "bank" && (!form.bank || !form.recipient.trim())) { setNotice("Choose a bank and enter a demo recipient name."); return; }
     if (action === "paybridge" && !form.recipient.trim()) { setNotice("Enter a PAYBRIDGE username or demo recipient."); return; }
     const record = {
@@ -159,7 +159,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
             <label>Note (optional)<input value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="What's it for?"/></label>
           </>}
           {action === "bank" && <>
-            <label>Bank transfer region<select value={bankCountry} onChange={e=>{setBankCountry(e.target.value);setBanks([]);setBankError("");setBankSearch("");setForm(current=>({...current,bank:"",bankName:"",recipient:"",amount:""}));}}><option value="NG">Nigeria · NGN</option><option value="US">United States · USD</option></select></label>
+            <label>Bank transfer region<select value={bankCountry} onChange={e=>{setBankCountry(e.target.value);setBanks([]);setBankError("");setBankSearch("");setForm(current=>({...current,bank:"",bankName:"",recipient:"",amount:""}));}}>{BANK_COUNTRIES.map(item=><option key={item.code} value={item.code}>{item.name} · {item.currency}</option>)}</select></label>
             {bankCountry === "NG" ? <>
               <label>Search banks<input value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search by bank name"/></label>
               <label>Bank<select value={form.bank} onChange={e=>{const selected=banks.find(bank=>bank.code===e.target.value);setForm(current=>({...current,bank:e.target.value,bankName:selected?.name||""}));}} disabled={banksLoading || filteredBanks.length===0} required><option value="">{banksLoading?"Loading Paystack bank directory…":"Choose a bank"}</option>{filteredBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
@@ -169,8 +169,14 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
               {!banksLoading && !bankError && banks.length===0 && <p className="pb-bank-error">No bank entries were returned for Nigeria.</p>}
               <label>Recipient display name<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo recipient name only" required/></label>
               <label>Amount ({bankCurrency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="Demo amount" required/></label>
-              <p className="pb-bank-status">Paystack's Nigeria bank directory is available in sandbox. Account verification and outgoing bank transfers are not enabled.</p>
-            </> : <div className="pb-bank-unavailable" role="status"><strong>US bank transfers are not available yet.</strong><p>Paystack's connected bank directory does not provide US bank accounts. We won't show Nigerian banks or pretend a US payout is connected. USD display is available, but US bank payouts need a supported provider.</p></div>}
+              <p className="pb-bank-status">Nigeria's Paystack bank directory is loaded live. This app's recipient verification and outgoing transfer execution remain sandbox-only.</p>
+            </> : <>
+              <label>Search banks<input value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search by bank name"/></label>
+              <label>Bank<select value={form.bank} onChange={e=>setForm(current=>({...current,bank:e.target.value,bankName:e.target.value}))} required><option value="">Choose a bank</option>{(BANKS[bankCountry]||[]).filter(name=>!bankSearch.trim()||name.toLowerCase().includes(bankSearch.trim().toLowerCase())).map(name=><option key={name} value={name}>{name}</option>)}</select></label>
+              <label>Recipient display name<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Fictitious demo recipient name" required/></label>
+              <label>Amount ({bankCurrency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="Demo amount" required/></label>
+              <div className="pb-bank-unavailable" role="status"><strong>{BANK_COUNTRY_BY_CODE[bankCountry]?.mode==="preview"?"Country preview only":"Sandbox directory preview"}</strong><p>{["GH","ZA","KE"].includes(bankCountry)?"Paystack offers transfer products in this market, but PAYBRIDGE has not connected its bank lookup, recipient verification or payout execution yet. This screen records a local demo only.":"This is an illustrative bank list. PAYBRIDGE has not connected a supported payout provider for live transfers here. This screen records a local demo only."} No bank is contacted and no funds move.</p></div>
+            </>}
           </>}
           {["airtime","data"].includes(action) && <>
             <label>Phone number<input inputMode="tel" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="Use a test number only" required/></label>
