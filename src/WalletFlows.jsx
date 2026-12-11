@@ -144,7 +144,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
         {step===0 ? <div className="pb-route-grid">
           <button className="pb-route-card" onClick={()=>{setRoute("paybridge");setStep(1);setResolved(null);setError("");}}><span className="pb-route-icon"><Globe2 size={24}/></span><b>To PAYBRIDGE</b><small>Send to any PAYBRIDGE account worldwide using a Global Account Number.</small><em>Global transfers · Demo</em><ArrowRight size={17}/></button>
           <button className="pb-route-card" onClick={()=>{setRoute("bank");setStep(1);setResolved(null);setError("");}}><span className="pb-route-icon"><Landmark size={24}/></span><b>To Other Banks</b><small>Send to a bank in the recipient's country. Local routes only.</small><em>Nigeria · Ghana · South Africa · Kenya · UK · US · Demo</em><ArrowRight size={17}/></button>
-          <div className="pb-provider-note"><ShieldCheck size={15}/> These are prototype flows. International bank payouts are not included; PAYBRIDGE-to-PAYBRIDGE is the planned global route.</div>
+          <div className="pb-provider-note"><ShieldCheck size={15}/> Live Paystack bank directories are available for Nigeria, Ghana, Kenya and South Africa. Payout execution remains sandbox-only; UK and US are preview directories.</div>
         </div> : step===1 ? <div className="pb-transfer-entry">
           {route==="paybridge" ? <>
             <div className="pb-route-summary"><Globe2 size={18}/><span><b>PAYBRIDGE to PAYBRIDGE</b><small>Global recipient lookup · 10-digit PGAN</small></span></div>
