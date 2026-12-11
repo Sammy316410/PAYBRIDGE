@@ -48,7 +48,7 @@ export default function AuthGate() {
  <button className="auth-submit" type="submit" disabled={loading||(mode==="signup"&&awaitingConfirmation)}>{loading?"Please wait…":mode==="signup"&&awaitingConfirmation?"Waiting for confirmation link":mode==="signup"?"Create account":"Sign in"}</button>
  {mode==="signup"&&awaitingConfirmation&&<button type="button" className="auth-demo-button" onClick={()=>{setAwaitingConfirmation(false);setError("");setMessage("");}}>Change email or account details</button>}
  </form>
- <div className="auth-switch">{mode==="signup"?"Already registered?":"New to PAYBRIDGE?"}<button type="button" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setError("");setMessage("");setCanResend(false);setAwaitingConfirmation(false);setVerificationCode("");}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>
+ <div className="auth-switch">{mode==="signup"?"Already registered?":"New to PAYBRIDGE?"}<button type="button" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setError("");setMessage("");setCanResend(false);setAwaitingConfirmation(false);}}>{mode==="signup"?"Sign in":"Create an account"}</button></div>
  <button type="button" className="auth-demo-button" onClick={()=>setDemoMode(true)}>Back to the demo</button>
  <div className="auth-footnote"><span className="auth-live-dot"/>Sandbox environment · No real funds are moved</div>
  </section></main>;
