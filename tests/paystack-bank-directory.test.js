@@ -33,6 +33,10 @@ test("normalizes Paystack directories for Ghana, South Africa and Kenya", () => 
 test("excludes Bank of Ghana from the Ghana payout directory", () => {
   const banks = normalizePaystackBankDirectory([
     { name: "Bank of Ghana", code: "BOG", type: "ghipps", active: true, country: "Ghana" },
+    { name: "ABSA Bank Ghana", code: "ABSA", type: "ghipps", active: true, country: "Ghana" },
+    { name: "Ecobank Ghana", code: "ECO", type: "ghipps", active: true, country: "Ghana" },
+    { name: "OmniBSIC Bank", code: "OMNI", type: "ghipps", active: true, country: "Ghana" },
+    { name: "Société Générale", code: "SG", type: "ghipps", active: true, country: "Ghana" },
     { name: "GCB Bank", code: "GCB", type: "ghipps", active: true, country: "Ghana" }
   ], "GH");
   assert.deepEqual(banks.map(bank => bank.name), ["GCB Bank"]);
