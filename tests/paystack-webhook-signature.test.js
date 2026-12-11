@@ -87,7 +87,7 @@ test("accepts a fresh timestamped signature and rejects a stale replay window", 
   signedBody.set(prefix);
   signedBody.set(rawBody, prefix.length);
   const signature = await hmacSha512Hex(signingSecret, signedBody);
-  const paystackSignature = `t=${timestamp},v1=${signature}`;
+  const paystackSignature = `t=${timestamp},v1=whk_fixture_001:${signature}`;
 
   const fresh = await verifyPaystackWebhookSignature({
     rawBody,
