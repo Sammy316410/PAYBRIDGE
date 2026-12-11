@@ -150,26 +150,64 @@ for update to authenticated using ((select auth.uid()) = user_id)
 with check ((select auth.uid()) = user_id);
 
 drop policy if exists "Merchants can read own payment requests" on public.payment_requests;
-create policy "Merchants can read own payment requests" on public.payment_requests
-for select to authenticated using ((select auth.uid()) = merchant_id);
 drop policy if exists "Merchants can create own payment requests" on public.payment_requests;
-create policy "Merchants can create own payment requests" on public.payment_requests
-for insert to authenticated with check ((select auth.uid()) = merchant_id);
 drop policy if exists "Merchants can update own payment requests" on public.payment_requests;
-create policy "Merchants can update own payment requests" on public.payment_requests
-for update to authenticated using ((select auth.uid()) = merchant_id)
-with check ((select auth.uid()) = merchant_id);
+create policy "Business accounts can read own payment requests" on public.payment_requests
+for select to authenticated using (
+  (select auth.uid()) = merchant_id and exists (
+    select 1 from public.merchant_profiles mp
+    where mp.user_id = (select auth.uid()) and mp.account_type = 'business'
+  )
+);
+create policy "Business accounts can create own payment requests" on public.payment_requests
+for insert to authenticated with check (
+  (select auth.uid()) = merchant_id and exists (
+    select 1 from public.merchant_profiles mp
+    where mp.user_id = (select auth.uid()) and mp.account_type = 'business'
+  )
+);
+create policy "Business accounts can update own payment requests" on public.payment_requests
+for update to authenticated using (
+  (select auth.uid()) = merchant_id and exists (
+    select 1 from public.merchant_profiles mp
+    where mp.user_id = (select auth.uid()) and mp.account_type = 'business'
+  )
+) with check (
+  (select auth.uid()) = merchant_id and exists (
+    select 1 from public.merchant_profiles mp
+    where mp.user_id = (select auth.uid()) and mp.account_type = 'business'
+  )
+);
 
 drop policy if exists "Merchants can read own webhook endpoints" on public.webhook_endpoints;
-create policy "Merchants can read own webhook endpoints" on public.webhook_endpoints
-for select to authenticated using ((select auth.uid()) = merchant_id);
 drop policy if exists "Merchants can create own webhook endpoints" on public.webhook_endpoints;
-create policy "Merchants can create own webhook endpoints" on public.webhook_endpoints
-for insert to authenticated with check ((select auth.uid()) = merchant_id);
 drop policy if exists "Merchants can update own webhook endpoints" on public.webhook_endpoints;
-create policy "Merchants can update own webhook endpoints" on public.webhook_endpoints
-for update to authenticated using ((select auth.uid()) = merchant_id)
-with check ((select auth.uid()) = merchant_id);
+create policy "Business accounts can read own webhook endpoints" on public.webhook_endpoints
+for select to authenticated using (
+  (select auth.uid()) = merchant_id and exists (
+    select 1 from public.merchant_profiles mp
+    where mp.user_id = (select auth.uid()) and mp.account_type = 'business'
+  )
+);
+create policy "Business accounts can create own webhook endpoints" on public.webhook_endpoints
+for insert to authenticated with check (
+  (select auth.uid()) = merchant_id and exists (
+    select 1 from public.merchant_profiles mp
+    where mp.user_id = (select auth.uid()) and mp.account_type = 'business'
+  )
+);
+create policy "Business accounts can update own webhook endpoints" on public.webhook_endpoints
+for update to authenticated using (
+  (select auth.uid()) = merchant_id and exists (
+    select 1 from public.merchant_profiles mp
+    where mp.user_id = (select auth.uid()) and mp.account_type = 'business'
+  )
+) with check (
+  (select auth.uid()) = merchant_id and exists (
+    select 1 from public.merchant_profiles mp
+    where mp.user_id = (select auth.uid()) and mp.account_type = 'business'
+  )
+);
 
 revoke all on public.merchant_profiles, public.payment_requests, public.payment_events,
   public.webhook_endpoints, public.webhook_deliveries from anon, authenticated;
