@@ -120,7 +120,10 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   const payloadMatches = uniqueReasons.length === 0;
   const accepted = false;
   const verificationStatus = "review";
-  const nextRequestStatus = "review";
+  let nextRequestStatus = "review";
+  if (uniqueReasons.length === 1 && uniqueReasons[0] === "underpayment") nextRequestStatus = "underpaid";
+  else if (uniqueReasons.length === 1 && uniqueReasons[0] === "overpayment") nextRequestStatus = "overpaid";
+  else if (uniqueReasons.includes("request_expired")) nextRequestStatus = "expired";
 
   const eventPayload = {
     paymentRequestId,
