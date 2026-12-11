@@ -130,7 +130,8 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
   return (
     <main className="seller">
       <header className="seller-header">
-        <div className="seller-brand"><span className="seller-mark">P</span><strong>paybridge</strong></div>\n        {!demoMode && profile?.account_number && <div className="seller-account-id"><small>BUSINESS ACCOUNT</small><b>{profile.account_number}</b></div>}
+        <div className="seller-brand"><span className="seller-mark">P</span><strong>paybridge</strong></div>
+        {!demoMode && profile?.account_number && <div className="seller-account-id"><small>BUSINESS ACCOUNT</small><b>{profile.account_number}</b></div>}
         <button type="button" className="link" onClick={demoMode ? onExitDemo : onSignOut}>
           {demoMode ? "Seller sign in" : "Sign out"}
         </button>
