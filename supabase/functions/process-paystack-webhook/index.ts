@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
-import { evaluatePaystackVerification, getPaystackWebhookRetryDelaySeconds, resolvePaystackIntentStatus } from "../_shared/paystack.js";
+import { evaluatePaystackVerification, getPaystackWebhookRetryDelaySeconds, isPaystackWebhookRetryExhausted, resolvePaystackIntentStatus } from "../_shared/paystack.js";
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -30,6 +30,15 @@ async function processOne(ctx: any, inboxId: string) {
   if (!claimed) return { inboxId, outcome: "already_claimed" };
 
   const fail = async (reason: string) => {
+    if (isPaystackWebhookRetryExhausted(attempts)) {
+      await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
+        status: "ignored",
+        processed_at: new Date().toISOString(),
+        last_error: ("permanent_failure_after_" + attempts + "_attempts:" + reason).slice(0, 500),
+        processing_started_at: null
+      }).eq("id", inboxId);
+      return { inboxId, outcome: "permanently_failed", reason };
+    }
     const delaySeconds = getPaystackWebhookRetryDelaySeconds(attempts);
     await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
       status: "failed",
@@ -44,6 +53,45 @@ async function processOne(ctx: any, inboxId: string) {
     await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({ status: "ignored", processed_at: now, processing_started_at: null }).eq("id", inboxId);
     return { inboxId, outcome: "ignored_unsupported_route" };
   }
+  if (["charge.refunded", "refund.processed"].includes(eventRow.event_type)) {
+    const refundData = eventRow.payload?.data || {};
+    const refundReference = String(refundData.transaction?.reference || refundData.reference || refundData.transaction_reference || "").trim();
+    if (!refundReference) return await fail("refund_event_reference_missing");
+    const { data: refundedIntent, error: refundLookupError } = await ctx.supabaseAdmin
+      .from("pb_payment_intents")
+      .select("id, reference, status, metadata")
+      .eq("provider_code", "paystack")
+      .eq("reference", refundReference)
+      .maybeSingle();
+    if (refundLookupError) return await fail("refund_intent_lookup_failed");
+    if (!refundedIntent) return await fail("refund_payment_intent_not_found");
+
+    const refundReview = {
+      source: "signed_paystack_refund_webhook",
+      eventType: eventRow.event_type,
+      observedAt: now,
+      providerRefundId: refundData.id == null ? null : String(refundData.id),
+      amountMinor: refundData.amount == null ? null : String(refundData.amount),
+      status: "manual_ledger_review_required"
+    };
+    const update = {
+      metadata: { ...(refundedIntent.metadata || {}), refundReview }
+    };
+    if (!["reconciled", "failed", "expired", "cancelled"].includes(refundedIntent.status)) {
+      Object.assign(update, { status: "reconciliation_pending" });
+    }
+    const { error: intentUpdateError } = await ctx.supabaseAdmin
+      .from("pb_payment_intents").update(update).eq("id", refundedIntent.id);
+    if (intentUpdateError) return await fail("refund_review_flag_failed");
+
+    const { error: inboxUpdateError } = await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
+      status: "processed", processed_at: now, processing_started_at: null,
+      last_error: "refund_event_flagged_manual_review_no_automatic_ledger_reversal"
+    }).eq("id", inboxId);
+    if (inboxUpdateError) return await fail("refund_webhook_completion_failed");
+    return { inboxId, outcome: "refund_flagged_for_manual_review", reference: refundReference };
+  }
+
   if (eventRow.event_type !== "charge.success") {
     await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({ status: "ignored", processed_at: now, processing_started_at: null }).eq("id", inboxId);
     return { inboxId, outcome: "ignored_event_type" };
