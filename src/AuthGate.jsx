@@ -35,7 +35,7 @@ export default function AuthGate() {
  <form className="auth-form" onSubmit={mode==="signup"&&awaitingConfirmation?verifyCode:submit}>
  {mode==="signup"&&awaitingConfirmation?<>
  <label>Email address<input type="email" value={email} readOnly autoComplete="email"/></label>
- <label>Verification code<input type="text" value={verificationCode} onChange={e=>setVerificationCode(e.target.value.replace(/\\D/g,"").slice(0,8))} placeholder="Enter the code from your email" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required/></label>
+ <label>Verification code<input type="text" value={verificationCode} onChange={e=>setVerificationCode(e.target.value.replace(/\D/g,"").slice(0,8))} placeholder="Enter the code from your email" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required/></label>
  </>:<>
  {mode==="signup"&&<fieldset className="auth-type-field"><legend>Choose your account</legend>
  <label className={signupType==="personal"?"selected":""}><input type="radio" name="accountType" checked={signupType==="personal"} onChange={()=>setSignupType("personal")}/><span className="auth-choice-icon">✦</span><span><strong>Personal</strong><small>For your own payments and account activity</small></span></label>
