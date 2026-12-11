@@ -11,13 +11,21 @@ function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 
+const MARKETS: Record<string, { country: string; currency: string }> = {
+  NG: { country: "nigeria", currency: "NGN" },
+  GH: { country: "ghana", currency: "GHS" },
+  ZA: { country: "south africa", currency: "ZAR" },
+  KE: { country: "kenya", currency: "KES" }
+};
+
 const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (req.method !== "GET") return reply({ error: "method_not_allowed" }, 405);
   const userId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
   if (!userId) return reply({ error: "unauthorized" }, 401);
 
   const countryCode = String(new URL(req.url).searchParams.get("countryCode") || "NG").toUpperCase();
-  if (countryCode !== "NG") return reply({ error: "unsupported_bank_directory_region" }, 400);
+  const market = MARKETS[countryCode];
+  if (!market) return reply({ error: "unsupported_bank_directory_region" }, 400);
   const secretKey = Deno.env.get("PAYSTACK_SECRET_KEY") || "";
   if (!secretKey.startsWith("sk_test_")) return reply({ error: "paystack_sandbox_not_configured" }, 503);
 
@@ -25,9 +33,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   let cursor = "";
   for (let page = 0; page < 10; page++) {
     const url = new URL("https://api.paystack.co/bank");
-    url.searchParams.set("country", "nigeria");
-    url.searchParams.set("currency", "NGN");
-    url.searchParams.set("type", "nuban");
+    url.searchParams.set("country", market.country);
+    url.searchParams.set("currency", market.currency);
     url.searchParams.set("use_cursor", "true");
     url.searchParams.set("perPage", "100");
     if (cursor) url.searchParams.set("next", cursor);
@@ -50,8 +57,11 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     if (!next || next === cursor) break;
     cursor = next;
   }
-  const banks = normalizePaystackBankDirectory(records);
-  return reply({ banks, countryCode: "NG", currencyCode: "NGN", provider: "paystack", environment: "sandbox", count: banks.length });
+  const banks = normalizePaystackBankDirectory(records, countryCode, market.currency);
+  return reply({
+    banks, countryCode, currencyCode: market.currency, provider: "paystack",
+    environment: "sandbox", count: banks.length
+  });
 });
 
 export default {
