@@ -70,11 +70,12 @@ Copy `.env.example` to `.env.local` and add the project's publishable key before
 
 ## Verification status
 
-- The independent source audit reported 66/66 unit tests passing locally and the previous PR head's CI green. CI is running again for the latest fixes; do not infer that the current head has passed until its run completes.
-- Hosted Supabase migrations now include the five foreign-key indexes, Business-only RLS policies for payment requests and webhook endpoints, and a data migration reclassifying two legacy crypto requests from paid to review. The policies and data status were read back from the hosted project.
-- Leaked-password protection remains disabled and requires a project-level Auth setting change; session tokens remain in tab-scoped `sessionStorage`, so this is still a hackathon prototype, not production-ready.
-- Database permission checks: merchants cannot update request status, read/write payment events, read webhook deliveries, or read webhook secret hashes.
-- End-to-end merchant and provider test: **not yet completed**. Updated Edge Functions are deployed to the hosted Supabase project and their entrypoint source matches PR #3, but hosted checkout and webhook behavior have not been exercised end to end. The Paystack flow requires a Paystack test secret stored in Supabase Edge Function Secrets and a manual hosted-checkout run. No secret should be committed to Git or placed in a Vite variable. See `docs/phase-4-paystack-sandbox.md` and `docs/merchant-flow-test-plan.md`.
+- Latest isolated branch head: `50550ee9964f26996fe41c50b4ce63021f9c1391`. GitHub Actions is running the Build check and isolated ledger database suite for this commit; record the final result only after both runs complete.
+- Hosted Supabase read-only checks confirm one paid sandbox intent, one posted ledger transaction and two ledger entries. The ledger transaction is balanced. The webhook inbox currently contains zero events, so signed webhook receipt, processing and replay have not been demonstrated against the hosted endpoint.
+- The command-centre branch now adds a processor-side defense-in-depth check: inbox rows are ignored unless `signature_verified = true`. This source change is not yet deployed to the hosted Supabase function; the deployed processor remains version 7 until an explicitly approved release.
+- Eleven tables with RLS enabled have no policies, but the inspected grants show only `service_role` and `postgres` access on those tables; no `anon` or `authenticated` table grants were found. Payment requests and webhook endpoints have Business-owner policies for authenticated users.
+- Leaked-password protection remains disabled because it is a project-level Auth feature unavailable on the current plan. Session tokens remain in tab-scoped `sessionStorage`; this is a hackathon prototype, not production-ready.
+- Hosted sandbox payment verification and ledger posting have evidence, but hosted signed-webhook delivery and webhook-driven ledger posting remain unverified. No live funds are involved. Keep the branch unmerged and do not deploy the processor change until the remaining sandbox checks and release review are complete. See `docs/phase-4-paystack-sandbox.md` and `docs/merchant-flow-test-plan.md`.
 
 ## Development
 
