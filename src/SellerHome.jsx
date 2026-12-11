@@ -35,7 +35,7 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
   const token = session?.access_token;
 
   useEffect(() => {
-    if (demoMode) return;
+    if (demoMode || !token) return;
     let active = true;
     async function load() {
       try {
@@ -43,7 +43,12 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
         const reference = params.get("reference") || params.get("trxref");
         if (reference) {
           window.history.replaceState({}, document.title, window.location.pathname);
-          await verifyFiatCheckout(token, reference).catch(() => {});
+          try {
+            const result = await verifyFiatCheckout(token, reference);
+            if (active && !result.accepted) setNotice("Checkout returned, but Paystack has not confirmed payment. Do not fulfil yet.");
+          } catch (error) {
+            if (active) setNotice("Checkout returned, but verification could not complete: " + error.message);
+          }
         }
         const rows = await listFiatPaymentIntents(token);
         if (active) setItems(rows);
@@ -56,6 +61,21 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
     load();
     return () => { active = false; };
   }, [demoMode, token]);
+
+  useEffect(() => {
+    if (demoMode || !token || !items.some((item) => !isPaid(item) && !isDead(item))) return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const rows = await listFiatPaymentIntents(token);
+        if (active) setItems(rows);
+      } catch (error) {
+        if (active) setNotice("Automatic payment refresh failed: " + error.message);
+      }
+    };
+    const timer = window.setInterval(refresh, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [demoMode, token, items]);
 
   async function createLink(event) {
     event.preventDefault();
