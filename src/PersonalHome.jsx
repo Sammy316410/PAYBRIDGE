@@ -95,7 +95,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
 
   useEffect(() => {
     if (action !== "bank") return undefined;
-    if (bankCountry !== "NG") {
+    if (!["NG","GH","ZA","KE"].includes(bankCountry)) {
       setBanks([]);
       setBanksLoading(false);
       setBankError("");
@@ -104,7 +104,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
     let active = true;
     setBanksLoading(true);
     setBankError("");
-    listPaystackBanks(accessToken, "NG")
+    listPaystackBanks(accessToken, bankCountry)
       .then(items => { if (active) setBanks(items); })
       .catch(error => { if (active) { setBanks([]); setBankError(error.message || "Could not load the bank directory."); } })
       .finally(() => { if (active) setBanksLoading(false); });
@@ -160,16 +160,16 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
           </>}
           {action === "bank" && <>
             <label>Bank transfer region<select value={bankCountry} onChange={e=>{setBankCountry(e.target.value);setBanks([]);setBankError("");setBankSearch("");setForm(current=>({...current,bank:"",bankName:"",recipient:"",amount:""}));}}>{BANK_COUNTRIES.map(item=><option key={item.code} value={item.code}>{item.name} · {item.currency}</option>)}</select></label>
-            {bankCountry === "NG" ? <>
+            {["NG","GH","ZA","KE"].includes(bankCountry) ? <>
               <label>Search banks<input value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search by bank name"/></label>
               <label>Bank<select value={form.bank} onChange={e=>{const selected=banks.find(bank=>bank.code===e.target.value);setForm(current=>({...current,bank:e.target.value,bankName:selected?.name||""}));}} disabled={banksLoading || filteredBanks.length===0} required><option value="">{banksLoading?"Loading Paystack bank directory…":"Choose a bank"}</option>{filteredBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
               {banksLoading && <p className="pb-bank-status">Loading the latest available bank directory…</p>}
               {bankError && <p className="pb-bank-error" role="alert">{bankError}</p>}
-              {!banksLoading && !bankError && banks.length>0 && <p className="pb-bank-status">{banks.length} active bank and financial-institution entries returned by Paystack.</p>}
+              {!banksLoading && !bankError && banks.length>0 && <p className="pb-bank-status">{banks.length} active bank entries returned by Paystack for {BANK_COUNTRY_BY_CODE[bankCountry]?.name}.</p>}
               {!banksLoading && !bankError && banks.length===0 && <p className="pb-bank-error">No bank entries were returned for Nigeria.</p>}
               <label>Recipient display name<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo recipient name only" required/></label>
               <label>Amount ({bankCurrency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="Demo amount" required/></label>
-              <p className="pb-bank-status">Nigeria's Paystack bank directory is loaded live. This app's recipient verification and outgoing transfer execution remain sandbox-only.</p>
+              <p className="pb-bank-status">{BANK_COUNTRY_BY_CODE[bankCountry]?.name} bank directory loaded directly from Paystack. Recipient verification and outgoing transfer execution remain sandbox-only.</p>
             </> : <>
               <label>Search banks<input value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search by bank name"/></label>
               <label>Bank<select value={form.bank} onChange={e=>setForm(current=>({...current,bank:e.target.value,bankName:e.target.value}))} required><option value="">Choose a bank</option>{(BANKS[bankCountry]||[]).filter(name=>!bankSearch.trim()||name.toLowerCase().includes(bankSearch.trim().toLowerCase())).map(name=><option key={name} value={name}>{name}</option>)}</select></label>
