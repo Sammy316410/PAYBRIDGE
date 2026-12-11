@@ -147,12 +147,12 @@ export default function PersonalHome({ user, profile, onSignOut }) {
             {action==="airtime"&&<label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} required/></label>}
           </>}
           {action === "tv" && <>
-            <label>TV provider<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})} required><option value="">Choose provider</option><option>DStv</option><option>GOtv</option><option>StarTimes</option><option>Showmax</option></select></label>
+            <label>TV provider<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})} required><option value="">Choose provider</option>{(country==="NG"?["DStv","GOtv","StarTimes","Showmax"]:["YouTube TV","Hulu + Live TV","Sling TV","DIRECTV"]).map(v=><option key={v}>{v}</option>)}</select></label>
             <label>Smartcard / account reference<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo reference only" required/></label>
             <label>Package<select value={form.plan} onChange={e=>setForm({...form,plan:e.target.value})} required><option value="">Choose package</option><option>Basic · Demo</option><option>Family · Demo</option><option>Premium · Demo</option></select></label>
           </>}
           {action === "electricity" && <>
-            <label>Distribution company<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})} required><option value="">Choose provider</option><option>IKEDC</option><option>EKEDC</option><option>Abuja Electricity</option><option>Ibadan Electricity</option><option>Other · Demo</option></select></label>
+            <label>Distribution company<select value={form.provider} onChange={e=>setForm({...form,provider:e.target.value})} required><option value="">Choose provider</option>{(country==="NG"?["IKEDC","EKEDC","Abuja Electricity","Ibadan Electricity","Kano Electricity","Other · Demo"]:["Local utility · Demo","Other · Demo"]).map(v=><option key={v}>{v}</option>)}</select></label>
             <label>Meter reference<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="Demo meter reference" required/></label>
             <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} required/></label>
           </>}
