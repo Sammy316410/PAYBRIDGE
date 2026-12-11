@@ -12,7 +12,6 @@ const GHANA_EXCLUDED_PAYOUT_BANKS = new Set([
   "bank of ghana",
   "omni bsic bank",
   "omnibsic bank",
-  "omnibsic bank",
   "omnibusic bank",
   "société générale",
   "societe generale"
