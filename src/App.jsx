@@ -428,19 +428,16 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
     <aside className={"sidebar " + (mobileNav ? "sidebar-open" : "")}>
       <div className="brand"><div className="brand-mark"><ArrowDownLeft size={20}/></div><span>paybridge</span><button className="mobile-close icon-button" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
       <div className="workspace-label">WORKSPACE</div>
-      <button className="workspace-switch"><div className="workspace-avatar">N</div><span><b>{businessName}</b><small>Business workspace</small></span><ChevronDown size={15}/></button>
+      <div className="workspace-switch" aria-label="Business workspace"><div className="workspace-avatar">N</div><span><b>{businessName}</b><small>Business workspace</small></span><ChevronDown size={15}/></div>
       <nav className="side-nav">
         <button className="nav-item" onClick={() => setActiveScreen("home")}><Wallet size={18}/>Home</button>
-        <button className="nav-item active"><LayoutDashboard size={18}/>Overview</button>
+        <div className="nav-item active" aria-current="page"><LayoutDashboard size={18}/>Overview</div>
         <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>
         
         <button className={"nav-item " + (showReconciliation ? "active" : "")} onClick={() => { setShowReconciliation(value => !value); if (!showReconciliation) refreshReconciliation(false); }}><Activity size={18}/>Reconciliation</button>
         
       </nav>
-      <div className="side-divider"/>
-      <div className="workspace-label">PREFERENCES</div>
-      
-      <div className="sidebar-bottom">
+            <div className="sidebar-bottom">
         <div className="sandbox-card"><div className="sandbox-icon"><ShieldCheck size={17}/></div><div><b>Sandbox mode</b><small>Demo environment active</small></div><span className="live-dot"/></div>
         <button type="button" className="profile profile-action" onClick={demoMode ? onExitDemo : onSignOut}><div className="profile-avatar">{displayName.slice(0,2).toUpperCase()}</div><div><b>{displayName}</b><small>{demoMode ? "Exit demo" : "Sign out"}</small></div><MoreHorizontal size={18}/></button>
       </div>
@@ -494,7 +491,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
             {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td><b className="amount">{money(r.amount, r.currencyCode || "USD")} <small>{r.asset}</small></b></td><td><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td><Badge status={r.status}/></td><td className="date-cell">{r.created}</td><td><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
             {filtered.length===0 && <tr><td colSpan="6" className="empty-state">{loadingRequests ? "Loading payment requests…" : "No payment requests match this view."}</td></tr>}
           </tbody></table></div>
-          <div className="table-footer"><span>Showing <b>{filtered.length}</b> of <b>{requests.length}</b> requests</span><div><button className="pager-button" disabled><ChevronLeft size={16}/></button><button className="pager-button selected-page">1</button><button className="pager-button" disabled><ChevronRight size={16}/></button></div></div>
+          <div className="table-footer"><span>Showing <b>{filtered.length}</b> of <b>{requests.length}</b> requests</span></div>
         </section>
 
         <section className="bottom-grid">
