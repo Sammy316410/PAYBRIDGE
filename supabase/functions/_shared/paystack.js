@@ -136,3 +136,13 @@ export function getPaystackWebhookRetryDelaySeconds(attempts) {
   if (!Number.isSafeInteger(count) || count < 1) throw new Error("Webhook attempt count must be a positive integer.");
   return Math.min(3600, 30 * (2 ** Math.min(count - 1, 7)));
 }
+
+/** Stop retrying a webhook after a bounded number of attempts. */
+export function isPaystackWebhookRetryExhausted(attempts, maxAttempts = 8) {
+  const count = Number(attempts);
+  const maximum = Number(maxAttempts);
+  if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(maximum) || maximum < 1) {
+    throw new Error("Webhook attempt limits must be positive integers.");
+  }
+  return count >= maximum;
+}
