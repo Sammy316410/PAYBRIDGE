@@ -118,7 +118,7 @@ export async function getCurrentUser() {
   const callbackError = hash.get("error_description") || hash.get("error") || query.get("error_description") || query.get("error");
   if (callbackError) {
     window.history.replaceState({}, document.title, window.location.pathname);
-    throw new Error(callbackError.replace(/\\+/g, " "));
+    throw new Error(callbackError);
   }
   const accessToken = hash.get("access_token");
   const refreshToken = hash.get("refresh_token");
