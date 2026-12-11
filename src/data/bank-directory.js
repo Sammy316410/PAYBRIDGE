@@ -1,8 +1,8 @@
 export const BANK_COUNTRIES = [
   { code:"NG", name:"Nigeria", currency:"NGN", mode:"provider" },
-  { code:"GH", name:"Ghana", currency:"GHS", mode:"demo" },
-  { code:"ZA", name:"South Africa", currency:"ZAR", mode:"demo" },
-  { code:"KE", name:"Kenya", currency:"KES", mode:"demo" },
+  { code:"GH", name:"Ghana", currency:"GHS", mode:"provider" },
+  { code:"ZA", name:"South Africa", currency:"ZAR", mode:"provider" },
+  { code:"KE", name:"Kenya", currency:"KES", mode:"provider" },
   { code:"GB", name:"United Kingdom", currency:"GBP", mode:"preview" },
   { code:"US", name:"United States", currency:"USD", mode:"preview" }
 ];
