@@ -27,3 +27,7 @@ verify_jwt = false
 [functions.list-paystack-banks]
 # User JWT is validated inside the function; Paystack credentials remain server-side.
 verify_jwt = false
+
+[functions.paystack-sandbox-transfer]
+# The @supabase/server wrapper validates the merchant JWT; the function rejects live Paystack keys.
+verify_jwt = false
