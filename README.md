@@ -2,7 +2,7 @@
 
 **Payments and payment verification, made clear.**
 
-PAYBRIDGE is a dual-account fintech prototype with separate Personal and Business experiences. It combines a merchant payment-collection workspace with personal payment tools, provider-backed Paystack sandbox checkout, webhook verification, and an auditable double-entry ledger.
+PAYBRIDGE is a dual-account payment-collection and verification prototype. It helps a business create a payment request, collect through a hosted Paystack sandbox checkout, verify the provider's confirmation, and see the result recorded in a balanced double-entry ledger. Personal tools are included as clearly labelled simulations.
 
 ## What is implemented
 
@@ -55,7 +55,7 @@ This is a **sandbox demonstration**, not a live bank, wallet or payment service.
 
 ## Current verification evidence
 
-The official submission branch is `main`. The latest reviewed `main` revision is recorded in GitHub. CI is configured to validate the `main` branch and pull requests targeting `main`; consult the Actions run attached to the current commit for the authoritative result.
+The official submission branch is `main`. GitHub Actions Build check passed on commit `332eb085f2f4991c52b014578d0e7a7536f742c5` (run 551) after the CI branch-filter update. The workflow validates pushes to `main` and pull requests targeting `main`.
 
 Hosted Supabase checks recorded:
 - A Paystack `charge.success` sandbox webhook with `signature_verified = true` and `status = processed`.
