@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFiatCheckout, createPaymentRequest, listFiatPaymentIntents, listMerchantLedger, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
 import { verifyPaymentEvent } from "./verification.js";
 import WalletFlows from "./WalletFlows.jsx";
+import { formatCurrency, fromMinorUnits } from "./lib/currency.js";
 import SecurityCenter from "./SecurityCenter.jsx";
 import {
   Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
@@ -19,7 +20,7 @@ const seedRequests = [
   { id:"PB-20836", customer:"Juniper Market", email:"team@junipermarket.co", amount:760, asset:"USDT", network:"Polygon", reference:"PB-20836-H8D1", status:"attention", created:"Yesterday, 2:33 PM", tx:"0x9de0…7b12", txHash:"0x" + "d".repeat(64), destination:"sandbox:merchant:polygon", note:"Inventory restock", lastCheck:"Sample payload only — no independent chain verification" }
 ];
 
-const money = (value, currency = "USD") => new Intl.NumberFormat("en-US", { style:"currency", currency, maximumFractionDigits:2 }).format(value);
+const money = (value, currency = "USD") => formatCurrency(value, currency, "en-US");
 const statusLabel = { paid:"Paystack test verified", pending:"Awaiting payment", attention:"Needs review", expired:"Expired" };
 
 function fromDbRow(row) {
@@ -503,10 +504,10 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
                 {item.entries.map((line,index) => <div className="ledger-line" key={item.id + "-" + index}>
                   <span><b>{line.accountCode}</b><small>{line.accountType}</small></span>
                   <span className="ledger-direction">{line.direction === "debit" ? "Debit" : "Credit"}</span>
-                  <strong>{money(Number(line.amountMinor) / 100, item.currencyCode)}</strong>
+                  <strong>{money(fromMinorUnits(line.amountMinor, item.currencyCode), item.currencyCode)}</strong>
                 </div>)}
               </div>
-              <div className="ledger-totals"><span>Debits <b>{money(Number(item.debitMinor) / 100, item.currencyCode)}</b></span><span>Credits <b>{money(Number(item.creditMinor) / 100, item.currencyCode)}</b></span></div>
+              <div className="ledger-totals"><span>Debits <b>{money(fromMinorUnits(item.debitMinor, item.currencyCode), item.currencyCode)}</b></span><span>Credits <b>{money(fromMinorUnits(item.creditMinor, item.currencyCode), item.currencyCode)}</b></span></div>
             </article>)}
           </div>
         </section>}
