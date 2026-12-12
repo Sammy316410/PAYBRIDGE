@@ -22,10 +22,10 @@ This branch addresses the review of `main` at `09520e2`. Changes are isolated on
 2. After deployment, open `https://paybridge.samuelobinna31.workers.dev/build-info.json` and confirm its `commit` equals the merged `main` SHA. Until then, production commit parity is not established.
 3. Update the GitHub repository About description and website manually using the values in `docs/GITHUB-ABOUT-METADATA.md`; the available GitHub connection does not expose an About metadata update operation.
 4. Re-run GitHub CI on the corrected branch and confirm Deno type-check, unit tests and Vite build all pass. Do not merge while the latest check is red.\n5. Run hosted sandbox negative cases (invalid signature, replay, amount/currency/reference mismatch and retry/recovery) and at least one reconciliation run. Do not insert fabricated evidence.
-5. Test the deployed UI at actual mobile viewport sizes and re-check contrast with rendered screenshots/accessibility tooling. CSS-only checks are not a substitute.
-6. Add a persistent rate limit/abuse control to `get-public-payment`. Its wildcard CORS and current lack of rate limiting remain an open P2 finding; no unreliable in-memory limiter was added.
-7. Review session handling. The prototype still uses tab-scoped `sessionStorage`; the existing CSP is present, but this is not a production session architecture.
-8. Reconcile migration-history drift separately after comparing the hosted migration ledger and repository migration files. No schema history was rewritten in this change.
+6. Test the deployed UI at actual mobile viewport sizes and re-check contrast with rendered screenshots/accessibility tooling. CSS-only checks are not a substitute.
+7. Add a persistent rate limit/abuse control to `get-public-payment`. Its wildcard CORS and current lack of rate limiting remain an open P2 finding; no unreliable in-memory limiter was added.
+8. Review session handling. The prototype still uses tab-scoped `sessionStorage`. Confirm whether a Content Security Policy is actually configured before claiming CSP protection; this is not a production session architecture.
+9. Reconcile migration-history drift separately after comparing the hosted migration ledger and repository migration files. No schema history was rewritten in this change.
 
 ## Demo wording
 
