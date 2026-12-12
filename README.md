@@ -55,7 +55,7 @@ This is a **sandbox demonstration**, not a live bank, wallet or payment service.
 
 ## Current verification evidence
 
-The official submission branch is `main`. GitHub Actions Build check passed on commit `332eb085f2f4991c52b014578d0e7a7536f742c5` (run 551) after the CI branch-filter update. The workflow validates pushes to `main` and pull requests targeting `main`.
+The official submission branch is `main`. GitHub Actions Build check passed on commit `332eb085f2f4991c52b014578d0e7a7536f742c5` (run 551) after the CI branch-filter update. The build workflow validates pushes to `main` and pull requests targeting `main`. The Cloudflare deploy workflow is configured for `main`; each deployment writes `/build-info.json` containing the source commit SHA so production parity can be checked after a successful deploy.
 
 Hosted Supabase checks recorded:
 - A Paystack `charge.success` sandbox webhook with `signature_verified = true` and `status = processed`.
