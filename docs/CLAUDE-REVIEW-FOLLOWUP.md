@@ -12,7 +12,7 @@ Updated after Claude's independent audit of merged commit `879ea0e`.
 - Added focus-visible styling and minimum touch target sizes to authentication and wallet-flow surfaces.
 - Added ISO currency exponent-aware minor-unit conversion and tests for zero-, two- and three-decimal currencies.
 - Reconciled local migration filenames with the 12 hosted migration versions; removed the un-applied older duplicate foreign-key-index migration. Added the rate-limit migration using the hosted migration version.
-- Confirmed a Content Security Policy meta tag already exists in `index.html`; it restricts scripts to self, blocks objects, and limits connections to the Supabase and Paystack hosts. The session still uses tab-scoped `sessionStorage`; this is not an HttpOnly-cookie architecture.
+- Confirmed a Content Security Policy meta tag already exists in `index.html`; additionally added Cloudflare Workers Static Assets `public/_headers` response headers for CSP (including `frame-ancestors 'none'`), X-Frame-Options, nosniff, Referrer-Policy and Permissions-Policy. Cloudflare applies `_headers` rules to static assets. The session still uses tab-scoped `sessionStorage`; this is not an HttpOnly-cookie architecture.
 
 ## Verified on hosted services
 
