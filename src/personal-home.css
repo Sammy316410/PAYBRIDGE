@@ -108,3 +108,26 @@
   .pb-personal-app .pb-service-tile b{font-size:12px}
   .pb-personal-app .pb-top-actions button small{font-size:10px}
 }
+
+
+/* Accessibility baseline: readable secondary text, visible keyboard focus, and comfortable touch targets. */
+.pb-personal-app {
+  --pb-muted: #c1cec9;
+}
+.pb-personal-app button,
+.pb-personal-app a,
+.pb-personal-app select {
+  min-height: 44px;
+}
+.pb-personal-app button:focus-visible,
+.pb-personal-app a:focus-visible,
+.pb-personal-app select:focus-visible,
+.pb-personal-app input:focus-visible,
+.pb-personal-app textarea:focus-visible {
+  outline: 3px solid #6ce7bd;
+  outline-offset: 3px;
+}
+.pb-personal-app small,
+.pb-personal-app .pb-timezone {
+  color: #c1cec9;
+}
