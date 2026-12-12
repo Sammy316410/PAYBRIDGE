@@ -275,3 +275,15 @@ export async function verifyPaystackSandboxTransfer(accessToken, input) {
   });
   return parseResponse(response);
 }
+
+
+/** Load posted journal entries for the authenticated Business account only. */
+export async function listMerchantLedger(accessToken) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/merchant-ledger`, {
+    method: "GET",
+    headers: headers(accessToken)
+  });
+  const data = await parseResponse(response);
+  return data?.transactions ?? [];
+}

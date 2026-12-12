@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFiatCheckout, createPaymentRequest, listFiatPaymentIntents, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
+import { createFiatCheckout, createPaymentRequest, listFiatPaymentIntents, listMerchantLedger, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
 import { verifyPaymentEvent } from "./verification.js";
 import WalletFlows from "./WalletFlows.jsx";
 import SecurityCenter from "./SecurityCenter.jsx";
@@ -86,6 +86,9 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
   const [giftForm, setGiftForm] = useState({ category:"Shopping", value:"25", currency:"USD", recipient:"", email:"", message:"" });
   const [walletReceipt, setWalletReceipt] = useState(null);
   const [showReconciliation, setShowReconciliation] = useState(false);
+  const [showLedger, setShowLedger] = useState(false);
+  const [ledgerEntries, setLedgerEntries] = useState([]);
+  const [loadingLedger, setLoadingLedger] = useState(false);
   const [reconciliationItems, setReconciliationItems] = useState([]);
   const [loadingReconciliation, setLoadingReconciliation] = useState(false);
   const [runningReconciliation, setRunningReconciliation] = useState(false);
@@ -312,6 +315,24 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
     }
   }
 
+  async function refreshLedger() {
+    if (demoMode) {
+      setLedgerEntries([]);
+      setNotice("The ledger is available for authenticated Business accounts. Demo mode does not read hosted ledger records.");
+      return;
+    }
+    if (!session?.access_token) return;
+    setLoadingLedger(true);
+    try {
+      const items = await listMerchantLedger(session.access_token);
+      setLedgerEntries(items);
+    } catch (error) {
+      setNotice("Ledger entries could not be loaded: " + error.message);
+    } finally {
+      setLoadingLedger(false);
+    }
+  }
+
   async function copyText(value) {
     try { await navigator.clipboard.writeText(value); setNotice("Copied to clipboard."); }
     catch { setNotice("Copy is unavailable in this browser."); }
@@ -434,6 +455,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         <button className="nav-item" onClick={() => setActiveScreen("home")}><Wallet size={18}/>Home</button>
         <div className="nav-item active" aria-current="page"><LayoutDashboard size={18}/>Overview</div>
         <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>
+        <button className={"nav-item " + (showLedger ? "active" : "")} onClick={() => { const next = !showLedger; setShowLedger(next); if (next) refreshLedger(); }}><Receipt size={18}/>Ledger</button>
         
         <button className={"nav-item " + (showReconciliation ? "active" : "")} onClick={() => { setShowReconciliation(value => !value); if (!showReconciliation) refreshReconciliation(false); }}><Activity size={18}/>Reconciliation</button>
         
@@ -463,6 +485,31 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
           <div className="metric-card"><div className="metric-top"><span>Awaiting payment</span><span className="metric-icon amber"><Clock3 size={17}/></span></div><div className="metric-value">{pendingCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Open requests</span><span>Awaiting a matching event</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Needs attention</span><span className="metric-icon red"><CircleAlert size={17}/></span></div><div className="metric-value">{requests.filter(r => r.status === "attention").length.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Manual review</span><span>Exceptions detected</span></div></div>
         </section>
+
+        {showLedger && <section className="content-card ledger-card">
+          <div className="table-heading">
+            <div><h2>Posted ledger</h2><p>Journal entries linked to your verified Paystack sandbox payments. Read-only view.</p></div>
+            <div className="table-tools"><button className="secondary-button" onClick={refreshLedger} disabled={loadingLedger}><Activity size={15}/>{loadingLedger ? "Refreshing…" : "Refresh ledger"}</button></div>
+          </div>
+          {demoMode && <div className="sandbox-notice"><ShieldCheck size={16}/><span>Sign in to a Business account to view hosted ledger records. Demo data is not connected to the ledger.</span></div>}
+          {!demoMode && ledgerEntries.length === 0 && <div className="empty-state">{loadingLedger ? "Loading posted journal entries…" : "No posted ledger transactions are linked to this account yet."}</div>}
+          <div className="ledger-list">
+            {ledgerEntries.map(item => <article className="ledger-transaction" key={item.id}>
+              <div className="ledger-transaction-head">
+                <div><b>{item.reference}</b><small>{item.description} · {item.postedAt ? new Date(item.postedAt).toLocaleString() : "Posting date unavailable"}</small></div>
+                <span className={"badge " + (item.balanced ? "badge-paid" : "badge-attention")}>{item.balanced ? "Balanced · Posted" : "Review required"}</span>
+              </div>
+              <div className="ledger-lines">
+                {item.entries.map((line,index) => <div className="ledger-line" key={item.id + "-" + index}>
+                  <span><b>{line.accountCode}</b><small>{line.accountType}</small></span>
+                  <span className="ledger-direction">{line.direction === "debit" ? "Debit" : "Credit"}</span>
+                  <strong>{money(Number(line.amountMinor) / 100, item.currencyCode)}</strong>
+                </div>)}
+              </div>
+              <div className="ledger-totals"><span>Debits <b>{money(Number(item.debitMinor) / 100, item.currencyCode)}</b></span><span>Credits <b>{money(Number(item.creditMinor) / 100, item.currencyCode)}</b></span></div>
+            </article>)}
+          </div>
+        </section>}
 
         {showReconciliation && <section className="content-card">
           <div className="table-heading">

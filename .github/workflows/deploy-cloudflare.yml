@@ -2,8 +2,7 @@ name: Deploy PAYBRIDGE to Cloudflare
 
 on:
   push:
-    branches:
-      - hackathon-financial-app-demo
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -24,15 +23,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Install dependencies
-        run: npm install
+      - name: Install locked dependencies
+        run: npm ci
 
       - name: Run automated tests
         run: npm test
 
       - name: Build production assets
         run: npm run build
+
+      - name: Embed deployed source identity
+        run: |
+          printf '{"commit":"%s","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > dist/build-info.json
 
       - name: Deploy static app to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3

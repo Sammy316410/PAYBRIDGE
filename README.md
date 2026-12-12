@@ -19,7 +19,7 @@ PAYBRIDGE is a dual-account payment-collection and verification prototype. It he
 - Persistent payment requests with unique references.
 - Hosted Paystack test checkout and provider-side verification.
 - The provider-backed Paystack sandbox transfer fixture is restricted to the Business-side demo path; it is not a personal bank-transfer service.
-- Payment activity, receipts, webhook handling and reconciliation views.
+- Payment activity, receipts, webhook handling, reconciliation tools and a read-only ledger journal view. The ledger endpoint is restricted to authenticated Business accounts and only returns transactions linked to that merchant's own payment intents.
 - Business-only controls for payment requests and webhook endpoints.
 
 ### Payment verification and ledger
@@ -55,7 +55,7 @@ This is a **sandbox demonstration**, not a live bank, wallet or payment service.
 
 ## Current verification evidence
 
-The official submission branch is `main`. GitHub Actions Build check passed on commit `332eb085f2f4991c52b014578d0e7a7536f742c5` (run 551) after the CI branch-filter update. The workflow validates pushes to `main` and pull requests targeting `main`.
+The official submission branch is `main`. GitHub Actions Build check passed on commit `332eb085f2f4991c52b014578d0e7a7536f742c5` (run 551) after the CI branch-filter update. The build workflow validates pushes to `main` and pull requests targeting `main`. The Cloudflare deploy workflow is configured for `main`; each deployment writes `/build-info.json` containing the source commit SHA so production parity can be checked after a successful deploy.
 
 Hosted Supabase checks recorded:
 - A Paystack `charge.success` sandbox webhook with `signature_verified = true` and `status = processed`.
