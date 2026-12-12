@@ -85,7 +85,10 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
   const [transferForm, setTransferForm] = useState({ recipient:"", account:"", amount:"", currency:"NGN", note:"" });
   const [giftForm, setGiftForm] = useState({ category:"Shopping", value:"25", currency:"USD", recipient:"", email:"", message:"" });
   const [walletReceipt, setWalletReceipt] = useState(null);
-  const [showReconciliation, setShowReconciliation] = useState(false);\n  const [showLedger, setShowLedger] = useState(false);\n  const [ledgerEntries, setLedgerEntries] = useState([]);\n  const [loadingLedger, setLoadingLedger] = useState(false);
+  const [showReconciliation, setShowReconciliation] = useState(false);
+  const [showLedger, setShowLedger] = useState(false);
+  const [ledgerEntries, setLedgerEntries] = useState([]);
+  const [loadingLedger, setLoadingLedger] = useState(false);
   const [reconciliationItems, setReconciliationItems] = useState([]);
   const [loadingReconciliation, setLoadingReconciliation] = useState(false);
   const [runningReconciliation, setRunningReconciliation] = useState(false);
@@ -451,7 +454,8 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
       <nav className="side-nav">
         <button className="nav-item" onClick={() => setActiveScreen("home")}><Wallet size={18}/>Home</button>
         <div className="nav-item active" aria-current="page"><LayoutDashboard size={18}/>Overview</div>
-        <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>\n        <button className={"nav-item " + (showLedger ? "active" : "")} onClick={() => { const next = !showLedger; setShowLedger(next); if (next) refreshLedger(); }}><Receipt size={18}/>Ledger</button>
+        <button className="nav-item" onClick={() => setActiveTab("All requests")}><CreditCard size={18}/>Payment requests</button>
+        <button className={"nav-item " + (showLedger ? "active" : "")} onClick={() => { const next = !showLedger; setShowLedger(next); if (next) refreshLedger(); }}><Receipt size={18}/>Ledger</button>
         
         <button className={"nav-item " + (showReconciliation ? "active" : "")} onClick={() => { setShowReconciliation(value => !value); if (!showReconciliation) refreshReconciliation(false); }}><Activity size={18}/>Reconciliation</button>
         
