@@ -62,3 +62,7 @@
 
 .auth-form input[readonly]{background:#f7f8fb;color:#72798b;cursor:default}
 .auth-form input[inputmode="numeric"]{font-size:20px;letter-spacing:7px;font-weight:800;text-align:center}
+
+/* Keyboard and touch accessibility for authentication flows. */
+.auth-shell button, .auth-shell input, .auth-shell select { min-height: 44px; }
+.auth-shell button:focus-visible, .auth-shell a:focus-visible, .auth-shell input:focus-visible, .auth-shell select:focus-visible { outline: 3px solid #6658df; outline-offset: 3px; }

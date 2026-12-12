@@ -35,3 +35,7 @@ verify_jwt = false
 [functions.get-public-payment]
 # Public endpoint returns only the minimum fields needed to display a payment request.
 verify_jwt = false
+
+[functions.merchant-ledger]
+# The @supabase/server wrapper validates the signed-in user and enforces Business ownership.
+verify_jwt = false
