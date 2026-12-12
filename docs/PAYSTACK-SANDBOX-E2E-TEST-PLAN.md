@@ -136,6 +136,6 @@ Read-only verification on 2026-12-12 found:
 - The hosted database currently contains two posted ledger journals, and both are balanced.
 - No invalid-signature rows were found in the inbox. This is not proof that an invalid-signature request was actively tested; that case remains NOT RUN.
 
-Evidence context: Cloudflare Worker source commit `b4eac1c1041c1ad9ff574948f97761cd1d2bdde4`; Supabase project `rlksruiwklwgrekcsngx`; `paystack-webhook` v4 and `process-paystack-webhook` v8 are ACTIVE and their deployed source matches the branch source. Do not publish secrets or customer data in the evidence record.
+Evidence context: Supabase project `rlksruiwklwgrekcsngx`. A fresh read-only database check on 2026-12-12 found 2 paid intents, 1 processed sandbox webhook with a verified signature, 2 posted ledger transactions (each with 2 entries and equal debit/credit totals), and 0 reconciliation runs. These are aggregate test records only; they do not prove the full negative/replay/retry matrix. The Cloudflare Worker deployment is currently Wrangler-sourced; no Git-connected Cloudflare Build trigger is associated with the `paybridge` Worker, so a current Git commit-to-production match is not established. Do not publish secrets or customer data in the evidence record.
 
 The remaining invalid-signature, duplicate/replay, mismatch, retry/recovery and UI agreement cases are still NOT RUN. Therefore the full sandbox E2E gate remains **PARTIAL**, not passed. The repository's automated tests and successful build are separate from these hosted provider checks.
