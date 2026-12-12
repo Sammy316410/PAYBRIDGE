@@ -20,11 +20,12 @@ const event = {
   txHash: "0x" + "a".repeat(64)
 };
 
-test("accepts an exact matching payment event", () => {
+test("matching sandbox payloads remain unverified without independent chain evidence", () => {
   const result = verifyPaymentEvent(request, event);
-  assert.equal(result.accepted, true);
-  assert.equal(result.status, "paid");
-  assert.deepEqual(result.reasons, []);
+  assert.equal(result.accepted, false);
+  assert.equal(result.payloadMatches, true);
+  assert.equal(result.status, "review");
+  assert.deepEqual(result.reasons, ["sandbox_payload_not_independently_verified"]);
 });
 
 test("flags underpayment and overpayment separately", () => {
@@ -56,5 +57,6 @@ test("normalizes harmless casing and whitespace differences", () => {
     ...event, asset: " usdc ", network: "BASE", reference: " pb-test-1-ref ",
     destination: " SANDBOX:MERCHANT:BASE "
   });
-  assert.equal(result.accepted, true);
+  assert.equal(result.accepted, false);
+  assert.equal(result.payloadMatches, true);
 });

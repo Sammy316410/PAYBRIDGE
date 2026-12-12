@@ -47,12 +47,14 @@ export function verifyPaymentEvent(request, event, options = {}) {
   }
 
   const uniqueReasons = [...new Set(reasons)];
+  const payloadMatches = uniqueReasons.length === 0;
   return {
-    accepted: uniqueReasons.length === 0,
-    status: uniqueReasons.length === 0 ? "paid" : "attention",
-    reasons: uniqueReasons,
+    accepted: false,
+    payloadMatches,
+    status: payloadMatches ? "review" : "attention",
+    reasons: payloadMatches ? ["sandbox_payload_not_independently_verified"] : uniqueReasons,
     checkedAt: new Date().toISOString(),
     transactionHash: event?.txHash ?? null,
-    verificationMode: "sandbox_payload_validation"
+    verificationMode: "unverified_sandbox_payload"
   };
 }

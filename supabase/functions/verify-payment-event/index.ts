@@ -1,3 +1,4 @@
+import { requireBusinessAccount } from "../_shared/merchant-auth.ts";
 import { withSupabase } from "npm:@supabase/server";
 
 const corsHeaders = {
@@ -42,6 +43,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
   if (!merchantId) return reply({ error: "unauthorized" }, 401);
+  const accountAccess = await requireBusinessAccount(ctx, merchantId);
+  if (!accountAccess.ok) return reply({ error: accountAccess.error }, accountAccess.status);
 
   let body: Record<string, unknown>;
   try {
@@ -112,11 +115,13 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   }
 
   const uniqueReasons = [...new Set(reasons)];
-  const accepted = uniqueReasons.length === 0;
-  const verificationStatus = accepted ? "verified" : "review";
+  // A merchant-submitted payload is not independent chain evidence. Even a
+  // perfectly matching hash/amount/address remains an observation for review.
+  const payloadMatches = uniqueReasons.length === 0;
+  const accepted = false;
+  const verificationStatus = "review";
   let nextRequestStatus = "review";
-  if (accepted) nextRequestStatus = "paid";
-  else if (uniqueReasons.length === 1 && uniqueReasons[0] === "underpayment") nextRequestStatus = "underpaid";
+  if (uniqueReasons.length === 1 && uniqueReasons[0] === "underpayment") nextRequestStatus = "underpaid";
   else if (uniqueReasons.length === 1 && uniqueReasons[0] === "overpayment") nextRequestStatus = "overpaid";
   else if (uniqueReasons.includes("request_expired")) nextRequestStatus = "expired";
 
@@ -168,12 +173,13 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
   return reply({
     accepted,
+    payloadMatches,
     verificationStatus,
     requestStatus: nextRequestStatus,
-    reasons: uniqueReasons,
+    reasons: payloadMatches ? ["sandbox_payload_not_independently_verified"] : uniqueReasons,
     eventId: insertedEvent.id,
     transactionHash,
-    verificationMode: "sandbox_payload_validation"
+    verificationMode: "unverified_sandbox_payload"
   }, accepted ? 200 : 202);
 });
 
