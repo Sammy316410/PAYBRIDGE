@@ -19,7 +19,7 @@ PAYBRIDGE is a dual-account payment-collection and verification prototype. It he
 - Persistent payment requests with unique references.
 - Hosted Paystack test checkout and provider-side verification.
 - The provider-backed Paystack sandbox transfer fixture is restricted to the Business-side demo path; it is not a personal bank-transfer service.
-- Payment activity, receipts, webhook handling and reconciliation views.
+- Payment activity, receipts, webhook handling, reconciliation tools and a read-only ledger journal view. The ledger endpoint is restricted to authenticated Business accounts and only returns transactions linked to that merchant's own payment intents.
 - Business-only controls for payment requests and webhook endpoints.
 
 ### Payment verification and ledger
