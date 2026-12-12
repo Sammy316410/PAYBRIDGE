@@ -50,12 +50,13 @@ export default {
     const entriesByTransaction = new Map<string, any[]>();
     for (const entry of entries || []) {
       const list = entriesByTransaction.get(entry.transaction_id) || [];
+      const account = Array.isArray(entry.account) ? entry.account[0] : entry.account;
       list.push({
-        accountCode: entry.account?.account_code || "Ledger account",
-        accountType: entry.account?.account_type || "account",
+        accountCode: account?.account_code || "Ledger account",
+        accountType: account?.account_type || "account",
         direction: entry.direction,
         amountMinor: String(entry.amount_minor),
-        currencyCode: entry.account?.currency_code || null
+        currencyCode: account?.currency_code || null
       });
       entriesByTransaction.set(entry.transaction_id, list);
     }
