@@ -94,3 +94,44 @@
 .payment-link-value{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 .detail-actions a.secondary-button{display:inline-flex;align-items:center;gap:7px;text-decoration:none}
 @media(max-width:520px){.detail-actions{flex-wrap:wrap;justify-content:stretch}.detail-actions>*{flex:1 1 145px}}
+
+
+/* Keyboard and touch accessibility across the Business workspace. */
+.app-shell button,
+.wallet-home button {
+  min-height: 44px;
+}
+.app-shell button:focus-visible,
+.app-shell a:focus-visible,
+.app-shell input:focus-visible,
+.app-shell select:focus-visible,
+.wallet-home button:focus-visible,
+.wallet-home a:focus-visible,
+.wallet-home input:focus-visible,
+.wallet-home select:focus-visible {
+  outline: 3px solid #6575f5;
+  outline-offset: 3px;
+}
+.search-box input,
+.table-tools input,
+.table-tools select {
+  min-height: 44px;
+}
+.ledger-card .ledger-list { display:grid; gap:14px; }
+.ledger-transaction { border:1px solid #e5e9f0; border-radius:14px; padding:15px; background:#fff; }
+.ledger-transaction-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+.ledger-transaction-head>div { display:grid; gap:5px; min-width:0; }
+.ledger-transaction-head>div>b { overflow-wrap:anywhere; }
+.ledger-transaction-head small,.ledger-line small { display:block; color:#475467; font-size:12px; margin-top:3px; }
+.ledger-lines { margin-top:12px; border-top:1px solid #eaecf0; }
+.ledger-line { display:grid; grid-template-columns:minmax(0,1fr) 70px minmax(100px,auto); align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid #f0f1f4; }
+.ledger-line>span:first-child { min-width:0; overflow-wrap:anywhere; }
+.ledger-line .ledger-direction { color:#344054; font-size:12px; font-weight:700; }
+.ledger-line>strong { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ledger-totals { display:flex; justify-content:flex-end; gap:18px; flex-wrap:wrap; padding-top:12px; color:#344054; font-size:12px; }
+.ledger-totals span { display:flex; gap:7px; }
+@media(max-width:560px) {
+  .ledger-transaction { padding:12px; }
+  .ledger-line { grid-template-columns:minmax(0,1fr) 55px minmax(85px,auto); gap:7px; }
+  .ledger-line>strong { font-size:12px; }
+}
