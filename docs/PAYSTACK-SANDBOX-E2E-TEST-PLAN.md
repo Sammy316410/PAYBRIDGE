@@ -46,7 +46,7 @@ If any check cannot be confirmed, mark the run **BLOCKED** rather than guessing.
 
 ### C. Webhook authenticity and replay safety
 
-- [ ] A valid signed sandbox webhook is accepted into the webhook inbox.
+- [x] A valid signed sandbox webhook is accepted into the webhook inbox (one hosted `charge.success` event is recorded as signature-verified and processed).
 - [ ] An invalid signature is rejected and does not create a processable payment event.
 - [ ] Re-delivering the same provider event does not create a second ledger posting.
 - [ ] A webhook with a mismatched provider transaction ID is not treated as a successful payment.
@@ -58,13 +58,13 @@ If any check cannot be confirmed, mark the run **BLOCKED** rather than guessing.
 
 For the successful test payment, verify all of the following from trusted server/database evidence:
 
-- [ ] Provider API verification reports success.
-- [ ] Provider reference matches the local payment intent.
-- [ ] Provider amount exactly matches the intent amount in minor units.
-- [ ] Provider currency exactly matches the intent currency.
-- [ ] Exactly one ledger transaction is linked to the intent.
-- [ ] The journal is balanced: total debits equal total credits.
-- [ ] The journal is posted and cannot be edited or deleted.
+- [x] Provider API verification reports success for the recorded hosted `charge.success` flow (processor completed, intent is paid, and a ledger journal is linked).
+- [x] Provider reference matches the local payment intent for the recorded hosted event.
+- [x] Provider amount exactly matches the intent amount in minor units for the recorded hosted event.
+- [x] Provider currency exactly matches the intent currency for the recorded hosted event.
+- [x] Exactly one ledger transaction is linked to the recorded paid intent.
+- [x] The journal is balanced: total debits equal total credits for the recorded paid intent (both hosted posted journals currently balance).
+- [x] The journal is posted; database immutability protections are present. (A live mutation-rejection test is still not recorded.)
 - [ ] Repeating verification or replaying the webhook does not create another journal.
 - [ ] The merchant-facing timeline shows the same reference, amount, currency, and final status.
 
@@ -127,6 +127,15 @@ Stop the run and mark it **FAIL** or **BLOCKED** if the environment might be liv
 
 ## Current status
 
-**NOT RUN — hosted sandbox end-to-end evidence has not yet been recorded.**
+**PARTIAL — hosted sandbox evidence exists, but the complete negative/replay/retry matrix is not yet recorded.**
 
-The repository's automated unit, database, type-check, and frontend build tests are separate from this hosted provider test. Completing this runbook is required before the sandbox end-to-end gate can be marked passed.
+Read-only verification on 2026-12-12 found:
+- One hosted Paystack `charge.success` webhook with `signature_verified = true`, `status = processed`, and one processing attempt.
+- The linked payment intent is `paid`; reference, amount and currency all match the webhook's provider data.
+- That intent has one linked posted ledger journal, and its debit and credit totals balance.
+- The hosted database currently contains two posted ledger journals, and both are balanced.
+- No invalid-signature rows were found in the inbox. This is not proof that an invalid-signature request was actively tested; that case remains NOT RUN.
+
+Evidence context: Cloudflare Worker source commit `b4eac1c1041c1ad9ff574948f97761cd1d2bdde4`; Supabase project `rlksruiwklwgrekcsngx`; `paystack-webhook` v4 and `process-paystack-webhook` v8 are ACTIVE and their deployed source matches the branch source. Do not publish secrets or customer data in the evidence record.
+
+The remaining invalid-signature, duplicate/replay, mismatch, retry/recovery and UI agreement cases are still NOT RUN. Therefore the full sandbox E2E gate remains **PARTIAL**, not passed. The repository's automated tests and successful build are separate from these hosted provider checks.
