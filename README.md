@@ -11,13 +11,14 @@ PAYBRIDGE is a dual-account fintech prototype with separate Personal and Busines
 - Personal account profile and demo account identifier.
 - Payment activity, wallet-style views and a six-digit demo PIN gate.
 - PAYBRIDGE-to-PAYBRIDGE sample transfer flow.
-- Bank directory selection and a restricted Paystack sandbox transfer fixture.
+- Bank-directory browsing and clearly labelled simulated transfer flows. Personal accounts do not execute provider-backed bank transfers.
 - Gift-card catalogue and demo order flow.
 
 ### Business accounts
 - Separate Business sign-up, sign-in and merchant dashboard.
 - Persistent payment requests with unique references.
 - Hosted Paystack test checkout and provider-side verification.
+- The provider-backed Paystack sandbox transfer fixture is restricted to the Business-side demo path; it is not a personal bank-transfer service.
 - Payment activity, receipts, webhook handling and reconciliation views.
 - Business-only controls for payment requests and webhook endpoints.
 
@@ -54,7 +55,7 @@ This is a **sandbox demonstration**, not a live bank, wallet or payment service.
 
 ## Current verification evidence
 
-The official submission branch is `main`. The consolidated release is commit `a3cff83f95da324c235cddc6632a9ef37dfb76e8`; GitHub Actions Build check passed on that commit using `npm ci`, 72 Node tests, Deno Edge Function type checks and the Vite production build.
+The official submission branch is `main`. The latest reviewed `main` revision is recorded in GitHub. CI is configured to validate the `main` branch and pull requests targeting `main`; consult the Actions run attached to the current commit for the authoritative result.
 
 Hosted Supabase checks recorded:
 - A Paystack `charge.success` sandbox webhook with `signature_verified = true` and `status = processed`.
@@ -66,7 +67,7 @@ These checks demonstrate the sandbox flow only. They do not establish readiness 
 ## Development
 
 ```bash
-npm install
+npm ci
 npm run dev
 npm test
 npm run build
