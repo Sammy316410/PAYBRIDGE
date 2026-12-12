@@ -1,6 +1,6 @@
 # Claude review follow-up
 
-This branch addresses the review of `main` at `09520e2`. Changes are isolated on `fix/claude-review-and-product-polish`; the Cloudflare production deployment has not been run from this branch.
+This branch addresses the review of `main` at `09520e2`. Changes are isolated on `fix/claude-review-and-product-polish`; the Cloudflare production deployment has not been run from this branch. The first CI run caught a nested Supabase relation typing issue in the new ledger endpoint; that issue was fixed and the endpoint redeployed as version 2.
 
 ## Implemented in this branch
 
@@ -21,7 +21,7 @@ This branch addresses the review of `main` at `09520e2`. Changes are isolated on
 1. Merge this branch only after CI passes. A merge to `main` will trigger the configured Cloudflare production deployment; that production action has not been run from this branch.
 2. After deployment, open `https://paybridge.samuelobinna31.workers.dev/build-info.json` and confirm its `commit` equals the merged `main` SHA. Until then, production commit parity is not established.
 3. Update the GitHub repository About description and website manually using the values in `docs/GITHUB-ABOUT-METADATA.md`; the available GitHub connection does not expose an About metadata update operation.
-4. Run hosted sandbox negative cases (invalid signature, replay, amount/currency/reference mismatch and retry/recovery) and at least one reconciliation run. Do not insert fabricated evidence.
+4. Re-run GitHub CI on the corrected branch and confirm Deno type-check, unit tests and Vite build all pass. Do not merge while the latest check is red.\n5. Run hosted sandbox negative cases (invalid signature, replay, amount/currency/reference mismatch and retry/recovery) and at least one reconciliation run. Do not insert fabricated evidence.
 5. Test the deployed UI at actual mobile viewport sizes and re-check contrast with rendered screenshots/accessibility tooling. CSS-only checks are not a substitute.
 6. Add a persistent rate limit/abuse control to `get-public-payment`. Its wildcard CORS and current lack of rate limiting remain an open P2 finding; no unreliable in-memory limiter was added.
 7. Review session handling. The prototype still uses tab-scoped `sessionStorage`; the existing CSP is present, but this is not a production session architecture.
