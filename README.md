@@ -54,7 +54,7 @@ This is a **sandbox demonstration**, not a live bank, wallet or payment service.
 
 ## Current verification evidence
 
-The latest application branch is `paybridge-command-centre`. Its latest GitHub Build check passed on commit `bcc53c654c9be3e4ae2120b20a335faebd3e6349`.
+The official submission branch is `main`. The consolidated release is commit `a3cff83f95da324c235cddc6632a9ef37dfb76e8`; GitHub Actions Build check passed on that commit using `npm ci`, 72 Node tests, Deno Edge Function type checks and the Vite production build.
 
 Hosted Supabase checks recorded:
 - A Paystack `charge.success` sandbox webhook with `signature_verified = true` and `status = processed`.
