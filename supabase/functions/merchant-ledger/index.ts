@@ -1,15 +1,34 @@
 import { withSupabase } from "npm:@supabase/server";
 
-const corsHeaders = { "Access-Control-Allow-Origin": "https://paybridge.samuelobinna31.workers.dev", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, OPTIONS", "Vary": "Origin" };
 
-function reply(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
-  });
+
+function corsHeadersFor(req: Request) {
+  const configuredOrigins = Deno.env.get("PAYBRIDGE_ALLOWED_ORIGINS") || "";
+  const allowedOrigins = new Set([
+    "https://paybridge.samuelobinna31.workers.dev",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    ...configuredOrigins.split(",").map(origin => origin.trim()).filter(Boolean)
+  ]);
+  const origin = req.headers.get("origin") || "";
+  return {
+    ...(allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Content-Type": "application/json",
+    "Vary": "Origin"
+  };
 }
 
 const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
+  const corsHeaders = corsHeadersFor(_req);
+  function reply(body: unknown, status = 200) {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Cache-Control": "no-store" }
+    });
+  }
+  
     const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
     if (!merchantId) return reply({ error: "unauthorized" }, 401);
 
