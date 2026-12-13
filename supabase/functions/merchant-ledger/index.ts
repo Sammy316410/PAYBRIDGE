@@ -1,14 +1,15 @@
 import { withSupabase } from "npm:@supabase/server";
 
+const corsHeaders = { "Access-Control-Allow-Origin": "https://paybridge.samuelobinna31.workers.dev", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, OPTIONS", "Vary": "Origin" };
+
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
   });
 }
 
-export default {
-  fetch: withSupabase({ auth: "user" }, async (_req, ctx) => {
+const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
     const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
     if (!merchantId) return reply({ error: "unauthorized" }, 401);
 
@@ -81,5 +82,11 @@ export default {
       };
     });
     return reply({ transactions: result });
-  })
+  });
+
+export default {
+  fetch(req: Request) {
+    if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+    return handler(req);
+  }
 };
