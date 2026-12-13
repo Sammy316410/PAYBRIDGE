@@ -1,5 +1,6 @@
 import { requireBusinessAccount } from "../_shared/merchant-auth.ts";
 import { withSupabase } from "npm:@supabase/server";
+import { consumeUserRateLimit } from "../_shared/rate-limit.ts";
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -45,6 +46,10 @@ export default {
     if (!merchantId) return reply({ error: "unauthorized" }, 401);
   const accountAccess = await requireBusinessAccount(ctx, merchantId);
   if (!accountAccess.ok) return reply({ error: accountAccess.error }, accountAccess.status);
+    if (req.method === "POST") {
+      const withinRateLimit = await consumeUserRateLimit(ctx.supabaseAdmin, merchantId, "merchant-reconciliation", 5, 60);
+      if (!withinRateLimit) return reply({ error: "rate_limit_exceeded", retryAfterSeconds: 60 }, 429);
+    }
 
     if (req.method === "GET") {
       const { data, error } = await ctx.supabaseAdmin.from("pb_reconciliation_items")
