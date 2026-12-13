@@ -1,5 +1,5 @@
 begin;
-select plan(2);
+select plan(5);
 
 insert into private.public_payment_rate_limits
   (key_hash, window_started_at, request_count, expires_at)
@@ -19,6 +19,23 @@ select is(
   (select count(*)::integer from private.public_payment_rate_limits where key_hash = repeat('e', 64)),
   0,
   'expired rate-limit bucket is no longer stored'
+);
+
+
+select is(
+  public.consume_public_payment_rate_limit(repeat('f', 64), 2, 60),
+  true,
+  'first request for a rate-limit key is allowed'
+);
+select is(
+  public.consume_public_payment_rate_limit(repeat('f', 64), 2, 60),
+  true,
+  'request below the configured limit is allowed'
+);
+select is(
+  public.consume_public_payment_rate_limit(repeat('f', 64), 2, 60),
+  false,
+  'request above the configured limit is rejected'
 );
 
 select * from finish();
