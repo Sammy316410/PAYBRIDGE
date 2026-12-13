@@ -1,13 +1,17 @@
-const ALLOWED_ORIGINS = new Set([
-  "https://paybridge.samuelobinna31.workers.dev",
-  "http://localhost:5173",
-  "http://127.0.0.1:5173"
-]);
+function allowedOrigins() {
+  const configuredOrigins = Deno.env.get("PAYBRIDGE_ALLOWED_ORIGINS") || "";
+  return new Set([
+    "https://paybridge.samuelobinna31.workers.dev",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    ...configuredOrigins.split(",").map(origin => origin.trim()).filter(Boolean)
+  ]);
+}
 
 function corsHeaders(req: Request) {
   const origin = req.headers.get("Origin") || "";
   return {
-    ...(ALLOWED_ORIGINS.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(allowedOrigins().has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Headers": "apikey, content-type",
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Vary": "Origin",
