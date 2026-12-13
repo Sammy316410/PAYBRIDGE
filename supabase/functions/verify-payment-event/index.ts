@@ -205,7 +205,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
 
 export default {
   fetch(req: Request) {
-    if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+    if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeadersFor(req) });
     return handler(req);
   }
 };
