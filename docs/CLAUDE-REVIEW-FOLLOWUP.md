@@ -66,3 +66,24 @@ The project owner reports that Supabase leaked-password protection is available 
 - Existing account numbers were not rotated. CSPRNG generation applies to newly created accounts.
 - The new SQL migrations must be applied to the hosted Supabase project after the code PR is reviewed and merged. Until then, production database behavior is unchanged.
 - Supabase recovery redirect configuration, hosted negative-case tests, reconciliation run, deployed build identity and real-phone visual checks remain external/manual verification items.
+
+
+## Hosted rollout status — 2026-12-13
+
+- Remediation PR #10 was merged as `c5561c7c331e766c4e188df8fce19a51ed2b511e`. Its GitHub Build check passed Deno checking, `npm test`, and `npm run build`.
+- The four database migrations were applied successfully to hosted Supabase project `rlksruiwklwgrekcsngx`. Hosted versions recorded are `20261213061104`, `20261213061106`, `20261213061108`, and `20261213061110`. PR #11 aligns local migration filenames to those hosted versions.
+- Read-only SQL verification confirmed the four legacy tables exist, the refund-review guard trigger exists, the rate-limit RPC and account-number generator exist, and `service_role` no longer has TRUNCATE privilege on either ledger table.
+- A rate-limit RPC smoke test returned `true` for a fresh test key. This did not exercise the browser or public HTTP path.
+- Ten affected Edge Functions were redeployed and are ACTIVE: `create-fiat-checkout` v7, `verify-fiat-checkout` v8, `process-paystack-webhook` v9, `get-public-payment` v3, `merchant-reconciliation` v6, `paystack-sandbox-transfer` v3, `list-fiat-intents` v6, `list-paystack-banks` v5, `verify-payment-event` v6, and `merchant-ledger` v3.
+- Cloudflare deployment workflow run `49075320218` completed successfully after PR #10 merged. The PR #11 change is migration filename alignment only.
+- The Supabase advisor's only warning retrieved after the migrations was leaked-password protection disabled. Per the project owner's plan information, this setting is unavailable on the current plan; keep it recorded as a plan-tier limitation, not a code defect.
+
+## Remaining limitations and manual verification
+
+- No real Paystack webhook, replay, tampered signature, amount mismatch, or currency mismatch was sent to the hosted endpoint during this rollout.
+- The refund-review guard was verified by trigger/function existence, not by inserting a production test payment and attempting a forbidden transition.
+- Public rate limiting and CORS were not exercised through a live browser/HTTP request. Public lookup now fails closed if Cloudflare's `cf-connecting-ip` header is absent.
+- Password recovery has been implemented, but the Supabase Auth redirect allowlist must include the deployed Worker URL with `reset_password=1`, and the reset flow still needs a real email test.
+- Signup enforces an eight-character minimum in the UI; the server-side Supabase password minimum was not changed or verified.
+- `webhook_endpoints` and `webhook_deliveries` are legacy schema tables only. Merchant-configurable webhook delivery is not implemented.
+- Real-phone layout, keyboard/accessibility checks, hosted reconciliation, deployed `build-info.json` confirmation, and final live sandbox end-to-end checks remain outstanding.
