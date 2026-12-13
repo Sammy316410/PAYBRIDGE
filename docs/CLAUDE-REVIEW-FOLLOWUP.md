@@ -137,3 +137,5 @@ The project owner reports that Supabase leaked-password protection is available 
 5. Run a hosted reconciliation and verify the deployed `/build-info.json` commit.
 6. Test the public payment page and the complete Personal and Business signup flows on a real device.
 7. Execute the pgTAP SQL suite against the isolated local Supabase database.
+
+- Additional hosted trigger smoke test: inserted temporary Personal and Business auth/profile fixtures, confirmed both profile-insert triggers generated the correct account-number prefixes, then deleted both fixtures. Follow-up query confirmed zero leftover audit profiles.
