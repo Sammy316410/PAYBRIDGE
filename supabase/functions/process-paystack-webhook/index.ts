@@ -125,6 +125,16 @@ async function processOne(ctx: any, inboxId: string) {
   if (intentError) return await fail("payment_intent_lookup_failed");
   if (!intent) return await fail("payment_intent_not_found");
 
+  // A signed refund webhook permanently blocks automatic re-posting. Refunds remain
+  // in manual review until a separately approved reversal workflow exists.
+  if (intent.metadata?.refundReview) {
+    await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({
+      status: "processed", processed_at: now, processing_started_at: null,
+      last_error: "refund_review_manual_only_payment_not_reposted"
+    }).eq("id", inboxId);
+    return { inboxId, outcome: "refund_review_manual_only", reference };
+  }
+
   if (["paid", "reconciled"].includes(intent.status)) {
     await ctx.supabaseAdmin.from("pb_provider_webhook_inbox").update({ status: "processed", processed_at: now, processing_started_at: null, last_error: null }).eq("id", inboxId);
     return { inboxId, outcome: "already_paid" };

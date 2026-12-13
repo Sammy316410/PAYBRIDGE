@@ -37,3 +37,32 @@ Updated after Claude's independent audit of merged commit `879ea0e`.
 > PAYBRIDGE is a dual-account payment operations prototype. Business users can create Paystack sandbox checkout requests, verify provider events and inspect balanced ledger journals. Personal payment features are simulated. No live funds move.
 
 Hosted evidence previously recorded two paid intents and two balanced journals, with one payment confirmed through the signed-webhook path and one via manual verification. Hosted reconciliation and negative-case evidence must not be claimed until actually run.
+
+
+## Implemented in the next audit-remediation branch
+
+- Added a database trigger that blocks any attempt to move a refund-flagged payment intent back to `paid` or `reconciled`. The webhook processor and manual verification endpoint also stop automatic reposting when `metadata.refundReview` exists. Refunds remain manual-review only; no automatic reversal journal was introduced.
+- Added authenticated per-user rate limits using the existing service-role-only database RPC: checkout creation (10/min), checkout verification (20/min), reconciliation POST (5/min), sandbox transfer (5/min), payment-event verification (20/min), fiat-intent listing (60/min), and bank-directory lookup (30/min). The shared helper fails closed if the limiter is unavailable.
+- Restricted browser-facing Edge Function CORS headers to the PAYBRIDGE Cloudflare Worker origin, including the merchant ledger and reconciliation endpoints. Local development origins are not included in these production-only headers.
+- Removed the `x-forwarded-for` fallback from public payment lookup; only the Cloudflare-provided `cf-connecting-ip` header is accepted as the rate-limit identity.
+- Moved expired rate-limit bucket cleanup off the per-request hot path; cleanup runs every 100 requests for a key.
+- Added a migration baseline for the legacy merchant/payment request, event and webhook tables, and aligned `supabase/schema.sql` with the `account_type` field used by its policies.
+- Added Supabase password recovery using the hosted recovery link and a short-lived recovery session. The deployed Supabase Auth redirect allowlist must permit the PAYBRIDGE Worker URL with the `reset_password=1` query.
+- Replaced third-party logo-like gift-card marks with generic catalogue labels. The brand names remain catalogue text only; there is no supplier integration or redeemable code.
+- Re-labelled PAYBRIDGE-to-PAYBRIDGE as a fixed-recipient simulation and made clear that no live account lookup or funds movement occurs.
+- Security Centre now displays the account number from the signed-in business profile instead of generating a random demo number.
+- Updated account-number generation for future profiles to use PostgreSQL `gen_random_bytes` rather than `random()`. Existing assigned account numbers were intentionally left unchanged.
+
+## Plan-tier note for the next independent review
+
+The project owner reports that Supabase leaked-password protection is available only on a higher (Pro) plan and is not available on the current project plan. It remains disabled. Treat this as an account-plan limitation rather than a code defect in this review, and do not ask the developer to bypass plan restrictions. Reassess only if the Supabase plan changes. This does not mean password policy or recovery controls are fully production-grade.
+
+## Still not production-ready
+
+- Browser sessions still use `sessionStorage`; there is no HttpOnly-cookie backend session architecture.
+- The payment PIN remains a browser-memory demo control and must never be represented as server-side authorization.
+- Personal wallet balances, PAYBRIDGE internal transfers, airtime/data/TV/electricity and gift-card orders remain simulations. No wallet ledger, settlement, payout or live transfer rail exists.
+- Refund handling remains manual review; there is no reversal journal. The new guard prevents a refund flag being silently overwritten, but does not reverse a posted journal.
+- Existing account numbers were not rotated. CSPRNG generation applies to newly created accounts.
+- The new SQL migrations must be applied to the hosted Supabase project after the code PR is reviewed and merged. Until then, production database behavior is unchanged.
+- Supabase recovery redirect configuration, hosted negative-case tests, reconciliation run, deployed build identity and real-phone visual checks remain external/manual verification items.

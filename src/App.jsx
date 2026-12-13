@@ -443,7 +443,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
       </main>
       {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
       <WalletFlows accessToken={session?.access_token} pinConfigured={Boolean(demoPaymentPin)} verifyDemoPin={(candidate) => Boolean(demoPaymentPin) && candidate === demoPaymentPin} action={walletAction} receipt={walletReceipt} onClose={()=>setWalletAction(null)} onReceiptClose={()=>setWalletReceipt(null)} onComplete={(record,receipt)=>{setWalletActionRecords(prev=>[record,...prev]);setWalletReceipt(receipt);setWalletAction(null);}}/>
-      <SecurityCenter open={showSecurityCenter} onClose={() => setShowSecurityCenter(false)} demoPinConfigured={Boolean(demoPaymentPin)} onSetDemoPin={setDemoPaymentPin} />
+      <SecurityCenter profile={profile} open={showSecurityCenter} onClose={() => setShowSecurityCenter(false)} demoPinConfigured={Boolean(demoPaymentPin)} onSetDemoPin={setDemoPaymentPin} />
     </div>;
   }
 

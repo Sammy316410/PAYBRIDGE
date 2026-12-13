@@ -5,22 +5,22 @@ import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directo
 import { listPaystackBanks, resolvePaystackSandboxRecipient, createPaystackSandboxTransfer, verifyPaystackSandboxTransfer } from "./lib/payments-api.js";
 
 const giftCards = [
-  {name:"YouTube",category:"Entertainment",tone:"red",mark:"▶ YouTube"},
-  {name:"Spotify",category:"Music",tone:"spotify",mark:"◉ Spotify"},
-  {name:"PlayStation",category:"Gaming",tone:"blue",mark:"PlayStation"},
-  {name:"Netflix",category:"Entertainment",tone:"netflix",mark:"NETFLIX"},
-  {name:"Xbox",category:"Gaming",tone:"xbox",mark:"◉ XBOX"},
-  {name:"Amazon",category:"Shopping",tone:"amazon",mark:"amazon"},
-  {name:"Apple Music",category:"Music",tone:"apple",mark:"♪ Music"},
-  {name:"Twitch",category:"Entertainment",tone:"twitch",mark:"twitch"},
-  {name:"Deliveroo",category:"Food",tone:"deliveroo",mark:"deliveroo"},
-  {name:"Hulu",category:"Entertainment",tone:"hulu",mark:"hulu"},
-  {name:"Apple TV",category:"Entertainment",tone:"appletv",mark:"tv+"},
-  {name:"Deezer",category:"Music",tone:"deezer",mark:"♥ DEEZER"},
-  {name:"Minecraft",category:"Gaming",tone:"minecraft",mark:"MINECRAFT"},
-  {name:"Tidal",category:"Music",tone:"tidal",mark:"TIDAL"},
-  {name:"Steam",category:"Gaming",tone:"steam",mark:"◉ STEAM"},
-  {name:"Uber Eats",category:"Food",tone:"ubereats",mark:"Uber Eats"}
+  {name:"YouTube",category:"Entertainment",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Spotify",category:"Music",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"PlayStation",category:"Gaming",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Netflix",category:"Entertainment",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Xbox",category:"Gaming",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Amazon",category:"Shopping",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Apple Music",category:"Music",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Twitch",category:"Entertainment",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Deliveroo",category:"Food",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Hulu",category:"Entertainment",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Apple TV",category:"Entertainment",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Deezer",category:"Music",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Minecraft",category:"Gaming",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Tidal",category:"Music",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Steam",category:"Gaming",tone:"neutral",mark:"DIGITAL GIFT"},
+  {name:"Uber Eats",category:"Food",tone:"neutral",mark:"DIGITAL GIFT"}
 ];
 const categories = ["All categories","Entertainment","Music","Gaming","Shopping","Food"];
 const DEMO_PGAN = "5556443877";
@@ -78,8 +78,8 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   async function lookupRecipient() {
     setError("");
     if(route==="paybridge") {
-      if(!/^\d{10}$/.test(transfer.account)) { setError("Enter a valid 10-digit PAYBRIDGE Global Account Number."); setResolved(null); return; }
-      if(transfer.account!==DEMO_PGAN) { setError("No demo PAYBRIDGE account matches that number. Try the sample PGAN shown below."); setResolved(null); return; }
+      if(!/^\d{10}$/.test(transfer.account)) { setError("Enter the 10-digit sample number shown below. This is a demo lookup only."); setResolved(null); return; }
+      if(transfer.account!==DEMO_PGAN) { setError("This demo only recognises the fixed sample recipient shown below. No live account lookup is available."); setResolved(null); return; }
       setResolved({...DEMO_RECIPIENT,account:transfer.account,verified:true});
       return;
     }
@@ -161,7 +161,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
     }
   }
 
-  if (!action && receipt) return <div className="pb-flow-backdrop"><section className="pb-flow pb-receipt-flow"><div className="pb-receipt-icon"><CheckCircle2 size={34}/></div><span className="pb-kicker">PAYBRIDGE · DEMO RECEIPT</span><h2>{receipt.provider==="paystack"?"Paystack sandbox response received":receipt.kind==="transfer"?"Transfer demo recorded":"Gift order demo recorded"}</h2><p className="pb-receipt-subtitle">This is a simulated activity record, not a completed payment.</p><div className="pb-receipt-total">{money(receipt.amount,receipt.currencyCode||"USD")}</div><div className="pb-review-rows"><div><span>Reference</span><b>{receipt.reference}</b></div><div><span>Recipient</span><b>{receipt.customer}</b></div><div><span>Route</span><b>{receipt.route==="paybridge"?"PAYBRIDGE to PAYBRIDGE":receipt.route==="bank"?"PAYBRIDGE to local bank":"Gift-card demo"}</b></div><div><span>Payment status</span><b>{receipt.provider==="paystack"?(receiptStatus||"unknown"):"Not processed"}</b></div></div><div className="pb-provider-note"><ShieldCheck size={15}/> {receipt.kind==="transfer" && receipt.provider==="paystack"?"Paystack test environment only. No real funds moved and no PAYBRIDGE wallet balance was debited.":receipt.kind==="transfer"?"No money moved. No bank, wallet or payment network was contacted.":"No redeemable gift-card code was issued and no supplier was charged."}</div>{receipt.provider==="paystack"&&<><button className="pb-secondary-action" disabled={receiptChecking} onClick={checkSandboxTransferStatus}>{receiptChecking?"Checking Paystack…":"Check Paystack transfer status"}</button>{receiptCheckError&&<p className="pb-flow-error">{receiptCheckError}</p>}</>}<button className="pb-primary" onClick={onReceiptClose}>Return to PAYBRIDGE</button><p className="pb-receipt-ref">Demo reference: {receipt.reference}</p></section></div>;
+  if (!action && receipt) return <div className="pb-flow-backdrop"><section className="pb-flow pb-receipt-flow"><div className="pb-receipt-icon"><CheckCircle2 size={34}/></div><span className="pb-kicker">PAYBRIDGE · DEMO RECEIPT</span><h2>{receipt.provider==="paystack"?"Paystack sandbox response received":receipt.kind==="transfer"?"Transfer demo recorded":"Gift order demo recorded"}</h2><p className="pb-receipt-subtitle">This is a simulated activity record, not a completed payment.</p><div className="pb-receipt-total">{money(receipt.amount,receipt.currencyCode||"USD")}</div><div className="pb-review-rows"><div><span>Reference</span><b>{receipt.reference}</b></div><div><span>Recipient</span><b>{receipt.customer}</b></div><div><span>Route</span><b>{receipt.route==="paybridge"?"PAYBRIDGE demo simulation":receipt.route==="bank"?"PAYBRIDGE to local bank":"Gift-card demo"}</b></div><div><span>Payment status</span><b>{receipt.provider==="paystack"?(receiptStatus||"unknown"):"Not processed"}</b></div></div><div className="pb-provider-note"><ShieldCheck size={15}/> {receipt.kind==="transfer" && receipt.provider==="paystack"?"Paystack test environment only. No real funds moved and no PAYBRIDGE wallet balance was debited.":receipt.kind==="transfer"?"No money moved. No bank, wallet or payment network was contacted.":"No redeemable gift-card code was issued and no supplier was charged."}</div>{receipt.provider==="paystack"&&<><button className="pb-secondary-action" disabled={receiptChecking} onClick={checkSandboxTransferStatus}>{receiptChecking?"Checking Paystack…":"Check Paystack transfer status"}</button>{receiptCheckError&&<p className="pb-flow-error">{receiptCheckError}</p>}</>}<button className="pb-primary" onClick={onReceiptClose}>Return to PAYBRIDGE</button><p className="pb-receipt-ref">Demo reference: {receipt.reference}</p></section></div>;
 
   return <><div className="pb-flow-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}>
     <section className={"pb-flow "+(action==="gift"?"pb-gift-flow":"pb-transfer-flow")}>
@@ -199,15 +199,15 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
       </> : <>
         <div className="pb-stepper"><span className={step>=0?"active":""}>01 <small>Route</small></span><i/><span className={step>=1?"active":""}>02 <small>Recipient</small></span><i/><span className={step>=2?"active":""}>03 <small>Review</small></span></div>
         {step===0 ? <div className="pb-route-grid">
-          <button className="pb-route-card" onClick={()=>{setRoute("paybridge");setStep(1);setResolved(null);setError("");}}><span className="pb-route-icon"><Globe2 size={24}/></span><b>To PAYBRIDGE</b><small>Send to any PAYBRIDGE account worldwide using a Global Account Number.</small><em>Global transfers · Demo</em><ArrowRight size={17}/></button>
+          <button className="pb-route-card" onClick={()=>{setRoute("paybridge");setStep(1);setResolved(null);setError("");}}><span className="pb-route-icon"><Globe2 size={24}/></span><b>PAYBRIDGE demo transfer</b><small>Try the fixed sample recipient. Live account lookup and internal transfers are not connected.</small><em>Simulation only · No funds move</em><ArrowRight size={17}/></button>
           <button className="pb-route-card" onClick={()=>{setRoute("bank");setStep(1);setResolved(null);setError("");}}><span className="pb-route-icon"><Landmark size={24}/></span><b>To Other Banks</b><small>Send to a bank in the recipient's country. Local routes only.</small><em>Nigeria · Ghana · South Africa · Kenya · UK · US · Demo</em><ArrowRight size={17}/></button>
           <div className="pb-provider-note"><ShieldCheck size={15}/> Live Paystack bank directories are available for Nigeria, Ghana, Kenya and South Africa. Payout execution remains sandbox-only; UK and US are preview directories.</div>
         </div> : step===1 ? <div className="pb-transfer-entry">
           {route==="paybridge" ? <>
-            <div className="pb-route-summary"><Globe2 size={18}/><span><b>PAYBRIDGE to PAYBRIDGE</b><small>Global recipient lookup · 10-digit PGAN</small></span></div>
-            <label className="pb-field-label">PAYBRIDGE Global Account Number<input inputMode="numeric" maxLength={10} value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,10)});setResolved(null);}} placeholder="Enter 10-digit PGAN"/></label>
-            <div className="pb-demo-hint">Test lookup: <b>{DEMO_PGAN}</b> · Sample account only. Do not enter another person’s real account number.</div>
-            <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Find PAYBRIDGE account</button>
+            <div className="pb-route-summary"><Globe2 size={18}/><span><b>PAYBRIDGE demo recipient</b><small>Fixed sample lookup · Not a live account number</small></span></div>
+            <label className="pb-field-label">Demo recipient number<input inputMode="numeric" maxLength={10} value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,10)});setResolved(null);}} placeholder="Enter sample number"/></label>
+            <div className="pb-demo-hint">Demo sample: <b>{DEMO_PGAN}</b> · Fixed test value only. No real account lookup is performed.</div>
+            <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Try demo recipient</button>
           </> : <>
             <div className="pb-route-summary"><Landmark size={18}/><span><b>PAYBRIDGE to local bank</b><small>Domestic transfer simulation only</small></span></div>
             <label className="pb-field-label">Recipient bank country<select value={country} onChange={e=>selectCountry(e.target.value)}>{BANK_COUNTRIES.map(item=><option key={item.code} value={item.code}>{item.name} · {item.currency}</option>)}</select></label>

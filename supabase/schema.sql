@@ -9,6 +9,7 @@ create table if not exists public.merchant_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   business_name text not null,
   contact_email text,
+  account_type text not null default 'business',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -218,7 +219,7 @@ for update to authenticated using (
 revoke all on public.merchant_profiles, public.payment_requests, public.payment_events,
   public.webhook_endpoints, public.webhook_deliveries from anon, authenticated;
 grant select on public.merchant_profiles to authenticated;
-grant insert (user_id, business_name, contact_email) on public.merchant_profiles to authenticated;
+grant insert (user_id, business_name, contact_email, account_type) on public.merchant_profiles to authenticated;
 grant update (business_name, contact_email) on public.merchant_profiles to authenticated;
 grant select on public.payment_requests to authenticated;
 grant insert (
