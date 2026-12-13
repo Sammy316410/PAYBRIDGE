@@ -12,7 +12,7 @@ PAYBRIDGE adds a merchant-side operations and traceability layer around the paym
 2. The customer checks out through Paystack's hosted sandbox checkout.
 3. PAYBRIDGE receives and authenticates the provider webhook.
 4. The backend re-checks the transaction with Paystack's API.
-5. The verified payment is posted to a balanced double-entry ledger, which the Business dashboard can now display as read-only journal lines.
+5. The verified payment is posted to a balanced double-entry ledger, which the Business dashboard can display as read-only journal lines.
 
 PAYBRIDGE does not replace Paystack. In this prototype, Paystack remains the payment provider; PAYBRIDGE brings the request, verification and ledger evidence together in the merchant workspace.
 
@@ -25,19 +25,27 @@ PAYBRIDGE does not replace Paystack. In this prototype, Paystack remains the pay
 - Personal transfers, wallet balances, gift cards and utility flows are simulations.
 - The provider-backed transfer fixture is restricted to the Business-side demo route.
 - No live bank transfers, settlement, FX, custody, or blockchain-verified crypto payments are available.
-- Hosted evidence currently shows two paid sandbox intents and two posted balanced ledger transactions. One payment has a processed webhook with a verified signature; the other paid intent was completed through the manual provider-verification path and does not have a webhook row.
-- Reconciliation has not yet been run on hosted. Invalid-signature, replay, mismatch, retry/recovery and full UI agreement cases remain unverified.
+- Hosted evidence includes two paid sandbox intents and two posted balanced ledger transactions. One payment has a processed webhook with a verified signature; the other paid intent was completed through the manual provider-verification path and does not have a webhook row.
+- Hosted reconciliation has now run successfully: the latest reported batch matched 2 items with 0 exceptions. A subsequent audit also reported 2 runs and 4 items, all matched.
+- The deployed retry scheduler is configured for a five-minute cadence. Supabase function logs showed 55 POST calls to the retry processor between 09:00 and 13:30 UTC, all returning HTTP 200. This is evidence that the processor was invoked successfully; it is not a claim that every possible retry/recovery scenario has been exercised.
+- An invalid webhook signature was submitted against the hosted webhook endpoint and returned HTTP 401 with `invalid_webhook_signature`.
+- Duplicate inbox protection is enforced by a unique constraint on provider, environment and provider event ID. A database-level duplicate insert test retained one row and the test row was cleaned up. A valid signed webhook replay against the live endpoint has not yet been verified.
+- The automated test suite was reported as 75 passing tests. The amount-mismatch coverage includes simulated crypto-verification cases; the Paystack verification path has an underpayment test and checks for exact amount equality, but a dedicated Paystack overpayment test remains a coverage gap.
+- GitHub Actions for commit `8f55f8b6190ebaa7ecce170ff15914018482076d` reported successful Build check, Cloudflare deployment and Supabase database regression runs. The combined commit status also contains a failed legacy Vercel status check; Vercel is not the deployment target and that status should not be represented as a clean all-checks-green result.
+- Mobile layout has been reviewed by the project owner and reported working; an independent visual design review has not yet been completed.
 
 ## Suggested 90-second demo
 1. Open the Business sign-in and dashboard.
 2. Create a small sandbox payment request and show its unique reference.
 3. Open the hosted Paystack test checkout and complete the sandbox flow.
 4. Return to PAYBRIDGE and show the provider-verified payment status.
-5. Open **Ledger** in the Business sidebar. Show the journal lines and equal debit/credit totals for a posted transaction.
-6. Explain that the ledger screen is read-only and displays hosted records; close by stating this is a sandbox prototype, not a live financial service.
+5. Open **Reconciliation** and show the latest successful batch result (2 matched, 0 exceptions).
+6. Open **Ledger** in the Business sidebar. Show the journal lines and equal debit/credit totals for a posted transaction.
+7. Briefly show the separate Personal preview, clearly identifying its wallet and transfer actions as simulations.
+8. Close by stating that this is a sandbox prototype, not a live financial service.
 
 ## 30-second spoken pitch
-“When a customer says ‘I've paid’, a business needs more than a screenshot or a success page. PAYBRIDGE connects the payment request to provider verification and a balanced ledger in one merchant workspace. A business creates a request, the customer checks out through Paystack's hosted sandbox, and PAYBRIDGE verifies the provider's confirmation before posting the journal. Our hosted sandbox already contains two paid transactions and two balanced ledger journals, including one confirmed through the signed-webhook path. Today this is test-mode only; we want to validate the workflow with merchants before considering live rails.”
+“When a customer says ‘I've paid’, a business needs more than a screenshot or a success page. PAYBRIDGE connects the payment request to provider verification, reconciliation and a balanced ledger in one merchant workspace. A business creates a request, the customer checks out through Paystack's hosted sandbox, and PAYBRIDGE verifies the provider's confirmation before posting the journal. We have demonstrated hosted sandbox payments, balanced ledger entries, a successful reconciliation batch and a scheduled retry processor. Today this is test-mode only; we want to validate the workflow with merchants before considering live payment rails.”
 
 ## Demo narration note
-Do not claim both hosted payments arrived through signed webhooks. Only one currently has a verified webhook record. Do not claim that reconciliation has run until a hosted reconciliation run is visible in the dashboard and database.
+Do not claim both hosted payments arrived through signed webhooks. Only one currently has a verified webhook record. Do not claim valid signed endpoint replay is complete. Describe duplicate protection as database-enforced unless an endpoint-level replay is demonstrated. Describe the retry scheduler as observed through successful processor invocations, not as proof that every retry/recovery case has been tested. Keep Personal money movement clearly labelled as simulated. Do not describe PAYBRIDGE as a live payment gateway or claim it is licensed for real-money services.
