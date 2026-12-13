@@ -163,3 +163,37 @@ export async function resendConfirmation(email) {
     }
   });
 }
+
+
+/** Send a password recovery email to the account owner. */
+export async function requestPasswordReset(email) {
+  const redirectTo = `${window.location.origin}/`;
+  return authRequest(`recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
+    method: "POST",
+    body: { email: String(email).trim().toLowerCase() }
+  });
+}
+
+/** Verify the one-time recovery code emailed by Supabase. */
+export async function verifyPasswordResetOtp(email, token) {
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const code = String(token).replace(/\\s/g, "");
+  if (!/^\\d{6,8}$/.test(code)) throw new Error("Enter the 6–8 digit recovery code from your email.");
+  const data = await authRequest("verify", {
+    method: "POST",
+    body: { type: "recovery", email: normalizedEmail, token: code }
+  });
+  const session = saveSession(data);
+  if (!session) throw new Error("Recovery code verified, but a recovery session could not be created. Request a new code.");
+  return { user: data.user ?? null, session };
+}
+
+/** Change the password using the short-lived recovery access token. */
+export async function updatePassword(newPassword, accessToken) {
+  if (String(newPassword).length < 8) throw new Error("Use at least 8 characters for the new password.");
+  return authRequest("user", {
+    method: "PUT",
+    accessToken,
+    body: { password: newPassword }
+  });
+}
