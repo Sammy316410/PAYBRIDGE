@@ -55,7 +55,7 @@ This is a **sandbox demonstration**, not a live bank, wallet or payment service.
 
 ## Current verification evidence
 
-The official submission branch is `main`. GitHub Actions Build check passed on commit `332eb085f2f4991c52b014578d0e7a7536f742c5` (run 551) after the CI branch-filter update. The build workflow validates pushes to `main` and pull requests targeting `main`. The Cloudflare deploy workflow is configured for `main`; each deployment writes `/build-info.json` containing the source commit SHA so production parity can be checked after a successful deploy.
+The official submission branch is `main`. On commit `544d7ea7a3131a43dfed13b9008ac2cafccf9fad` (2026-12-13), GitHub Actions Build check completed successfully: dependency installation, Deno type-checking of Edge Function entrypoints, `npm test`, and `npm run build` all passed. The Cloudflare deployment workflow also completed successfully for that commit. The combined GitHub status still includes a failed legacy Vercel check; Vercel is not the deployment target, so this is not an all-statuses-green claim. The Cloudflare workflow embeds the source commit identity in `/build-info.json`; verify the live endpoint separately before claiming byte-for-byte deployment parity.
 
 Hosted Supabase checks recorded:
 - A Paystack `charge.success` sandbox webhook with `signature_verified = true` and `status = processed`.
