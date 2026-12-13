@@ -87,3 +87,30 @@ The project owner reports that Supabase leaked-password protection is available 
 - Signup enforces an eight-character minimum in the UI; the server-side Supabase password minimum was not changed or verified.
 - `webhook_endpoints` and `webhook_deliveries` are legacy schema tables only. Merchant-configurable webhook delivery is not implemented.
 - Real-phone layout, keyboard/accessibility checks, hosted reconciliation, deployed `build-info.json` confirmation, and final live sandbox end-to-end checks remain outstanding.
+
+
+## Re-audit remediation — commit `8af4603`
+
+### Corrected after Claude identified a hosted signup regression
+
+- Added forward migration `20261213130000_fix_account_number_generator_extension_schema.sql`. It replaces the account-number generator to call `extensions.gen_random_bytes(8)`, matching the hosted project's pgcrypto installation schema. The already-applied migration was not edited.
+- Applied the forward migration to hosted Supabase. Direct SQL smoke test successfully generated both `PB-PER-` and `PB-BIZ-` account-number formats. This verifies the generator function itself, not full signup or email confirmation.
+- Expanded `account_identity.test.sql` with a compatibility alias for plain local Postgres installations where pgcrypto is in `public`, then tests the production `extensions.gen_random_bytes` call path. The existing Personal and Business profile inserts also exercise the account-creation trigger.
+
+### Rate-limit cleanup correction
+
+- Added `20261213130001_probabilistic_rate_limit_pruning.sql`. Expired buckets are now pruned by a separate private cleanup function, invoked probabilistically (about 1% of requests) rather than waiting for an individual key to reach 100 requests.
+- Added `rate_limit_cleanup.test.sql` to verify expired bucket deletion and that the configured request threshold is enforced.
+- The migration has been applied to hosted Supabase. A hosted direct smoke test is still to be recorded after final branch validation.
+
+### CORS configuration for previews
+
+- Browser-facing authenticated functions and public payment lookup now read a comma-separated `PAYBRIDGE_ALLOWED_ORIGINS` environment variable and echo the request origin only when it exactly matches the allowlist.
+- Production Worker origin and local Vite development origins remain built-in defaults. Preview origins must be explicitly added to the Supabase Edge Function secrets/environment as `PAYBRIDGE_ALLOWED_ORIGINS`; no wildcard `workers.dev` origin is accepted.
+- This is configurable in code, but preview browser calls remain unverified until an actual preview origin is added and exercised.
+
+### Additional regression tests
+
+- Expanded `verified_payment_posting.test.sql` to assert that a payment intent carrying `metadata.refundReview` cannot be updated back to `paid`.
+- Leaked-password protection remains a plan-tier limitation per the project owner's note; it is not classified as a code defect.
+- Server-side password minimum, recovery email/redirect, hosted webhook negative tests, reconciliation, deployed build identity and real-phone checks remain external/manual gates.
