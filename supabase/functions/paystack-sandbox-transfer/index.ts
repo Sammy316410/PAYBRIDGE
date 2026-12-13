@@ -8,16 +8,6 @@ import {
   buildPaystackSandboxTransferPayload
 } from "../_shared/paystack-transfers.js";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://paybridge.samuelobinna31.workers.dev",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Content-Type": "application/json",
-  "Vary": "Origin"
-};
-function reply(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: corsHeaders });
-}
 async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -37,7 +27,33 @@ async function readProvider(response: Response) {
   try { return await response.json(); } catch { return null; }
 }
 
+function corsHeadersFor(req: Request) {
+  const configuredOrigins = Deno.env.get("PAYBRIDGE_ALLOWED_ORIGINS") || "";
+  const allowedOrigins = new Set([
+    "https://paybridge.samuelobinna31.workers.dev",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    ...configuredOrigins.split(",").map(origin => origin.trim()).filter(Boolean)
+  ]);
+  const origin = req.headers.get("origin") || "";
+  return {
+    ...(allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Content-Type": "application/json",
+    "Vary": "Origin"
+  };
+}
+
 const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
+  const corsHeaders = corsHeadersFor(req);
+  function reply(body: unknown, status = 200) {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Cache-Control": "no-store" }
+    });
+  }
+  
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
   const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
   if (!merchantId) return reply({ error: "unauthorized" }, 401);
