@@ -1,3 +1,4 @@
+# Runs the full migration + pgTAP suite in a disposable local Supabase stack.
 name: Supabase database regression tests
 
 on:
