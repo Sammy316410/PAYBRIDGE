@@ -2,14 +2,7 @@ import { requireBusinessAccount } from "../_shared/merchant-auth.ts";
 import { withSupabase } from "npm:@supabase/server";
 import { consumeUserRateLimit } from "../_shared/rate-limit.ts";
 
-const corsHeaders = { "Access-Control-Allow-Origin": "https://paybridge.samuelobinna31.workers.dev", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Vary": "Origin" };
 
-function reply(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
-  });
-}
 
 function classify(intent: any, provider: any, ledger: any) {
   if (!provider) return { finding: "missing_provider_record", details: { reason: "provider_verification_not_found" } };
@@ -42,7 +35,33 @@ function classify(intent: any, provider: any, ledger: any) {
   return { finding: "matched", details: { providerStatus: status } };
 }
 
+function corsHeadersFor(req: Request) {
+  const configuredOrigins = Deno.env.get("PAYBRIDGE_ALLOWED_ORIGINS") || "";
+  const allowedOrigins = new Set([
+    "https://paybridge.samuelobinna31.workers.dev",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    ...configuredOrigins.split(",").map(origin => origin.trim()).filter(Boolean)
+  ]);
+  const origin = req.headers.get("origin") || "";
+  return {
+    ...(allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Content-Type": "application/json",
+    "Vary": "Origin"
+  };
+}
+
 const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
+  const corsHeaders = corsHeadersFor(req);
+  function reply(body: unknown, status = 200) {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Cache-Control": "no-store" }
+    });
+  }
+  
     const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
     if (!merchantId) return reply({ error: "unauthorized" }, 401);
   const accountAccess = await requireBusinessAccount(ctx, merchantId);
