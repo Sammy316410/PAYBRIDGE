@@ -47,8 +47,9 @@ If any check cannot be confirmed, mark the run **BLOCKED** rather than guessing.
 ### C. Webhook authenticity and replay safety
 
 - [x] A valid signed sandbox webhook is accepted into the webhook inbox (one hosted `charge.success` event is recorded as signature-verified and processed).
-- [ ] An invalid signature is rejected and does not create a processable payment event.
-- [ ] Re-delivering the same provider event does not create a second ledger posting.
+- [x] An invalid signature was rejected with HTTP 401 `invalid_webhook_signature` (owner-run hosted check; not independently reproduced in this audit).
+- [x] Database-level duplicate protection is enforced by a unique index on provider, environment and provider event ID; the owner-run duplicate insert test retained one row and the temporary test row was removed.
+- [ ] Re-delivering the same valid signed provider event to the hosted endpoint does not create a second ledger posting (**NOT RUN** at endpoint level).
 - [ ] A webhook with a mismatched provider transaction ID is not treated as a successful payment.
 - [ ] An unsupported event type is safely ignored.
 - [ ] A delayed or temporarily unavailable provider verification is retried through the retry queue; it does not become paid prematurely.
@@ -74,6 +75,7 @@ Do not use a UI balance alone as evidence of ledger correctness.
 
 Where the sandbox provider permits these cases, exercise or use controlled test fixtures for:
 
+- [x] Unpaid checkout verification: owner-run hosted test on 2026-12-13 returned **unsuccessful**, left the dashboard status **awaiting**, and created no ledger transaction. This confirms the observed unpaid case only; it does not cover every provider failure state.
 - [ ] Provider reports pending/processing: intent remains non-paid.
 - [ ] Provider reports failed: intent becomes failed and remains terminal.
 - [ ] Amount mismatch: payment is not posted and is routed to review.
@@ -127,15 +129,16 @@ Stop the run and mark it **FAIL** or **BLOCKED** if the environment might be liv
 
 ## Current status
 
-**PARTIAL — hosted sandbox evidence exists, but the complete negative/replay/retry matrix is not yet recorded.**
+**PARTIAL — core happy-path evidence and one hosted unpaid-checkout negative case are recorded; the full negative/replay/retry matrix is not complete.**
 
-Read-only verification on 2026-12-12 found:
-- One hosted Paystack `charge.success` webhook with `signature_verified = true`, `status = processed`, and one processing attempt.
-- The linked payment intent is `paid`; reference, amount and currency all match the webhook's provider data.
-- That intent has one linked posted ledger journal, and its debit and credit totals balance.
-- The hosted database currently contains two posted ledger journals, and both are balanced.
-- No invalid-signature rows were found in the inbox. This is not proof that an invalid-signature request was actively tested; that case remains NOT RUN.
+Read-only hosted verification reported on 2026-12-13:
+- 2 paid sandbox payment intents and 10 cancelled test intents.
+- 1 processed `charge.success` webhook with a verified signature.
+- 2 posted ledger transactions (4 entries), both balanced; 0 paid intents without a ledger link and 0 amount-versus-ledger mismatches.
+- 2 completed reconciliation runs, each with 2 matched items and 0 exceptions (4 matched items total).
+- 55 POST calls to `process-paystack-webhook` between 09:00 and 13:30 UTC, spaced about five minutes apart, all HTTP 200. This proves processor invocations were accepted; it does not prove every retry/recovery scenario.
+- The latest unpaid checkout test returned unsuccessful, remained awaiting on the dashboard, and created no ledger entry (owner-observed UI result).
+- Invalid webhook signature returned HTTP 401 `invalid_webhook_signature` (owner-run, not independently reproduced in this audit).
+- Database-level duplicate protection is verified; a valid signed duplicate replay through the hosted webhook endpoint remains **NOT RUN**.
 
-Evidence context: Supabase project `rlksruiwklwgrekcsngx`. A fresh read-only database check on 2026-12-12 found 2 paid intents, 1 processed sandbox webhook with a verified signature, 2 posted ledger transactions (each with 2 entries and equal debit/credit totals), and 0 reconciliation runs. These are aggregate test records only; they do not prove the full negative/replay/retry matrix. The Cloudflare Worker deployment is currently Wrangler-sourced; no Git-connected Cloudflare Build trigger is associated with the `paybridge` Worker, so a current Git commit-to-production match is not established. Do not publish secrets or customer data in the evidence record.
-
-The remaining invalid-signature, duplicate/replay, mismatch, retry/recovery and UI agreement cases are still NOT RUN. Therefore the full sandbox E2E gate remains **PARTIAL**, not passed. The repository's automated tests and successful build are separate from these hosted provider checks.
+The full sandbox E2E gate remains **PARTIAL**, not passed. Hosted amount/currency mismatch, provider timeout, valid signed endpoint replay, stale-claim recovery, live ledger-mutation rejection, and independent UI review remain unverified. Do not publish secrets or customer data in this evidence record.
