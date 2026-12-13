@@ -1,4 +1,5 @@
 import { withSupabase } from "npm:@supabase/server";
+import { consumeUserRateLimit } from "../_shared/rate-limit.ts";
 import { normalizePaystackBankDirectory } from "../_shared/paystack-banks.js";
 
 const corsHeaders = {
@@ -23,6 +24,8 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (req.method !== "GET") return reply({ error: "method_not_allowed" }, 405);
   const userId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
   if (!userId) return reply({ error: "unauthorized" }, 401);
+  const withinRateLimit = await consumeUserRateLimit(ctx.supabaseAdmin, userId, "list-paystack-banks", 30, 60);
+  if (!withinRateLimit) return reply({ error: "rate_limit_exceeded", retryAfterSeconds: 60 }, 429);
 
   const countryCode = String(new URL(req.url).searchParams.get("countryCode") || "NG").toUpperCase();
   const market = MARKETS[countryCode];
