@@ -39,3 +39,11 @@ verify_jwt = false
 [functions.merchant-ledger]
 # The @supabase/server wrapper validates the signed-in user and enforces Business ownership.
 verify_jwt = false
+
+[functions.merchant-reconciliation]
+# The @supabase/server wrapper validates the merchant JWT and enforces Business ownership.
+verify_jwt = false
+
+[functions.reconcile-paystack]
+# Internal service-key authentication is enforced by withSupabase(auth: "secret").
+verify_jwt = false
