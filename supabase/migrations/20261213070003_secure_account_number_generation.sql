@@ -19,7 +19,7 @@ begin
 
   v_prefix := case when p_account_type = 'personal' then 'PB-PER-' else 'PB-BIZ-' end;
   loop
-    v_bytes := gen_random_bytes(8);
+    v_bytes := public.gen_random_bytes(8);
     v_value := 0;
     for i in 0..7 loop
       v_value := v_value * 256 + get_byte(v_bytes, i);
