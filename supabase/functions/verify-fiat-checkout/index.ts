@@ -39,6 +39,16 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   const { data: intent, error: lookupError } = await lookup.maybeSingle();
 
   if (lookupError || !intent) return reply({ error: "payment_intent_not_found" }, 404);
+  if (intent.metadata?.refundReview) {
+    return reply({
+      intentId: intent.id,
+      reference: intent.reference,
+      status: "reconciliation_pending",
+      accepted: false,
+      manualReviewRequired: true,
+      error: "refund_review_manual_only_no_automatic_reposting"
+    }, 409);
+  }
   const intentId = intent.id;
   if (intent.provider_code !== "paystack") return reply({ error: "unsupported_provider" }, 400);
   if (intent.status === "paid" || intent.status === "reconciled") {
