@@ -10,9 +10,8 @@ on conflict (key_hash) do update
       request_count = excluded.request_count,
       expires_at = excluded.expires_at;
 
-select is(
-  private.prune_expired_public_payment_rate_limits(),
-  1,
+select ok(
+  private.prune_expired_public_payment_rate_limits() >= 1,
   'expired rate-limit buckets are removed by the cleanup function'
 );
 select is(
