@@ -15,8 +15,6 @@ function corsHeadersFor(req: Request) {
   const configuredOrigins = Deno.env.get("PAYBRIDGE_ALLOWED_ORIGINS") || "";
   const allowedOrigins = new Set([
     "https://paybridge.samuelobinna31.workers.dev",
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
     ...configuredOrigins.split(",").map(origin => origin.trim()).filter(Boolean)
   ]);
   const origin = req.headers.get("origin") || "";
