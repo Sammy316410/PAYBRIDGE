@@ -32,7 +32,7 @@ async function sha256(value: string) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     const origin = req.headers.get("Origin") || "";
-    if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("forbidden", { status: 403, headers: corsHeaders(req) });
+    if (origin && !allowedOrigins().has(origin)) return new Response("forbidden", { status: 403, headers: corsHeaders(req) });
     return new Response(null, { status: 204, headers: corsHeaders(req) });
   }
   if (req.method !== "GET") return reply({ error: "method_not_allowed" }, 405, req);
