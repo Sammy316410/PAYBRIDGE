@@ -1,13 +1,17 @@
-const ALLOWED_ORIGINS = new Set([
-  "https://paybridge.samuelobinna31.workers.dev",
-  "http://localhost:5173",
-  "http://127.0.0.1:5173"
-]);
+function allowedOrigins() {
+  const configuredOrigins = Deno.env.get("PAYBRIDGE_ALLOWED_ORIGINS") || "";
+  return new Set([
+    "https://paybridge.samuelobinna31.workers.dev",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    ...configuredOrigins.split(",").map(origin => origin.trim()).filter(Boolean)
+  ]);
+}
 
 function corsHeaders(req: Request) {
   const origin = req.headers.get("Origin") || "";
   return {
-    ...(ALLOWED_ORIGINS.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(allowedOrigins().has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Headers": "apikey, content-type",
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Vary": "Origin",
@@ -28,7 +32,7 @@ async function sha256(value: string) {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     const origin = req.headers.get("Origin") || "";
-    if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("forbidden", { status: 403, headers: corsHeaders(req) });
+    if (origin && !allowedOrigins().has(origin)) return new Response("forbidden", { status: 403, headers: corsHeaders(req) });
     return new Response(null, { status: 204, headers: corsHeaders(req) });
   }
   if (req.method !== "GET") return reply({ error: "method_not_allowed" }, 405, req);

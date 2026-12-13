@@ -2,7 +2,7 @@
 -- Run only against the isolated local Supabase database via supabase test db.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 insert into auth.users (
   id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -110,6 +110,17 @@ select is(
    where id='72000000-0000-4000-8000-000000000001'),
   'test-provider-transaction-001',
   'provider transaction identifier is persisted'
+);
+
+update public.pb_payment_intents
+set metadata = coalesce(metadata, '{}'::jsonb) || '{"refundReview":{"source":"pgtap-test"}}'::jsonb
+where id='72000000-0000-4000-8000-000000000001';
+
+select throws_ok(
+  $test$update public.pb_payment_intents set status='paid' where id='72000000-0000-4000-8000-000000000001'$test$,
+  'P0001',
+  'refund_review_blocks_automatic_reposting',
+  'refund-reviewed payment intents cannot be reposted as paid'
 );
 
 select throws_ok(
