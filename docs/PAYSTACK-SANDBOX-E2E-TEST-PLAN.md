@@ -47,12 +47,14 @@ If any check cannot be confirmed, mark the run **BLOCKED** rather than guessing.
 ### C. Webhook authenticity and replay safety
 
 - [x] A valid signed sandbox webhook is accepted into the webhook inbox (one hosted `charge.success` event is recorded as signature-verified and processed).
-- [ ] An invalid signature is rejected and does not create a processable payment event.
-- [ ] Re-delivering the same provider event does not create a second ledger posting.
+- [x] An invalid signature was rejected with HTTP 401 `invalid_webhook_signature` in an owner-run sandbox request test. The request was not accepted as a valid signed event.
+- [ ] Re-delivering the same valid signed provider event to the endpoint does not create a second ledger posting. **NOT RUN at endpoint level.**
 - [ ] A webhook with a mismatched provider transaction ID is not treated as a successful payment.
 - [ ] An unsupported event type is safely ignored.
 - [ ] A delayed or temporarily unavailable provider verification is retried through the retry queue; it does not become paid prematurely.
 - [ ] A stale processing claim can be recovered without double-processing.
+
+**Duplicate-protection evidence (limited):** a unique database index exists on provider code, environment and provider event ID. A direct database-level duplicate insert test left only the original inbox row. This does not prove that a valid signed webhook replay has been exercised through the live endpoint.
 
 ### D. Provider verification and ledger integrity
 
@@ -83,6 +85,13 @@ Where the sandbox provider permits these cases, exercise or use controlled test 
 - [ ] Ledger posting failure after provider success: payment is visibly flagged for reconciliation; no false success is shown.
 
 If a negative case cannot be generated safely with provider sandbox tools, mark it **NOT RUN**. Do not alter hosted financial records manually to simulate success.
+
+## Scheduler and reconciliation observations (2026-12-13)
+
+- Supabase function logs showed 55 POST calls to `process-paystack-webhook` at five-minute intervals during the observed 09:00–13:30 UTC window; all returned HTTP 200.
+- The hosted database contains 2 completed reconciliation runs. Each run recorded 2 matched items and 0 exceptions (4 matched items total across both runs).
+- The hosted database contains 2 paid intents, 2 posted ledger transactions and 4 ledger entries; both transactions are balanced.
+- These observations show processor invocations and reconciliation outcomes in the observed window. They do not independently prove every retry/recovery edge case or valid signed endpoint replay.
 
 ## Evidence record
 
@@ -129,13 +138,17 @@ Stop the run and mark it **FAIL** or **BLOCKED** if the environment might be liv
 
 **PARTIAL — hosted sandbox evidence exists, but the complete negative/replay/retry matrix is not yet recorded.**
 
-Read-only verification on 2026-12-12 found:
-- One hosted Paystack `charge.success` webhook with `signature_verified = true`, `status = processed`, and one processing attempt.
-- The linked payment intent is `paid`; reference, amount and currency all match the webhook's provider data.
-- That intent has one linked posted ledger journal, and its debit and credit totals balance.
-- The hosted database currently contains two posted ledger journals, and both are balanced.
-- No invalid-signature rows were found in the inbox. This is not proof that an invalid-signature request was actively tested; that case remains NOT RUN.
+Read-only hosted evidence checked on 2026-12-13:
+- Two paid Paystack sandbox intents exist.
+- One hosted `charge.success` webhook is recorded as signature-verified and processed; the other payment was confirmed through manual provider verification.
+- Both posted ledger transactions are balanced (2 transactions, 4 entries).
+- Two reconciliation runs completed, each with 2 matched items and 0 exceptions (4 matched items total).
+- An owner-run invalid-signature request returned HTTP 401 `invalid_webhook_signature`.
+- A database uniqueness constraint covers provider code, environment and provider event ID. A direct database-level duplicate insert test left one inbox row; a valid signed replay through the endpoint remains NOT RUN.
+- Supabase logs showed 55 POST calls to the processor at five-minute intervals during the observed window, all HTTP 200.
 
-Evidence context: Supabase project `rlksruiwklwgrekcsngx`. A fresh read-only database check on 2026-12-12 found 2 paid intents, 1 processed sandbox webhook with a verified signature, 2 posted ledger transactions (each with 2 entries and equal debit/credit totals), and 0 reconciliation runs. These are aggregate test records only; they do not prove the full negative/replay/retry matrix. The Cloudflare Worker deployment is currently Wrangler-sourced; no Git-connected Cloudflare Build trigger is associated with the `paybridge` Worker, so a current Git commit-to-production match is not established. Do not publish secrets or customer data in the evidence record.
+The hosted scheduler observations do not prove all retry/recovery edge cases. The hosted amount/currency mismatch, provider-timeout, live ledger-mutation rejection, valid signed endpoint replay, and merchant timeline agreement cases remain NOT RUN or unverified. GitHub Actions status on the current main commit and byte-for-byte deployed-function/repository parity are also not established here.
 
-The remaining invalid-signature, duplicate/replay, mismatch, retry/recovery and UI agreement cases are still NOT RUN. Therefore the full sandbox E2E gate remains **PARTIAL**, not passed. The repository's automated tests and successful build are separate from these hosted provider checks.
+Evidence context: Supabase project `rlksruiwklwgrekcsngx`. These are aggregate sandbox test records only; they do not prove the full negative/replay/retry matrix. Do not publish secrets or customer data in the evidence record.
+
+Therefore the full sandbox E2E gate remains **PARTIAL**, not passed. The repository's automated tests and successful build are separate from these hosted provider checks.
