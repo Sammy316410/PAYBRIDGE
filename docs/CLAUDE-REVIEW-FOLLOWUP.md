@@ -114,3 +114,26 @@ The project owner reports that Supabase leaked-password protection is available 
 - Expanded `verified_payment_posting.test.sql` to assert that a payment intent carrying `metadata.refundReview` cannot be updated back to `paid`.
 - Leaked-password protection remains a plan-tier limitation per the project owner's note; it is not classified as a code defect.
 - Server-side password minimum, recovery email/redirect, hosted webhook negative tests, reconciliation, deployed build identity and real-phone checks remain external/manual gates.
+
+
+## Hosted rollout after the `8af4603` re-audit
+
+- PR #12 merged to `main` as `75db4e3dcba67910ce2e2d350dce09b4ecddd419`.
+- The forward account-number migration was applied as hosted version `20261213062551`; rate-limit pruning migration was applied as `20261213062623`. Local migration filenames now match both hosted versions.
+- Hosted SQL smoke test generated valid Personal and Business account-number formats through `public.pb_generate_account_number`.
+- Hosted rate-limit smoke test: first request allowed, second request rejected at a limit of one. Expiry-prune smoke test removed one expired test bucket.
+- GitHub Build check passed: Deno typecheck, `npm test`, and production Vite build.
+- Cloudflare deployment workflow run `49076894627` succeeded for main commit `75db4e3dcba67910ce2e2d350dce09b4ecddd419`; the Build check workflow run `49076894635` also succeeded.
+- Redeployed all nine browser-facing functions with the configurable CORS implementation. Current active versions: `create-fiat-checkout` v8, `list-fiat-intents` v7, `list-paystack-banks` v6, `merchant-ledger` v4, `merchant-reconciliation` v7, `paystack-sandbox-transfer` v4, `verify-fiat-checkout` v10, `verify-payment-event` v7, and `get-public-payment` v4.
+- Deployed source inspection confirms `PAYBRIDGE_ALLOWED_ORIGINS` is read by both authenticated checkout and public payment lookup handlers. Production Worker and localhost origins are built-in; add any Cloudflare preview origin explicitly to this Supabase Edge Function environment variable before testing preview browser calls.
+- The new pgTAP regression files are committed, but the SQL pgTAP suite has not been executed in CI or against hosted production data. The hosted SQL smoke tests above are separate checks and do not substitute for the complete SQL suite.
+
+## Remaining external checks after the re-audit fix
+
+1. Set `PAYBRIDGE_ALLOWED_ORIGINS` in Supabase Edge Function secrets if preview deployments need browser access; exact preview origins must be supplied, not wildcarded.
+2. Set the Supabase Auth server-side minimum password length in the Dashboard; the frontend eight-character check is not a server-side policy.
+3. Test the recovery email and redirect allowlist.
+4. Run hosted sandbox webhook invalid-signature, replay, amount, currency and reference mismatch tests.
+5. Run a hosted reconciliation and verify the deployed `/build-info.json` commit.
+6. Test the public payment page and the complete Personal and Business signup flows on a real device.
+7. Execute the pgTAP SQL suite against the isolated local Supabase database.
