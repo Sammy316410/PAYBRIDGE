@@ -78,7 +78,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   async function lookupRecipient() {
     setError("");
     if(route==="paybridge") {
-      if(!/^\d{10}$/.test(transfer.account)) { setError("Enter a valid 10-digit PAYBRIDGE Global Account Number."); setResolved(null); return; }
+      if(!/^\d{10}$/.test(transfer.account)) { setError("Enter the 10-digit sample number shown below. This is a demo lookup only."); setResolved(null); return; }
       if(transfer.account!==DEMO_PGAN) { setError("This demo only recognises the fixed sample recipient shown below. No live account lookup is available."); setResolved(null); return; }
       setResolved({...DEMO_RECIPIENT,account:transfer.account,verified:true});
       return;
