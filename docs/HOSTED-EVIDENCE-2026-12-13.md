@@ -25,6 +25,10 @@ On `main` commit `544d7ea7a3131a43dfed13b9008ac2cafccf9fad`:
 - Cloudflare deployment workflow completed successfully.
 - Combined commit status still reports a failed legacy Vercel check. Vercel is not the deployment target; do not claim all status contexts are green.
 
+On final-audit PR #14 commit `f77405074aaf64f534863c2aa22ec0f6e9de24b3`:
+- GitHub Actions Build check passed: Deno Edge Function type-check, `npm test` (**84 passed, 0 failed**), and `npm run build` all succeeded.
+- This is PR CI evidence. It does not mean the branch has been merged or deployed to production.
+
 ## Not verified yet
 
 - Valid signed duplicate webhook replay through the hosted endpoint.
