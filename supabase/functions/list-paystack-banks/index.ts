@@ -2,10 +2,11 @@ import { withSupabase } from "npm:@supabase/server";
 import { normalizePaystackBankDirectory } from "../_shared/paystack-banks.js";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://paybridge.samuelobinna31.workers.dev",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Content-Type": "application/json"
+  "Content-Type": "application/json",
+  "Vary": "Origin"
 };
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
