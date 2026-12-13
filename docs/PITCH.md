@@ -22,13 +22,13 @@ A browser redirect or customer-submitted payload can never mark a payment as pai
 Most demos only show the happy path. This one starts by trying to fool the product.
 1. **Fool it.** Create a request and do not pay it. Open it and press **Verify provider payment**. Paystack reports it is not paid, so PAYBRIDGE refuses to mark it paid. A screenshot or a success page cannot change that.
 2. **Pay it.** Show a request already paid with a Paystack test card. It is marked verified only after the server-side provider check.
-3. **Prove it.** Open **Ledger**: equal debit and credit totals. Open **Reconciliation**: 2 of 2 payments matched, 0 exceptions.
+3. **Prove it.** Open **Ledger**: equal debit and credit totals. Open **Reconciliation**: two completed reconciliation runs, with two matched items per run and zero exceptions.
 
 ## 90-second script
 - **0-10s, hook:** "A customer says 'I've paid' and sends a screenshot. How does a business know? PAYBRIDGE, in sandbox mode, answers that."
 - **10-30s, fool it:** On the Business dashboard, open an unpaid request and press Verify provider payment. "Paystack says unpaid, so PAYBRIDGE will not mark it paid. No screenshot or redirect can."
-- **30-50s, pay it:** Show a paid request. "Verified against Paystack's API: reference, currency and exact amount. The signed webhook is authenticated, and replays are blocked."
-- **50-72s, prove it:** Open Ledger, point to equal debits and credits. Open Reconciliation: "2 of 2 matched, 0 exceptions."
+- **30-50s, pay it:** Show a paid request. "Verified against Paystack's API: reference, currency and exact amount. Signed webhooks are authenticated, and database-level duplicate event protection is enforced."
+- **50-72s, prove it:** Open Ledger, point to equal debits and credits. Open Reconciliation: "There are two completed runs, with two matched items per run and zero exceptions."
 - **72-80s, honest scope and mobile:** Flip to the phone. "The Personal wallet, transfers and gift cards are simulations. No real money moves."
 - **80-90s, next:** "Next we validate this with real merchants, then look at licensed partners for payouts and KYB. Don't trust the screenshot. Verify the payment."
 
@@ -42,14 +42,15 @@ Most demos only show the happy path. This one starts by trying to fool the produ
 
 ## Evidence you may state (hosted sandbox, checked 2026-12-13)
 - 2 paid Paystack sandbox payments; 2 posted ledger transactions with 4 entries, all balanced.
-- Reconciliation has run: 2 completed runs, all items matched, 0 exceptions.
-- An invalid webhook signature returns HTTP 401.
-- A database uniqueness constraint allows only one stored copy of a provider event.
-- The retry scheduler calls the processor every five minutes with HTTP 200 responses.
+- Reconciliation: 2 completed runs, each with 2 matched items and 0 exceptions (4 matched items total across both runs).
+- An invalid webhook signature returned HTTP 401 in an owner-run test.
+- A database uniqueness constraint enforces one stored copy per provider code, environment and provider event ID; a database-level duplicate insert test left one row.
+- The retry scheduler generated 55 processor POST calls at five-minute intervals, all HTTP 200, in the observed log window.
 - One of the two payments came through a signed webhook; the other was confirmed through manual provider verification.
 
 ## Do not claim
 - That both payments arrived by webhook.
-- That a valid signed webhook replay has been tested at the endpoint. It has not.
+- That a valid signed webhook replay has been tested end-to-end at the endpoint. It has not.
+- That database-level duplicate protection proves endpoint replay behaviour.
 - Live payments, bank payouts, settlement, FX, custody, KYC/KYB or blockchain-verified crypto.
 - That this is a licensed or production-ready payment gateway.
