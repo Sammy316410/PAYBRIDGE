@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { ShieldCheck, Fingerprint, Globe2, LockKeyhole, Smartphone, AlertTriangle, CheckCircle2, X } from "lucide-react";
 import "./security-center.css";
-import { generateDemoGlobalAccountNumber, getMarketProfile } from "./lib/global-profile.js";
+import { getMarketProfile } from "./lib/global-profile.js";
 
-export default function SecurityCenter({ open, onClose, demoPinConfigured = false, onSetDemoPin }) {
+export default function SecurityCenter({ open, onClose, profile, demoPinConfigured = false, onSetDemoPin }) {
   const [country, setCountry] = useState("NG");
   const [accountType, setAccountType] = useState("individual");
-  const [demoAccountNumber] = useState(() => generateDemoGlobalAccountNumber());
   const [kycStatus, setKycStatus] = useState("Not started");
   const [pinEntry, setPinEntry] = useState("");
   const [pinConfirm, setPinConfirm] = useState("");
