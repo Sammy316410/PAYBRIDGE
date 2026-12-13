@@ -40,9 +40,9 @@ Deno.serve(async (req: Request) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   if (!supabaseUrl || !serviceKey) return reply({ error: "payment_service_unavailable" }, 503, req);
 
-  const clientIp = req.headers.get("cf-connecting-ip")?.trim()
-    || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || "";
+  // Only trust the Cloudflare-provided client address. x-forwarded-for is
+  // caller-controlled in some deployment paths and must not key public limits.
+  const clientIp = req.headers.get("cf-connecting-ip")?.trim() || "";
   if (!clientIp) return reply({ error: "rate_limit_identity_unavailable" }, 503, req);
   const keyHash = await sha256(clientIp);
   const serviceHeaders = {
