@@ -47,14 +47,13 @@ If any check cannot be confirmed, mark the run **BLOCKED** rather than guessing.
 ### C. Webhook authenticity and replay safety
 
 - [x] A valid signed sandbox webhook is accepted into the webhook inbox (one hosted `charge.success` event is recorded as signature-verified and processed).
-- [x] An invalid signature was rejected with HTTP 401 `invalid_webhook_signature` in an owner-run sandbox request test. The request was not accepted as a valid signed event.
-- [ ] Re-delivering the same valid signed provider event to the endpoint does not create a second ledger posting. **NOT RUN at endpoint level.**
+- [x] An invalid signature is rejected and does not create a processable payment event (owner-run 2026-12-13: HTTP 401 `invalid_webhook_signature`; not independently reproduced).
+- [x] Database-level duplicate protection: a unique index on provider code, environment and provider event id allows one stored copy of an event (owner-run insert test 2026-12-13; index confirmed by read-only query).
+- [ ] Re-delivering the same valid signed provider event to the endpoint does not create a second ledger posting (**NOT RUN** at endpoint level).
 - [ ] A webhook with a mismatched provider transaction ID is not treated as a successful payment.
 - [ ] An unsupported event type is safely ignored.
 - [ ] A delayed or temporarily unavailable provider verification is retried through the retry queue; it does not become paid prematurely.
 - [ ] A stale processing claim can be recovered without double-processing.
-
-**Duplicate-protection evidence (limited):** a unique database index exists on provider code, environment and provider event ID. A direct database-level duplicate insert test left only the original inbox row. This does not prove that a valid signed webhook replay has been exercised through the live endpoint.
 
 ### D. Provider verification and ledger integrity
 
@@ -85,13 +84,6 @@ Where the sandbox provider permits these cases, exercise or use controlled test 
 - [ ] Ledger posting failure after provider success: payment is visibly flagged for reconciliation; no false success is shown.
 
 If a negative case cannot be generated safely with provider sandbox tools, mark it **NOT RUN**. Do not alter hosted financial records manually to simulate success.
-
-## Scheduler and reconciliation observations (2026-12-13)
-
-- Supabase function logs showed 55 POST calls to `process-paystack-webhook` at five-minute intervals during the observed 09:00–13:30 UTC window; all returned HTTP 200.
-- The hosted database contains 2 completed reconciliation runs. Each run recorded 2 matched items and 0 exceptions (4 matched items total across both runs).
-- The hosted database contains 2 paid intents, 2 posted ledger transactions and 4 ledger entries; both transactions are balanced.
-- These observations show processor invocations and reconciliation outcomes in the observed window. They do not independently prove every retry/recovery edge case or valid signed endpoint replay.
 
 ## Evidence record
 
@@ -136,19 +128,16 @@ Stop the run and mark it **FAIL** or **BLOCKED** if the environment might be liv
 
 ## Current status
 
-**PARTIAL — hosted sandbox evidence exists, but the complete negative/replay/retry matrix is not yet recorded.**
+**PARTIAL — hosted sandbox evidence exists, but the complete negative/replay matrix is not yet recorded.**
 
-Read-only hosted evidence checked on 2026-12-13:
-- Two paid Paystack sandbox intents exist.
-- One hosted `charge.success` webhook is recorded as signature-verified and processed; the other payment was confirmed through manual provider verification.
-- Both posted ledger transactions are balanced (2 transactions, 4 entries).
-- Two reconciliation runs completed, each with 2 matched items and 0 exceptions (4 matched items total).
-- An owner-run invalid-signature request returned HTTP 401 `invalid_webhook_signature`.
-- A database uniqueness constraint covers provider code, environment and provider event ID. A direct database-level duplicate insert test left one inbox row; a valid signed replay through the endpoint remains NOT RUN.
-- Supabase logs showed 55 POST calls to the processor at five-minute intervals during the observed window, all HTTP 200.
+See `docs/HOSTED-EVIDENCE-2026-12-13.md` for the dated evidence table with the source of each item. Summary as of 2026-12-13:
+- Supabase project `rlksruiwklwgrekcsngx`: 2 paid intents, 10 cancelled intents, 1 processed sandbox webhook with a verified signature, 2 posted ledger transactions (4 entries, all balanced).
+- Reconciliation has run: 2 completed runs, each with 2 matched items and 0 exceptions.
+- Retry scheduler: Supabase function logs show a POST to `process-paystack-webhook` every five minutes, all HTTP 200 (09:00-13:30 UTC).
+- Invalid webhook signature: HTTP 401 (owner-run, not independently reproduced).
+- Database duplicate-event protection: verified. Endpoint-level replay of a valid signed webhook: **NOT RUN**.
+- Mismatch, retry/recovery and UI agreement cases on the hosted project: **NOT RUN**.
 
-The hosted scheduler observations do not prove all retry/recovery edge cases. The hosted amount/currency mismatch, provider-timeout, live ledger-mutation rejection, valid signed endpoint replay, and merchant timeline agreement cases remain NOT RUN or unverified. GitHub Actions status on the current main commit and byte-for-byte deployed-function/repository parity are also not established here.
+The Cloudflare Worker deployment is Wrangler-sourced; no Git-connected Cloudflare Build trigger is associated with the `paybridge` Worker, so a current Git commit-to-production match is not established by that route. Do not publish secrets or customer data in the evidence record.
 
-Evidence context: Supabase project `rlksruiwklwgrekcsngx`. These are aggregate sandbox test records only; they do not prove the full negative/replay/retry matrix. Do not publish secrets or customer data in the evidence record.
-
-Therefore the full sandbox E2E gate remains **PARTIAL**, not passed. The repository's automated tests and successful build are separate from these hosted provider checks.
+The full sandbox E2E gate therefore remains **PARTIAL**, not passed. The repository's automated tests and successful build are separate from these hosted provider checks.
