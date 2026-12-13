@@ -2,10 +2,12 @@ import { requireBusinessAccount } from "../_shared/merchant-auth.ts";
 import { withSupabase } from "npm:@supabase/server";
 import { consumeUserRateLimit } from "../_shared/rate-limit.ts";
 
+const corsHeaders = { "Access-Control-Allow-Origin": "https://paybridge.samuelobinna31.workers.dev", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Vary": "Origin" };
+
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }
   });
 }
 
@@ -40,8 +42,7 @@ function classify(intent: any, provider: any, ledger: any) {
   return { finding: "matched", details: { providerStatus: status } };
 }
 
-export default {
-  fetch: withSupabase({ auth: "user" }, async (req, ctx) => {
+const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
     if (!merchantId) return reply({ error: "unauthorized" }, 401);
   const accountAccess = await requireBusinessAccount(ctx, merchantId);
@@ -147,5 +148,11 @@ export default {
       exceptions, byFinding: counts,
       nextOffset: results.length === limit ? offset + results.length : null
     });
-  })
+  });
+
+export default {
+  fetch(req: Request) {
+    if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+    return handler(req);
+  }
 };
