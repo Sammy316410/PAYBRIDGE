@@ -9,7 +9,7 @@ create table if not exists public.merchant_profiles (
   user_id uuid primary key references auth.users(id) on delete cascade,
   business_name text not null,
   contact_email text,
-  account_type text not null default 'business' check (account_type in ('personal','business')),
+  account_type text not null default 'business',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
