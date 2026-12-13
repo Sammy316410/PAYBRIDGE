@@ -29,7 +29,7 @@ export default function SecurityCenter({ open, onClose, profile, demoPinConfigur
 
         <section className="sc-account">
           <div className="sc-account-icon"><Globe2 size={20}/></div>
-          <div><span>DEMO GLOBAL ACCOUNT NUMBER</span><strong>{demoAccountNumber.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3")}</strong><small>Random demo identifier only · Not assigned, reserved or transferable</small></div>
+          <div><span>ACCOUNT NUMBER</span><strong>{profile?.account_number ? String(profile.account_number) : "Not assigned"}</strong><small>{profile?.account_number ? "Account number assigned to this business profile" : "No account number is assigned to this profile."}</small></div>
           <span className="sc-status">DEMO</span>
         </section>
 
