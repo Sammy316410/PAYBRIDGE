@@ -47,7 +47,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     return reply({
       intentId: intent.id,
       reference: intent.reference,
-      status: "reconciliation_pending",
+      status: intent.status,
       accepted: false,
       manualReviewRequired: true,
       error: "refund_review_manual_only_no_automatic_reposting"
