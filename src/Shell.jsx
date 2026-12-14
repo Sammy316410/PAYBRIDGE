@@ -3,7 +3,7 @@ import App from "./App.jsx";
 import SellerHome from "./SellerHome.jsx";
 import "./shell.css";
 
-// Payment links open first. Every other feature stays available under "All features".
+// Payment links open first; the Operations area contains the wider merchant workspace.
 export default function Shell(props) {
   const [tab, setTab] = useState("links");
   const [openedAll, setOpenedAll] = useState(false);
