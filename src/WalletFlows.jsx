@@ -83,7 +83,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
       setResolved({...DEMO_RECIPIENT,account:transfer.account,verified:true});
       return;
     }
-    if(!transfer.bank || !/^\\d{6,17}$/.test(transfer.account)) {
+    if(!transfer.bank || !/^\d{6,17}$/.test(transfer.account)) {
       setError("Choose a destination bank and enter a valid sample account number.");
       setResolved(null);
       return;
