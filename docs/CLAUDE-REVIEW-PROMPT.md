@@ -7,10 +7,10 @@ Act as a skeptical Zura Hack fintech/payments judge and a senior engineer. Re-ru
 ## Review areas
 1. **Repository identity and product clarity:** Is the README/package identity accurate? Does the product description distinguish the merchant payment-collection and verification workflow from simulated personal tools?
 2. **Cloudflare release:** Determine whether the deployed `paybridge` Worker can be tied to this exact Git commit. Distinguish a Wrangler deployment from a Git-connected Cloudflare Build. Do not infer commit parity from a recent deployment timestamp.
-3. **Payment evidence:** Independently inspect the sandbox payment lifecycle, webhook signature handling, provider re-verification, idempotency, ledger posting and reconciliation. Distinguish hosted evidence from unit tests. The current documented evidence is 2 paid sandbox intents, 1 processed signature-verified sandbox webhook, 2 posted balanced ledger transactions, and 0 reconciliation runs. Verify these claims if access permits.
+3. **Payment evidence:** Independently inspect the sandbox payment lifecycle, webhook signature handling, provider re-verification, idempotency, ledger posting and reconciliation. Distinguish hosted evidence from unit tests. The documented hosted evidence is 2 paid sandbox intents, 1 processed signature-verified sandbox webhook, 2 posted balanced ledger transactions, and reconciliation evidence of 2 runs / 4 matched items / 0 exceptions. The project owner also reports completing all nine Business UI checks and confirming the Personal sandbox wallet flow works. Treat those UI results as owner-reported, not independent test evidence. Verify all claims if access permits.
 4. **Mobile design and accessibility:** Inspect all relevant CSS and components, especially small text, table headers, narrow-screen overflow, touch targets, form inputs, contrast, focus states and navigation. Do not claim visual verification unless you actually render/test at mobile viewport sizes.
 5. **Security and boundaries:** Check auth/session handling, RLS, secrets exposure, webhook trust, public endpoint abuse controls and whether any route could falsely mark a payment as paid. Confirm that the app remains sandbox-only.
-6. **Functional quality:** Check Personal and Business account separation, navigation, dead buttons, forms, payment requests, receipts and error states. Clearly identify simulations and unsupported rails.
+6. **Functional quality:** Check Personal and Business account separation, distinct `PB-PER-` and `PB-BIZ-` identity models, database-backed Personal sandbox operations, ledger-backed Business balance, navigation, dead buttons, forms, payment requests, receipts and error states. Clearly identify simulations and unsupported rails.
 7. **Pitch and demo:** Evaluate the problem statement, target customer, differentiator, proof, 90-second demo sequence and unsupported claims. Be strict about traction, integrations and real-money capability.
 
 ## Pitch to evaluate
@@ -21,7 +21,7 @@ PAYBRIDGE helps businesses collect payments and verify what actually happened, w
 - Verdict: not ready / submittable / competitive.
 - P0/P1/P2 findings with file paths and line numbers.
 - Exact commands and results for checks you ran.
-- What was actually verified in the hosted sandbox vs merely inferred or unit-tested.
+- What was actually verified in the hosted sandbox vs merely inferred or unit-tested; distinguish owner-run UI checks from independent verification.
 - Cloudflare deployment commit-parity status.
 - Mobile viewport/device evidence (or state that it was not visually tested).
 - Pitch critique and a stronger, evidence-based 30-second pitch.
