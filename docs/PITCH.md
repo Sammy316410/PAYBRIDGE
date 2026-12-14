@@ -40,7 +40,7 @@ The Paystack dashboard remains the source for Paystack-side transaction informat
 - Personal balances, transfers, gift cards and utility flows are simulations; they do not move funds.
 - Hosted evidence records two paid sandbox intents and two balanced ledger transactions. One paid intent has a processed signed webhook record; the other was completed through the manual provider-verification path.
 - One owner-observed unpaid checkout remained awaiting and created no ledger entry. The invalid-signature 401 result is also owner-reported.
-- Automated tests cover exact verification matching, underpayment/overpayment, reference/currency mismatch, provider states, safe minor-unit amounts and status routing. On PR #14 head `2f4e7f81`, CI passed **87 tests** (0 failures), Deno Edge Function type-checking, and the production build; the isolated Supabase migration/pgTAP regression workflow also passed.
+- Automated tests cover exact verification matching, underpayment/overpayment, reference/currency mismatch, provider states, safe minor-unit amounts and status routing. On PR #14 head `c61c5cd` (merged to `main` as `b8a6c5f`), CI passed **87 tests** (0 failures), Deno Edge Function type-checking, and the production build; the isolated Supabase migration/pgTAP regression workflow also passed.
 - A valid signed duplicate webhook replay through the hosted endpoint, hosted mismatch/timeout cases and independent mobile review remain unverified.
 - No live payouts, settlement, FX conversion, custody or blockchain-verified crypto payments are available. PAYBRIDGE is not presented as a licensed or production-ready financial service.
 

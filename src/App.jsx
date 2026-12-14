@@ -23,6 +23,40 @@ const seedRequests = [
 const money = (value, currency = "USD") => formatCurrency(value, currency, "en-US");
 const statusLabel = { paid:"Paystack test verified", pending:"Awaiting payment", attention:"Needs review", expired:"Expired" };
 
+const reviewReasonLabels = {
+  amount_mismatch: "The amount received does not match the payment request.",
+  currency_mismatch: "The payment currency does not match the request.",
+  reference_mismatch: "The payment reference does not match this request.",
+  provider_status_not_successful: "The provider has not confirmed a successful payment.",
+  invalid_amount: "The provider returned an invalid payment amount.",
+  unsafe_amount: "The amount is outside the supported safe range.",
+  transaction_not_found: "The provider could not find this transaction.",
+  verification_unavailable: "Provider confirmation is temporarily unavailable.",
+  provider_verification_failed: "Provider confirmation could not be completed."
+};
+
+function verificationMessage(status, reasons = [], accepted = false) {
+  if (accepted) return "Provider verification passed";
+  const state = String(status || "unknown").toLowerCase();
+  if (["pending", "processing", "initiated", "queued", "awaiting"].includes(state)) {
+    return "Awaiting provider confirmation";
+  }
+  const explanations = (Array.isArray(reasons) ? reasons : [])
+    .map((reason) => {
+      const key = String(reason || "").toLowerCase();
+      if (reviewReasonLabels[key]) return reviewReasonLabels[key];
+      return key.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase()) + ".";
+    })
+    .filter(Boolean);
+  if (["review", "unknown", "underpaid", "overpaid", "reconciliation_pending"].includes(state) || explanations.length) {
+    return "Needs review: " + (explanations.length ? explanations.join(" ") : "Provider verification needs manual review.");
+  }
+  if (["failed", "cancelled", "expired"].includes(state)) {
+    return "Payment was not confirmed. Do not fulfil the order.";
+  }
+  return "Provider status: " + state.replaceAll("_", " ") + ". Do not fulfil until confirmed.";
+}
+
 function fromDbRow(row) {
   const metadata = row.metadata || {};
   const rawStatus = row.status;
@@ -51,7 +85,7 @@ function fromFiatRow(row) {
     tx: row.providerReference || "—", txHash: "", destination: "Paystack hosted checkout",
     note: "Provider-backed sandbox checkout",
     paymentUrl: `${window.location.origin}/pay/${encodeURIComponent(row.reference)}`,
-    lastCheck: row.lastProviderVerification?.reasons?.length ? "Needs review: " + row.lastProviderVerification.reasons.join(", ") : raw === "paid" || raw === "reconciled" ? "Provider verification passed" : raw === "pending" ? "Awaiting provider payment" : raw
+    lastCheck: verificationMessage(raw, row.lastProviderVerification?.reasons || [], raw === "paid" || raw === "reconciled")
   };
 }
 
@@ -124,7 +158,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
           : ["failed", "expired", "cancelled"].includes(result.status) ? "expired"
           : ["review", "unknown", "underpaid", "overpaid", "reconciliation_pending"].includes(result.status) ? "attention" : "pending";
         setRequests(prev => prev.map(item => item.reference === reference
-          ? { ...item, status: mapped, lastCheck: result.accepted ? "Provider verification passed" : (result.reasons || [result.status]).join(", ") }
+          ? { ...item, status: mapped, lastCheck: result.accepted ? "Provider verification passed" : verificationMessage(result.status, result.reasons || [], result.accepted) }
           : item));
         setNotice(result.accepted ? "Paystack confirmed the exact payment." : "Checkout returned. Provider status: " + result.status + ".");
       })
@@ -225,9 +259,9 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         const nextStatus = result.status === "paid" || result.status === "reconciled" ? "paid"
           : ["failed", "expired", "cancelled"].includes(result.status) ? "expired"
           : ["review", "underpaid", "overpaid", "reconciliation_pending"].includes(result.status) ? "attention" : "pending";
-        setRequests(prev => prev.map(r => r.id === target.id ? { ...r, status: nextStatus, lastCheck: result.accepted ? "Provider verification passed" : (result.reasons || [result.status]).join(", ") } : r));
+        setRequests(prev => prev.map(r => r.id === target.id ? { ...r, status: nextStatus, lastCheck: result.accepted ? "Provider verification passed" : verificationMessage(result.status, result.reasons || [], result.accepted) } : r));
         setShowVerify(null);
-        setNotice(result.accepted ? "Paystack confirmed the exact payment." : "Provider status: " + result.status + ". " + (result.reasons || []).join(", "));
+        setNotice(result.accepted ? "Paystack confirmed the exact payment." : verificationMessage(result.status, result.reasons || [], result.accepted));
       } catch (error) {
         setNotice("Provider verification failed: " + error.message);
       }

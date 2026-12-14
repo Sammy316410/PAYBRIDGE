@@ -30,8 +30,13 @@ On final-audit PR #14 commit `2f4e7f81f469b97a40450b7ae092825771642d71` (2026-12
 - The production build completed with **0 CSS syntax warnings** after the truncated font imports were repaired.
 - The Supabase database regression workflow started an isolated local Supabase stack, applied the committed migrations, and completed the pgTAP suite successfully ("All tests successful.").
 - Cloudflare Workers Builds completed successfully for the PR preview. This is a preview build, not a production deployment.
-- PR #14 remains unmerged at this evidence point; no production deployment from this PR is claimed.
+- PR #14 was subsequently merged into `main` on 2026-12-14 as merge commit `b8a6c5f204d9f59cf622ce9b82e7c2abc3f2dfe3`. The PR-head checks above passed before merge; this record does not claim a separate post-merge GitHub Actions run.
 - The active `supabase-db-tests.yml` workflow runs for pushes and pull requests targeting `main`. The separate legacy `ledger-db-tests.yml` remains restricted to `paybridge-command-centre`; it is not the only database-test workflow.
+
+## Post-merge deployment observation — 2026-12-14
+
+- Cloudflare API reports the `paybridge` Worker production deployment routing 100% of traffic to one version, created at 04:46:50 UTC after the PR #14 merge.
+- The Cloudflare deployment/version metadata returned by the API does not expose the Git commit SHA. The public `/build-info.json` endpoint could not be fetched from the available verification environment. Therefore, production availability is confirmed at the Cloudflare control-plane level, but exact parity with merge commit `b8a6c5f` is **not verified**.
 
 ## Not verified yet
 
