@@ -51,3 +51,28 @@ On final-audit PR #14 commit `2f4e7f81f469b97a40450b7ae092825771642d71` (2026-12
 ## Scope
 
 PAYBRIDGE remains a sandbox prototype. Personal wallet transfers, balances, gift cards and utility actions are simulations. There are no live payouts, settlement, FX conversion, custody, or blockchain-verified crypto payments. The full hosted sandbox E2E gate remains **PARTIAL**.
+
+## Independent audit refresh — 2026-12-14
+
+A subsequent read-only Supabase query observed the following current totals:
+
+| Check | Result | Evidence source |
+|---|---:|---|
+| Paid sandbox intents | 4 | Read-only Supabase query |
+| Paid intents with ledger link | 4 of 4 | Read-only Supabase query |
+| Processed signed charge.success webhooks | 3 | Read-only Supabase query |
+| Posted ledger transactions | 11 | Read-only Supabase query |
+| Posted transactions balanced | 11 of 11 | Sum of debit and credit entries per posted transaction |
+| Ledger entries | 22 | Read-only Supabase query |
+
+The two completed reconciliation runs remain:
+- 2026-12-13 13:22 UTC: 2 items, 2 matched, 0 exceptions.
+- 2026-12-13 13:23 UTC: 2 items, 2 matched, 0 exceptions.
+
+**Important scope limitation:** the two latest paid intents were created after those reconciliation runs. The 4 matched reconciliation items therefore do not establish that all 4 currently paid intents have been reconciled. A fresh authenticated Business reconciliation run is required.
+
+The hosted invalid-signature 401 and unpaid-checkout observations remain owner-reported unless independently reproduced. A valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery, and ledger-mutation rejection remain unverified.
+
+The current production Worker is active, but exact commit parity with main commit 3a3a108 remains unverified until the deployed /build-info.json response is checked. The endpoint was inaccessible from the independent audit environment.
+
+All evidence is sandbox-only. No real funds were sent or received.
