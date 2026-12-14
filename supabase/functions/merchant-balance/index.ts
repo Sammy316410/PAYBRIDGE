@@ -86,6 +86,7 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
         const currency = accountCurrency.get(entry.account_id);
         if (!currency) continue;
         const bucket = totals.get(currency);
+        if (!bucket) continue;
         const amount = BigInt(String(entry.amount_minor || "0"));
         if (entry.direction === "credit") {
           bucket.available += amount;
