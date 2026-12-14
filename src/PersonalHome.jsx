@@ -278,8 +278,8 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
           const amountMinor=(BigInt(whole)*(10n**BigInt(digits))+BigInt((fraction+"0".repeat(digits)).slice(0,digits)||"0")).toString();
           const debit=await postPersonalWalletOperation(accessToken,{
             operation:"sandbox_transfer",amountMinor,currencyCode,
-            idempotencyKey:"pbtransfer_"+crypto.randomUUID().replaceAll("-",""),
-            reference:"PBTR"+crypto.randomUUID().replaceAll("-","").slice(0,18).toUpperCase(),
+            idempotencyKey:receipt.idempotencyKey||("pbtransfer_"+crypto.randomUUID().replaceAll("-","")),
+            reference:record.reference,
             counterparty:[record.customer,record.destination,receipt.country?BANK_COUNTRY_BY_CODE[receipt.country]?.name: ""].filter(Boolean).join(" · ").slice(0,100),
             note:record.note||"Sandbox bank transfer"
           });
