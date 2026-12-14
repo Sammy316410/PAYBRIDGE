@@ -258,6 +258,14 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
       onReceiptClose={()=>setTransferReceipt(null)}
       onComplete={async (record, receipt)=>{
         if(receipt?.kind==="transfer"){
+          if(receipt.provider==="paystack" && !["success","processed","completed"].includes(String(record.status||"").toLowerCase())){
+            const providerState=String(record.status||"unknown").toLowerCase();
+            const failed=["failed","rejected","cancelled"].includes(providerState);
+            record={...record,status:failed?"failed":"pending"};
+            receipt={...receipt,status:record.status,walletDebited:false,walletDebitStatus:"not_debited"};
+            setActivity(items=>[{id:record.id,title:"Bank transfer",detail:record.destination||record.customer,amount:Number(record.amount)||0,currency:record.currencyCode||"NGN",date:new Date().toLocaleString(),status:failed?"Transfer failed":"Transfer pending"},...items]);
+            setTransferReceipt(receipt);setAction(null);return;
+          }
           const currencyCode=String(record.currencyCode||"NGN").toUpperCase();
           if(!["NGN","USD"].includes(currencyCode)){
             throw new Error("Your personal sandbox wallet currently supports NGN and USD debits only. No balance was changed.");
