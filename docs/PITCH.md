@@ -38,10 +38,10 @@ The Paystack dashboard remains the source for Paystack-side transaction informat
 ## Honest scope and evidence
 - Paystack checkout and provider-backed payment confirmation are sandbox-only.
 - Personal balances, transfers, gift cards and utility flows are simulations; they do not move funds.
-- Hosted evidence records two paid sandbox intents and two balanced ledger transactions. One paid intent has a processed signed webhook record; the other was completed through the manual provider-verification path.
-- One owner-observed unpaid checkout remained awaiting and created no ledger entry. The invalid-signature 401 result is also owner-reported.
-- Automated tests cover exact verification matching, underpayment/overpayment, reference/currency mismatch, provider states, safe minor-unit amounts and status routing. On PR #14 head `c61c5cd` (merged to `main` as `b8a6c5f`), CI passed **87 tests** (0 failures), Deno Edge Function type-checking, and the production build; the isolated Supabase migration/pgTAP regression workflow also passed.
-- A valid signed duplicate webhook replay through the hosted endpoint, hosted mismatch/timeout cases and independent mobile review remain unverified.
+- A read-only hosted audit on 2026-12-14 found **4 paid sandbox intents**, all linked to ledger transactions; **3 processed signature-verified charge.success webhooks**; and **11 posted ledger transactions**, all balanced across 22 entries.
+- Two completed reconciliation runs each matched 2 items with 0 exceptions. These runs pre-date the two newest paid intents, so they do **not** prove all 4 currently paid intents have been reconciled. Run a fresh authenticated reconciliation before claiming full coverage.
+- The invalid-signature 401 and unpaid-checkout results remain owner-reported. A valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery and ledger-mutation rejection remain unverified.
+- Documentation PR #21 was merged to main as 3a3a108; its Build check passed dependency installation, Deno Edge Function type-checking, npm test and npm run build. The PR was documentation-only.
 - No live payouts, settlement, FX conversion, custody or blockchain-verified crypto payments are available. PAYBRIDGE is not presented as a licensed or production-ready financial service.
 
 ## One consistent 90-second demo
