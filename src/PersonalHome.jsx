@@ -244,6 +244,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
     <nav className="pb-bottom-nav" aria-label="Personal navigation">
       <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Home size={18}/><span>Home</span></button>
       <button type="button" className={activeTab === "activity" ? "active" : ""} aria-current={activeTab === "activity" ? "page" : undefined} onClick={() => setActiveTab("activity")}><Activity size={18}/><span>Activity</span></button>
+      <button type="button" className={activeTab === "me" ? "active" : ""} aria-current={activeTab === "me" ? "page" : undefined} onClick={() => setActiveTab("me")}><UserRound size={18}/><span>Me</span></button>
     </nav>
 
     {action && renderActionForm()}
