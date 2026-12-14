@@ -28,7 +28,7 @@ declare
   v_description text;
 begin
   if p_user_id is null then raise exception 'sandbox_wallet_user_required'; end if;
-  if p_operation not in ('sandbox_topup','sandbox_send','sandbox_withdrawal') then
+  if p_operation is null or p_operation not in ('sandbox_topup','sandbox_send','sandbox_withdrawal') then
     raise exception 'sandbox_wallet_operation_not_allowed';
   end if;
   if p_amount_minor is null or p_amount_minor <= 0
@@ -47,6 +47,10 @@ begin
   end if;
   if length(coalesce(p_counterparty,'')) > 100 or length(coalesce(p_note,'')) > 160 then
     raise exception 'sandbox_wallet_text_too_long';
+  end if;
+
+  if p_operation in ('sandbox_send','sandbox_withdrawal') and nullif(trim(coalesce(p_counterparty,'')),'') is null then
+    raise exception 'sandbox_wallet_counterparty_required';
   end if;
 
   if not exists (
@@ -86,8 +90,8 @@ begin
   for update;
   if found then
     if v_existing.currency_code <> v_currency
-       or v_existing.metadata->>'operation' <> p_operation
-       or v_existing.metadata->>'amountMinor' <> p_amount_minor::text then
+       or v_existing.metadata->>'operation' is distinct from p_operation
+       or v_existing.metadata->>'amountMinor' is distinct from p_amount_minor::text then
       raise exception 'sandbox_wallet_idempotency_conflict';
     end if;
     if v_existing.status <> 'posted' then
