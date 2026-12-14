@@ -40,33 +40,24 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
       return reply({ error: "business_account_required" }, 403);
     }
 
-    const { data: intents, error: intentError } = await ctx.supabaseAdmin
-      .from("pb_payment_intents")
-      .select("reference,ledger_transaction_id,created_at")
-      .eq("merchant_id", merchantId)
-      .not("ledger_transaction_id", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(50);
-    if (intentError) return reply({ error: "merchant_ledger_load_failed" }, 500);
+    const ledgerCode = "merchant:" + merchantId;
+    const { data: transactions, error: transactionError } = await ctx.supabaseAdmin
+      .from("pb_ledger_transactions")
+      .select("id,external_reference,description,currency_code,status,posted_at,created_at,metadata")
+      .eq("ledger_code", ledgerCode)
+      .eq("status", "posted")
+      .order("posted_at", { ascending: false })
+      .limit(100);
+    if (transactionError) return reply({ error: "merchant_ledger_load_failed" }, 500);
 
-    const transactionIds = [...new Set((intents || [])
-      .map((item: any) => item.ledger_transaction_id).filter(Boolean))];
+    const transactionIds = (transactions || []).map((item: any) => item.id).filter(Boolean);
     if (!transactionIds.length) return reply({ transactions: [] });
 
-    const [{ data: transactions, error: transactionError }, { data: entries, error: entriesError }] =
-      await Promise.all([
-        ctx.supabaseAdmin.from("pb_ledger_transactions")
-          .select("id,external_reference,description,currency_code,status,posted_at,created_at")
-          .in("id", transactionIds).eq("status", "posted")
-          .order("posted_at", { ascending: false }),
-        ctx.supabaseAdmin.from("pb_ledger_entries")
-          .select("transaction_id,direction,amount_minor,account:pb_ledger_accounts(account_code,account_type,currency_code)")
-          .in("transaction_id", transactionIds)
-      ]);
-    if (transactionError || entriesError) return reply({ error: "ledger_entries_load_failed" }, 500);
-
-    const referenceByTransaction = new Map((intents || [])
-      .map((item: any) => [item.ledger_transaction_id, item.reference]));
+    const { data: entries, error: entriesError } = await ctx.supabaseAdmin
+      .from("pb_ledger_entries")
+      .select("transaction_id,direction,amount_minor,account:pb_ledger_accounts(account_code,account_type,currency_code)")
+      .in("transaction_id", transactionIds);
+    if (entriesError) return reply({ error: "ledger_entries_load_failed" }, 500);
     const entriesByTransaction = new Map<string, any[]>();
     for (const entry of entries || []) {
       const list = entriesByTransaction.get(entry.transaction_id) || [];
@@ -89,7 +80,11 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
         .reduce((sum, line) => sum + BigInt(line.amountMinor), 0n);
       return {
         id: transaction.id,
-        reference: referenceByTransaction.get(transaction.id) || transaction.external_reference || "—",
+        reference: transaction.external_reference || "—",
+        operation: transaction.metadata?.operation || transaction.metadata?.provider || "payment",
+        environment: transaction.metadata?.environment || null,
+        counterparty: transaction.metadata?.counterparty || null,
+        note: transaction.metadata?.note || null,
         description: transaction.description || "Verified sandbox payment",
         currencyCode: String(transaction.currency_code || "NGN").trim(),
         status: transaction.status,
