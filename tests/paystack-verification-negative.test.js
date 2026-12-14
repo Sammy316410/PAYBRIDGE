@@ -55,12 +55,38 @@ test("Paystack verification rejects non-success provider states", () => {
   }
 });
 
-test("Paystack verification rejects unsafe, fractional and missing minor-unit amounts", () => {
+test("Paystack verification rejects unsafe, fractional, zero and missing minor-unit amounts", () => {
   for (const amount of [24999.5, Number.MAX_SAFE_INTEGER + 1, 0, null, "25,000"]) {
     const result = evaluatePaystackVerification({ ...successful, amount }, intent);
     assert.equal(result.accepted, false, String(amount));
     assert.ok(result.reasons.includes("amount_mismatch"), String(amount));
   }
+});
+
+test("Paystack verification rejects unsafe integer strings even when the intent matches", () => {
+  const unsafe = String(BigInt(Number.MAX_SAFE_INTEGER) + 1n);
+  const result = evaluatePaystackVerification(
+    { ...successful, amount: unsafe },
+    { ...intent, amount_minor: unsafe }
+  );
+  assert.equal(result.accepted, false);
+  assert.deepEqual(result.reasons, ["amount_mismatch"]);
+});
+
+test("a provider success with an exact amount, reference and currency resolves to paid", () => {
+  assert.deepEqual(
+    resolvePaystackIntentStatus("success", "pending", true),
+    { status: "paid", outcome: "payment_verified", terminal: true }
+  );
+});
+
+test("a provider success with an amount mismatch resolves to review, never paid", () => {
+  const evaluation = evaluatePaystackVerification({ ...successful, amount: 25001 }, intent);
+  assert.equal(evaluation.accepted, false);
+  assert.deepEqual(
+    resolvePaystackIntentStatus("success", "pending", evaluation.accepted),
+    { status: "review", outcome: "payment_requires_review", terminal: true }
+  );
 });
 
 test("failed provider payments become failed and terminal", () => {
