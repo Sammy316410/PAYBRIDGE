@@ -26,7 +26,7 @@ function toMinorUnits(value,currency){
 function operationLabel(op){
   return ({sandbox_receive:"Money received",sandbox_topup:"Wallet funding",sandbox_send:"PAYBRIDGE send",sandbox_transfer:"Bank transfer",sandbox_withdrawal:"Withdrawal"})[op]||"Wallet activity";
 }
-export default function PersonalWalletPanel({accessToken,currency="NGN",accountNumber="",onTransferToBanks}){
+export default function PersonalWalletPanel({accessToken,currency="NGN",accountNumber="",onTransferToBanks,refreshSignal=0}){
   const [wallet,setWallet]=useState({balances:[],transactions:[]});
   const [loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[visible,setVisible]=useState(true);
   const [action,setAction]=useState(""),[amount,setAmount]=useState(""),[counterparty,setCounterparty]=useState("");
@@ -40,6 +40,7 @@ export default function PersonalWalletPanel({accessToken,currency="NGN",accountN
     finally{setLoading(false);setRefreshing(false);}
   },[accessToken]);
   useEffect(()=>{refresh(false);},[refresh]);
+  useEffect(()=>{if(refreshSignal>0)refresh(true);},[refreshSignal,refresh]);
   const balanceRow=useMemo(()=>wallet.balances?.find(x=>x.currencyCode===currency)||wallet.balances?.find(x=>x.currencyCode==="NGN"),[wallet.balances,currency]);
   const balance=balanceRow?formatCurrency(fromMinorUnits(balanceRow.availableMinor,balanceRow.currencyCode),balanceRow.currencyCode,balanceRow.currencyCode==="NGN"?"en-NG":"en-US"):formatCurrency(0,currency,currency==="NGN"?"en-NG":"en-US");
   function open(op){setAction(op);setAmount("");setCounterparty("");setNote("");setSource(SOURCES[0]);setError("");setSuccess("");}
