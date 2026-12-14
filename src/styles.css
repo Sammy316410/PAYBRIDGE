@@ -186,3 +186,6 @@
 /* Final touch-target and exception-text polish. */
 .row-more{min-width:44px;min-height:44px;display:inline-grid;place-items:center}
 .review-reason{font-size:12px;line-height:1.45}
+
+
+.network-note{display:block;max-width:190px;margin-top:4px;color:#667085;font-size:12px;line-height:1.35;white-space:normal}
