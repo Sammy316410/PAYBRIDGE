@@ -177,7 +177,7 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
         <p>Create a payment link, let your customer pay through Paystack sandbox, then confirm the provider result before fulfilling the order.</p>
       </section>
 
-      <section className="seller-flow" aria-label="Payment verification flow"><span>1. Create link</span><i>→</i><span>2. Customer pays</span><i>→</i><span>3. Verify with provider</span><i>→</i><span>4. Record and reconcile</span></section>
+      <section className="seller-flow" aria-label="Payment verification flow"><span>1. Create link</span><i>→</i><span>2. Customer pays</span><i>→</i><span>3. Webhook + server verify</span><i>→</i><span>4. Ledger + reconciliation</span></section>
 
       <section className="totals" aria-label="Payment overview">
         <div className="total-card total-primary">
