@@ -181,3 +181,8 @@
  .wallet-process-strip>div{align-items:flex-start}
 }
 @media(max-width:380px){.wallet-process-strip b{font-size:12px}.wallet-process-strip>div{padding:8px}}
+
+
+/* Final touch-target and exception-text polish. */
+.row-more{min-width:44px;min-height:44px;display:inline-grid;place-items:center}
+.review-reason{font-size:12px;line-height:1.45}
