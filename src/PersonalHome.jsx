@@ -271,7 +271,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
             throw new Error("Your personal sandbox wallet currently supports NGN and USD debits only. No balance was changed.");
           }
           const raw=String(record.amount||"").trim();
-          if(!/^\\d+(\\.\\d+)?$/.test(raw)) throw new Error("The transfer amount is invalid. No balance was changed.");
+          if(!/^\d+(\.\d+)?$/.test(raw)) throw new Error("The transfer amount is invalid. No balance was changed.");
           const digits=currencyFractionDigits(currencyCode);
           const [whole,fraction=""]=raw.split(".");
           if(fraction.length>digits) throw new Error("The amount has too many decimal places. No balance was changed.");
