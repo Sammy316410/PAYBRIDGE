@@ -11,14 +11,14 @@ This plan records observed evidence separately from code-level coverage and owne
 | Invalid webhook signature | Passed (owner-run) | Hosted webhook returned HTTP 401 with `invalid_webhook_signature` for an invalid signature. |
 | Duplicate event storage | Passed at database level | Unique constraint covers `provider_code`, `environment` and `provider_event_id`. Repeated test insert retained one row; temporary test row was removed. A valid signed replay through the deployed HTTP endpoint is still outstanding. |
 | Amount mismatch | Automated coverage reported passing | The latest documented PR-head Build check reports 87 passing tests. Underpayment and overpayment cases were seen in the broader verification suite, including simulated crypto-verification coverage. Paystack verification has an underpayment test and exact amount equality in code; a dedicated Paystack overpayment test is still needed. |
-| Hosted reconciliation | Passed (owner-run; independently reported in audit) | Latest batch reported 2 matched and 0 exceptions. Audit reported 2 runs, 4 items, all matched. |
+| Hosted reconciliation | Partial | Two completed runs on 2026-12-13 each covered 2 items; all 4 recorded items matched with 0 exceptions. These runs pre-date the two newest paid intents, so they do not establish reconciliation coverage of all 4 currently paid intents. |
 | Retry scheduler | Invocation evidence verified in audit | Supabase logs showed 55 POST calls to `process-paystack-webhook` between 09:00 and 13:30 UTC at five-minute intervals, all HTTP 200. This demonstrates successful processor invocations, not every retry/recovery scenario. |
-| Ledger integrity | Passed in audit | Audit found 2 transactions and 4 entries, with no unbalanced transaction. |
+| Ledger integrity | Passed in read-only audit | 11 posted transactions and 22 entries; all 11 posted transactions have equal debit and credit totals. |
 | Personal wallet UI | Owner-reported pass | Project owner reports the Personal sandbox wallet flow works. This does not independently verify every edge case or production-money capability. |
 | Business journey UI | Owner-reported pass | Project owner confirms all nine Business checks passed, including sandbox checkout, payment verification, ledger balance update and persistence after refresh. Independent visual review remains outstanding. |
 | Mobile layout | Owner-reported pass | Owner reports Personal and Business screens work on mobile. Independent visual review remains outstanding. |
 | CI on prior baseline | Passed | Build check, Cloudflare deployment and Supabase database regression runs succeeded for commit `8f55f8b6190ebaa7ecce170ff15914018482076d`. |
-| CI on documentation update | Pending | This documentation refresh must pass the Build check and selected Cloudflare deployment workflow before merge. |
+| CI on documentation PR #21 | Passed | Documentation PR #21 merged to main as 3a3a108; Build check passed dependency installation, Deno type-checking, npm test and npm run build. No application deployment was required for the docs-only change. |
 
 ## Remaining checks before submission
 
@@ -35,7 +35,7 @@ This plan records observed evidence separately from code-level coverage and owne
 2. Create a small sandbox payment request and show its unique reference.
 3. Complete the hosted Paystack test checkout.
 4. Return to PAYBRIDGE and show provider verification.
-5. Open Reconciliation and show the latest successful batch (2 matched, 0 exceptions).
+5. Open Reconciliation and show the latest recorded batch (2 matched, 0 exceptions) and state clearly that the two newest paid intents still need a fresh reconciliation.
 6. Open Ledger and show the posted journal with equal debit and credit totals.
 7. Briefly show the Personal preview and clearly identify its balance and money-movement actions as simulations.
 8. Close by stating that PAYBRIDGE is a sandbox prototype, not a live financial service.
@@ -43,3 +43,13 @@ This plan records observed evidence separately from code-level coverage and owne
 ## Evidence language
 
 Use “verified” only for checks with observed endpoint, database, log or CI evidence. Attribute owner-run UI checks to the project owner. Do not claim a valid signed endpoint replay is complete until the deployed endpoint has actually been replayed and the ledger checked afterward.
+
+## Independent audit refresh — 2026-12-14
+
+Current read-only hosted database totals:
+- 4 paid sandbox intents; all 4 have ledger links.
+- 3 processed charge.success webhook events with signature_verified = true.
+- 11 posted ledger transactions and 22 entries; all 11 posted transactions balance.
+- 2 completed reconciliation runs, each with 2 matched items and 0 exceptions. Both runs pre-date the two newest paid intents, so the full set of 4 paid intents has not yet been reconciled.
+
+The deployed /build-info.json response still needs a manual check to confirm it reports 3a3a108. Production Worker activity alone does not prove exact Git commit parity.
