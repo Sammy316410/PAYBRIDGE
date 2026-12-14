@@ -21,8 +21,15 @@ function paymentLabel(item, demoMode) {
     return ["paid", "Simulated payment · No funds moved"];
   }
   if (isPaid(item)) return ["paid", "Paystack test payment verified · Sandbox only"];
-  if (isDead(item)) return ["dead", "Failed or expired · Do not fulfil"];
-  if (isReview(item)) return ["review", "Needs review · Do not fulfil yet"];
+  if (item.status === "failed") return ["dead", "Failed · Do not fulfil"];
+  if (item.status === "expired") return ["dead", "Expired · Link is no longer payable"];
+  if (item.status === "cancelled") return ["dead", "Cancelled · Do not fulfil"];
+  if (isReview(item)) {
+    const reasons = item.lastProviderVerification?.reasons || [];
+    const labels = { amount_mismatch:"Amount mismatch", currency_mismatch:"Currency mismatch", reference_mismatch:"Reference mismatch", provider_status_not_successful:"Provider has not confirmed success", transaction_not_found:"Transaction not found", verification_unavailable:"Provider verification unavailable" };
+    const reason = reasons.map(value => labels[value] || String(value).replaceAll("_"," ")).join(" · ");
+    return ["review", reason ? "Needs review · " + reason : "Needs review · Do not fulfil yet"];
+  }
   return ["waiting", "Awaiting provider confirmation · Do not fulfil yet"];
 }
 
@@ -143,7 +150,8 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
 
   const confirmed = items.filter((item) => isPaid(item) && item.currencyCode === "NGN");
   const total = confirmed.reduce((sum, item) => sum + Number(item.amount), 0);
-  const waiting = items.filter((item) => !isPaid(item) && !isDead(item)).length;
+  const waiting = items.filter((item) => ["pending", "processing", "initiated"].includes(item.status)).length;
+  const reviewCount = items.filter(isReview).length;
   const shareText = latest?.checkoutUrl
     ? "Hello " + latest.customerName + ", please complete your payment here: " + latest.checkoutUrl
     : "";
@@ -151,7 +159,7 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
   return (
     <main className="seller">
       <header className="seller-header">
-        <div className="seller-brand"><span className="seller-mark">P</span><strong>paybridge</strong></div>
+        <div className="seller-brand"><span className="seller-mark">↙</span><strong>PAYBRIDGE</strong></div>
         {!demoMode && profile?.account_number && <div className="seller-account-id"><small>BUSINESS ACCOUNT</small><b>{profile.account_number}</b></div>}
         <button type="button" className="link" onClick={demoMode ? onExitDemo : onSignOut}>
           {demoMode ? "Seller sign in" : "Sign out"}
@@ -165,9 +173,11 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
 
       <section className="seller-hero">
         <p className="seller-kicker">PAYMENT COLLECTION</p>
-        <h1>Get paid with confidence.</h1>
-        <p>Create a checkout link, share it with your customer, then verify the provider result before you fulfil an order.</p>
+        <h1>Collect payments. Verify before fulfilment.</h1>
+        <p>Create a payment link, let your customer pay through Paystack sandbox, then confirm the provider result before fulfilling the order.</p>
       </section>
+
+      <section className="seller-flow" aria-label="Payment verification flow"><span>1. Create link</span><i>→</i><span>2. Customer pays</span><i>→</i><span>3. Verify with provider</span><i>→</i><span>4. Record and reconcile</span></section>
 
       <section className="totals" aria-label="Payment overview">
         <div className="total-card total-primary">
@@ -176,16 +186,20 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
           <small>{demoMode ? "Illustrative only · Not real funds" : "Paystack test transactions only"}</small>
         </div>
         <div className="total-card">
-          <span>Awaiting / review</span>
+          <span>Awaiting provider</span>
           <b>{waiting}</b>
-          <small>Not cleared for fulfilment</small>
+          <small>Pending Paystack confirmation</small>
+        </div>
+        <div className="total-card">
+          <span>Needs review</span>
+          <b>{reviewCount}</b>
+          <small>Manual review · Do not fulfil</small>
         </div>
       </section>
 
       <form className="seller-form" onSubmit={createLink}>
         <div className="form-heading">
           <div><p className="seller-kicker">CREATE A REQUEST</p><h2>New payment link</h2></div>
-          <span className="form-step">01 / 01</span>
         </div>
         <label>Customer name
           <input required autoComplete="name" value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} placeholder="e.g. Amara Okafor" />
@@ -222,7 +236,7 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
       {notice && <p className="notice" role="status" aria-live="polite">{notice}</p>}
 
       <section className="payments-section">
-        <div className="payments-heading"><div><p className="seller-kicker">ACTIVITY</p><h2>Payment requests</h2></div><span>{items.length} total</span></div>
+        <div className="payments-heading"><div><p className="seller-kicker">ACTIVITY</p><h2>Paystack checkout requests</h2></div><span>{items.length} records</span></div>
         {loading && <div className="empty-state">Loading your payment activity…</div>}
         {!loading && !items.length && <div className="empty-state"><strong>No payment requests yet</strong><p>Create your first payment link above. New requests will appear here.</p></div>}
         <div className="payment-list">
