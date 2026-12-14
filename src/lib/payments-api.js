@@ -299,3 +299,24 @@ export async function getMerchantBalance(accessToken) {
   const data = await parseResponse(response);
   return Array.isArray(data?.balances) ? data.balances : [];
 }
+
+
+/** Post a sandbox-only business wallet operation to the server-side double-entry ledger. */
+export async function postSandboxWalletOperation(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/sandbox-wallet-operation`, {
+    method: "POST",
+    headers: headers(accessToken),
+    body: JSON.stringify({
+      operation: input.operation,
+      amountMinor: String(input.amountMinor),
+      currencyCode: String(input.currencyCode || "").toUpperCase(),
+      idempotencyKey: input.idempotencyKey,
+      reference: input.reference,
+      counterparty: input.counterparty || "",
+      note: input.note || ""
+    })
+  });
+  const data = await parseResponse(response);
+  return data?.transaction ?? data;
+}
