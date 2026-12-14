@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { listPaystackBanks } from "./lib/payments-api.js";
 import PersonalWalletPanel from "./PersonalWalletPanel.jsx";
+import WalletFlows from "./WalletFlows.jsx";
 import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directory.js";
 import {
   Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, Bolt, Check,
@@ -61,6 +62,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
   const [currency, setCurrency] = useState(() => detectCountry(profile) === "NG" ? "NGN" : "USD");
   const [activeTab, setActiveTab] = useState("home");
   const [action, setAction] = useState(null);
+  const [transferReceipt, setTransferReceipt] = useState(null);
   const [notice, setNotice] = useState("");
   const [activity, setActivity] = useState([]);
   const [form, setForm] = useState({ recipient:"", amount:"", bank:"", bankName:"", phone:"", provider:"", plan:"", email:"", message:"" });
@@ -139,6 +141,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
   }
 
   function renderActionForm() {
+    if (action === "bank") return null;
     const title = ACTION_LABELS[action] || (action === "add" ? "Add money" : "Personal service");
     return <div className="pb-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setAction(null); }}>
       <section className="pb-modal" role="dialog" aria-modal="true" aria-labelledby="pb-modal-title">
@@ -244,6 +247,27 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
     </nav>
 
     {action && renderActionForm()}
+    <WalletFlows
+      accessToken={accessToken}
+      action={action === "bank" ? "transfer" : null}
+      receipt={transferReceipt}
+      requirePin={false}
+      onClose={()=>setAction(null)}
+      onReceiptClose={()=>setTransferReceipt(null)}
+      onComplete={(record, receipt)=>{
+        setActivity(items=>[{
+          id:record.id,
+          title:"Bank transfer",
+          detail:record.destination || record.customer || "Sandbox bank transfer",
+          amount:Number(record.amount)||0,
+          currency:record.currencyCode || "NGN",
+          date:new Date().toLocaleString(),
+          status:"Demo only"
+        },...items]);
+        setTransferReceipt(receipt);
+        setAction(null);
+      }}
+    />
     {notice && <div className="pb-toast" role="status">{notice}<button onClick={()=>setNotice("")} aria-label="Dismiss"><X size={17}/></button></div>}
   </main>;
 }
