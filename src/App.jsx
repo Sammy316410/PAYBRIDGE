@@ -566,7 +566,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
             <div>
               <p className="business-balance-kicker">BUSINESS BALANCE · SANDBOX</p>
               <h2>Available balance</h2>
-              <span>Based on verified payments posted to your merchant ledger.</span>
+              <span>Based on posted, balanced entries in your business ledger.</span>
             </div>
             <button type="button" className="business-balance-refresh" onClick={refreshMerchantBalance} disabled={loadingBalances}>
               <Activity size={15}/>{loadingBalances ? "Refreshing…" : "Refresh balance"}
