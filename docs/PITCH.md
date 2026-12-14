@@ -42,6 +42,7 @@ The Paystack dashboard remains the source for Paystack-side transaction informat
 - Two completed reconciliation runs each matched 2 items with 0 exceptions. These runs pre-date the two newest paid intents, so they do **not** prove all 4 currently paid intents have been reconciled. Run a fresh authenticated reconciliation before claiming full coverage.
 - The invalid-signature 401 and unpaid-checkout results remain owner-reported. A valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery and ledger-mutation rejection remain unverified.
 - Documentation PR #21 was merged to main as 3a3a108; its Build check passed dependency installation, Deno Edge Function type-checking, npm test and npm run build. The PR was documentation-only.
+- The current production release is tied to main commit 383d42b2: GitHub Actions Build check #642 and Cloudflare deploy #44 passed, and Cloudflare reports the matching deployed version at 100% traffic.
 - No live payouts, settlement, FX conversion, custody or blockchain-verified crypto payments are available. PAYBRIDGE is not presented as a licensed or production-ready financial service.
 
 ## One consistent 90-second demo

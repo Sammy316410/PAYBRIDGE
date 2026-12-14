@@ -52,4 +52,4 @@ Current read-only hosted database totals:
 - 11 posted ledger transactions and 22 entries; all 11 posted transactions balance.
 - 2 completed reconciliation runs, each with 2 matched items and 0 exceptions. Both runs pre-date the two newest paid intents, so the full set of 4 paid intents has not yet been reconciled.
 
-The deployed /build-info.json response still needs a manual check to confirm it reports 3a3a108. Production Worker activity alone does not prove exact Git commit parity.
+Production commit parity is verified for PR #22 merge commit 383d42b2c425be60618a87fc0cd2e24ac316f819: GitHub Actions Deploy run #44 embedded GITHUB_SHA in build-info.json, uploaded the file, and deployed Cloudflare version 91f7f551-2da1-4d12-81c5-c8d0aeec5da2. Cloudflare reports that version at 100% production traffic. The public build-info endpoint was not directly readable from the audit environment.

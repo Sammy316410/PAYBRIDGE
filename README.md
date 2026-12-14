@@ -70,7 +70,7 @@ A read-only hosted Supabase audit on 2026-12-14 observed:
 
 The project owner reports completing all nine Business UI checks and separately confirming the Personal sandbox wallet flow works. These remain owner-reported UI checks, not independent visual QA.
 
-The latest Cloudflare production Worker is active, but exact source-to-production parity with main commit 3a3a108 is not yet verified. The deployment workflow embeds the GitHub SHA in /build-info.json; the endpoint could not be retrieved from the independent verification environment. Confirm the deployed JSON reports the expected commit before claiming parity. The Git-connected Cloudflare Workers Build is for preview, not the production deployment path.
+**Production source-to-deployment parity is verified for the current release.** After PR #22 merged as commit 383d42b2c425be60618a87fc0cd2e24ac316f819, GitHub Actions Deploy PAYBRIDGE to Cloudflare run #44 completed successfully for that commit. Its log confirms the workflow embedded GITHUB_SHA in dist/build-info.json, uploaded /build-info.json, and deployed version 91f7f551-2da1-4d12-81c5-c8d0aeec5da2. Cloudflare's deployment API independently reports that version at 100% production traffic. The public endpoint itself was not readable from the audit environment, but the exact-commit workflow and matching Cloudflare version establish the release path. The Git-connected Cloudflare Workers Build remains a preview path, not the production deployment path.
 
 Hosted negative cases still requiring independent execution include a valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery, and a ledger-mutation rejection. Automated unit coverage is not a substitute for hosted endpoint evidence.
 
