@@ -5,7 +5,7 @@ import WalletFlows from "./WalletFlows.jsx";
 import { formatCurrency, fromMinorUnits } from "./lib/currency.js";
 import SecurityCenter from "./SecurityCenter.jsx";
 import {
-  Activity, ArrowDownLeft, ArrowUpRight, Bell, Check, CheckCircle2, ChevronDown,
+  Activity, ArrowDownLeft, ArrowUpRight, Check, CheckCircle2, ChevronDown,
   ChevronLeft, ChevronRight, CircleAlert, Clipboard, Clock3, Copy, CreditCard,
   Download, ExternalLink, Eye, EyeOff, Filter, Gift, Globe2, LayoutDashboard, Link2, Menu, MoreHorizontal,
   Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, X, Zap
@@ -471,7 +471,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
       <header className="topbar">
         <button className="icon-button mobile-menu" onClick={() => setMobileNav(true)}><Menu size={20}/></button>
         <div className="breadcrumbs"><button className="breadcrumbs-home" onClick={() => setActiveScreen("home")}>Home</button><ChevronRight size={14}/> Workspace <ChevronRight size={14}/> <b>Overview</b></div>
-        <div className="top-actions"><span className="environment-pill"><span className="live-dot"/>SANDBOX</span><button className="icon-button notification" onClick={() => setNotice("You're all caught up.")}><Bell size={18}/><i/></button><div className="top-avatar">{displayName.slice(0,2).toUpperCase()}</div></div>
+        <div className="top-actions"><span className="environment-pill"><span className="live-dot"/>SANDBOX</span><div className="top-avatar">{displayName.slice(0,2).toUpperCase()}</div></div>
       </header>
 
       <div className="page-wrap">
