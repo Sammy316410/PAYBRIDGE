@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFiatCheckout, createPaymentRequest, getMerchantBalance, listFiatPaymentIntents, listMerchantLedger, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
 import { verifyPaymentEvent } from "./verification.js";
 import WalletFlows from "./WalletFlows.jsx";
+import BusinessWalletActions from "./BusinessWalletActions.jsx";
 import { formatCurrency, fromMinorUnits } from "./lib/currency.js";
 import SecurityCenter from "./SecurityCenter.jsx";
 import {
@@ -581,8 +582,17 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
               </article>;
             })}
           </div>
+          {demoMode
+            ? <div className="sandbox-notice"><ShieldCheck size={16}/><span>Sign in to a Business account to post sandbox wallet operations to the hosted ledger.</span></div>
+            : <BusinessWalletActions
+                accessToken={session?.access_token}
+                onPosted={async () => {
+                  await Promise.all([refreshMerchantBalance(), refreshLedger()]);
+                  setShowLedger(true);
+                }}
+              />}
           <div className="business-balance-foot">
-            <span><ShieldCheck size={14}/> Only verified, posted ledger entries count. No live funds or withdrawals.</span>
+            <span><ShieldCheck size={14}/> Ledger-backed sandbox balance. No live funds move.</span>
             <small>{balanceUpdatedAt ? "Updated " + balanceUpdatedAt.toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : demoMode ? "Demo records do not change this ledger balance" : "Waiting for ledger balance…"}</small>
           </div>
         </section>
