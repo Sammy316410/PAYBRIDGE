@@ -65,3 +65,20 @@
 @media(max-width:520px){.seller{padding:18px 14px 44px}.seller .totals{grid-template-columns:1fr 1fr}.seller .total-card{padding:14px}.seller .seller-form,.seller .share-card{padding:16px}.seller .payment-topline>strong{font-size:12px}}
 
 .seller-account-id{display:grid;gap:3px;margin-left:auto;margin-right:14px;text-align:right}.seller-account-id small{font-size:12px;font-weight:800;letter-spacing:.8px;color:#829189}.seller-account-id b{font-size:12px;letter-spacing:.5px;color:#315747}@media(max-width:520px){.seller-account-id{margin-left:8px;margin-right:4px}.seller-account-id b{font-size:12px}}
+
+
+/* Merchant checkout presentation: concise flow, clear states, and responsive KPI cards. */
+.seller .totals{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seller-flow{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;margin:0 0 18px;padding:13px 15px;border:1px solid #e4e7ec;border-radius:13px;background:#f8f9fc;color:#344054;font-size:12px;font-weight:700;line-height:1.5}
+.seller-flow i{font-style:normal;color:#98a2b3}
+.seller .status{align-items:flex-start;line-height:1.5;white-space:normal}
+.seller .status .status-dot{margin-top:5px}
+.seller .total-card b{font-variant-numeric:tabular-nums}
+@media(max-width:520px){
+ .seller .totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .seller .total-primary{grid-column:1/-1}
+ .seller-flow{justify-content:flex-start;gap:6px}
+ .seller-flow span{flex:0 1 auto}
+ .seller-flow i{display:none}
+ .seller .total-card b{font-size:22px}
+}
