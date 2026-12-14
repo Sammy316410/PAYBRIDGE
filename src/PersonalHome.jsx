@@ -11,13 +11,13 @@ import {
 import "./personal-home.css";
 
 const SERVICES = [
-  { id:"paybridge", title:"To PAYBRIDGE", detail:"Send to a friend", icon:ArrowLeftRight, tone:"mint" },
-  { id:"bank", title:"To other banks", detail:"Send to a bank account", icon:Landmark, tone:"blue" },
-  { id:"giftcards", title:"Gift cards", detail:"Shop or send a gift", icon:Gift, tone:"violet" },
-  { id:"airtime", title:"Airtime", detail:"Top up a phone", icon:Smartphone, tone:"orange" },
-  { id:"data", title:"Data", detail:"Buy a data plan", icon:Wifi, tone:"cyan" },
-  { id:"tv", title:"TV", detail:"Renew a subscription", icon:Tv, tone:"pink" },
-  { id:"electricity", title:"Electricity", detail:"Pay your power bill", icon:Zap, tone:"yellow" },
+  { id:"paybridge", title:"To PAYBRIDGE", detail:"Sandbox transfer", icon:ArrowLeftRight, tone:"mint" },
+  { id:"bank", title:"To other banks", detail:"Demo bank transfer", icon:Landmark, tone:"blue" },
+  { id:"giftcards", title:"Gift cards", detail:"Demo only · not redeemable", icon:Gift, tone:"violet" },
+  { id:"airtime", title:"Airtime", detail:"Sandbox preview", icon:Smartphone, tone:"orange" },
+  { id:"data", title:"Data", detail:"Sandbox preview", icon:Wifi, tone:"cyan" },
+  { id:"tv", title:"TV", detail:"Sandbox preview", icon:Tv, tone:"pink" },
+  { id:"electricity", title:"Electricity", detail:"Sandbox preview", icon:Zap, tone:"yellow" },
   { id:"more", title:"More", detail:"Explore services", icon:Menu, tone:"slate" }
 ];
 
@@ -227,11 +227,11 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
 
     {activeTab === "home" && <>
       <section className="pb-section">
-        <div className="pb-section-title"><div><h2>Move money</h2><p>Simple ways to pay and get paid</p></div></div>
+        <div className="pb-section-title"><div><h2>Personal tools</h2><p>Sandbox previews · no real funds move</p></div></div>
         <div className="pb-service-grid">{serviceItems.map(item=>{const Icon=item.icon;return <button className="pb-service-tile" key={item.id} onClick={()=>openAction(item.id)}><span className={"pb-service-icon "+item.tone}><Icon size={23}/></span><b>{item.title}</b><small>{item.detail}</small></button>;})}</div>
       </section>
       <section className="pb-section pb-secondary-actions">
-        <button onClick={()=>setAction("add")}><span className="pb-secondary-icon"><Plus size={21}/></span><span><b>Add money</b><small>Explore demo funding methods</small></span><ChevronRight size={18}/></button>
+        <button onClick={()=>setActiveTab("me")}><span className="pb-secondary-icon"><UserRound size={21}/></span><span><b>Account details</b><small>View your personal account ID</small></span><ChevronRight size={18}/></button>
         <button onClick={()=>setActiveTab("activity")}><span className="pb-secondary-icon"><Receipt size={21}/></span><span><b>Transactions</b><small>View your personal activity</small></span><ChevronRight size={18}/></button>
       </section>
       <section className="pb-section pb-personal-disclosure"><strong>Personal sandbox preview</strong><p>Try the available flows with sample details only. No real money moves, and no bank, utility or gift-card provider is charged.</p></section>
