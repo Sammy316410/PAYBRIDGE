@@ -58,7 +58,6 @@ function shuffleForUser(items, seed) {
 export default function PersonalHome({ user, profile, accessToken, onSignOut }) {
   const [country, setCountry] = useState(() => detectCountry(profile));
   const [currency, setCurrency] = useState(() => detectCountry(profile) === "NG" ? "NGN" : "USD");
-  const [balanceVisible, setBalanceVisible] = useState(false);
   const [activeTab, setActiveTab] = useState("home");
   const [action, setAction] = useState(null);
   const [notice, setNotice] = useState("");
@@ -74,10 +73,6 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
   const name = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "there";
   const firstName = name.split(/[\s@]/)[0];
   const accountNumber = profile?.account_number || "Not available";
-  const currentTimeZone = useMemo(() => {
-    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || (country === "NG" ? "Africa/Lagos" : "America/New_York"); }
-    catch { return country === "NG" ? "Africa/Lagos" : "America/New_York"; }
-  }, [country]);
 
   const serviceItems = useMemo(() => {
     const pinned = SERVICES.filter(item => item.id === "paybridge" || item.id === "bank");
@@ -208,24 +203,24 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
 
   return <main className="pb-personal-app">
     <header className="pb-topbar">
+      <div className="pb-brand-lockup"><span>↙</span><b>PAYBRIDGE</b></div>
       <div className="pb-user-heading"><div className="pb-user-avatar">{firstName.slice(0,1).toUpperCase()}</div><div><span>HI, {firstName.toUpperCase()}</span><small>Welcome to your personal space</small></div></div>
       <div className="pb-top-actions">
         <button aria-label="Help and support" onClick={()=>setActiveTab("me")}><Headphones size={22}/><small>HELP</small></button>
         
-        <button aria-label="Notifications" onClick={()=>setNotice("You're all caught up. No new notifications.")}><Bell size={22}/><i>0</i></button>
+        <button aria-label="Notifications" onClick={()=>setNotice("You're all caught up. No new notifications.")}><Bell size={22}/></button>
       </div>
     </header>
 
     <div className="pb-country-row">
       <div className="pb-country-select"><Globe2 size={16}/><select aria-label="Country and banking region" value={country} onChange={e=>{setCountry(e.target.value);setCurrency(e.target.value==="NG"?"NGN":"USD");setBankCountry(e.target.value);setBanks([]);setBankError("");setForm(current=>({...current,bank:"",bankName:""}));}}><option value="NG">Nigeria · NGN</option><option value="US">United States · USD</option></select></div>
-      <span className="pb-timezone">{currentTimeZone}</span>
     </div>
 
-    <section className="pb-balance-card">
-      <div className="pb-balance-head"><span><i/> PERSONAL BALANCE <em>PREVIEW</em></span><button onClick={()=>setAction("add")}><Plus size={17}/> Add money</button></div>
-      <div className="pb-balance-main"><strong>{balanceVisible ? "Not connected" : "••••••"}</strong><button aria-label={balanceVisible?"Hide balance":"Show balance"} onClick={()=>setBalanceVisible(v=>!v)}>{balanceVisible?<Eye size={20}/>:<EyeOff size={20}/>}</button></div>
-      <div className="pb-balance-foot"><span>Balance appears when a wallet is connected</span><button onClick={()=>setBalanceVisible(v=>!v)}>{balanceVisible?"Hide balance":"Show balance"}</button></div>
-      <div className="pb-currency-switch"><span>{country === "NG" ? "Nigerian services · NGN" : "United States services · USD"}</span></div>
+    <section className="pb-balance-card pb-account-card">
+      <div className="pb-balance-head"><span><i/> PERSONAL ACCOUNT</span><em>ACCOUNT PREVIEW</em></div>
+      <div className="pb-account-number"><span>PAYBRIDGE account number</span><strong>{accountNumber}</strong></div>
+      <p className="pb-balance-note">This account preview does not represent a wallet balance. Personal transfers and other money movement shown in this demo are simulations only.</p>
+      <div className="pb-balance-foot"><span>No live wallet balance or payouts are connected.</span><button onClick={()=>setActiveTab("me")}>Account details</button></div>
     </section>
 
     <section className="pb-promo-strip"><span><Check size={17}/></span><p><b>Your personal account is ready.</b><small>Payments are in sandbox preview and no real funds move.</small></p><button onClick={()=>setActiveTab("activity")}>Activity <ChevronRight size={17}/></button></section>
@@ -244,17 +239,11 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
 
     {activeTab === "activity" && <section className="pb-section pb-content-panel"><div className="pb-section-title"><div><h2>Transactions</h2><p>Your personal payment activity</p></div><History size={20}/></div>{activity.length ? activity.map(item=><div className="pb-transaction-row" key={item.id}><span className="pb-transaction-icon"><ArrowUpRight size={18}/></span><div><b>{item.title}</b><small>{item.detail} · {item.date}</small><em>{item.status}</em></div><strong>{item.amount?fmt(item.amount,item.currency):"—"}</strong></div>) : <div className="pb-empty-state"><span><Receipt size={25}/></span><b>No transactions yet</b><p>When you try a sandbox action, its demo receipt will appear here.</p></div>}</section>}
 
-    {activeTab === "rewards" && <section className="pb-section pb-feature-page"><span className="pb-feature-icon"><Gift size={28}/></span><h2>Rewards</h2><p>Your offers, cashback and reward activity will live here. The rewards programme is not active in this preview yet.</p></section>}
-    {activeTab === "wealth" && <section className="pb-section pb-feature-page"><span className="pb-feature-icon"><HandCoins size={28}/></span><h2>Wealth</h2><p>A future home for savings goals and financial tools. No investment or savings products are enabled in this preview.</p></section>}
-    {activeTab === "cards" && <section className="pb-section pb-feature-page"><span className="pb-feature-icon"><CreditCard size={28}/></span><h2>Your cards</h2><div className="pb-demo-card"><span>PAYBRIDGE</span><b>•••• •••• •••• 2048</b><small>DEMO CARD · NOT VALID FOR PAYMENT</small></div><p>Card issuing and real card payments are not connected.</p></section>}
-    {activeTab === "me" && <section className="pb-section pb-content-panel pb-profile-page"><div className="pb-profile-head"><div className="pb-user-avatar large">{firstName.slice(0,1).toUpperCase()}</div><div><h2>{name}</h2><p>{user?.email || "Personal PAYBRIDGE account"}</p></div></div><div className="pb-profile-id"><span>PAYBRIDGE account ID</span><b>{accountNumber}</b><button onClick={()=>{navigator.clipboard?.writeText(accountNumber).then(()=>setNotice("Account ID copied.")).catch(()=>setNotice("Copy isn't available in this browser."));}}>Copy ID <Copy size={15}/></button></div><button className="pb-profile-row" onClick={()=>setNotice("Your account security settings are managed by secure sign-in.")}><ShieldCheck size={18}/> Security & privacy <ChevronRight size={18}/></button><button className="pb-profile-row" onClick={()=>setNotice("Help centre is being prepared.")}><CircleHelp size={18}/> Help & support <ChevronRight size={18}/></button><button className="pb-profile-row" onClick={onSignOut}><LogOut size={18}/> Sign out <ChevronRight size={18}/></button></section>}
+        {activeTab === "me" && <section className="pb-section pb-content-panel pb-profile-page"><div className="pb-profile-head"><div className="pb-user-avatar large">{firstName.slice(0,1).toUpperCase()}</div><div><h2>{name}</h2><p>{user?.email || "Personal PAYBRIDGE account"}</p></div></div><div className="pb-profile-id"><span>PAYBRIDGE account ID</span><b>{accountNumber}</b><button onClick={()=>{navigator.clipboard?.writeText(accountNumber).then(()=>setNotice("Account ID copied.")).catch(()=>setNotice("Copy isn't available in this browser."));}}>Copy ID <Copy size={15}/></button></div><button className="pb-profile-row" onClick={()=>setNotice("Your account security settings are managed by secure sign-in.")}><ShieldCheck size={18}/> Security & privacy <ChevronRight size={18}/></button><button className="pb-profile-row" onClick={()=>setNotice("Help centre is being prepared.")}><CircleHelp size={18}/> Help & support <ChevronRight size={18}/></button><button className="pb-profile-row" onClick={onSignOut}><LogOut size={18}/> Sign out <ChevronRight size={18}/></button></section>}
 
     <nav className="pb-bottom-nav" aria-label="Personal navigation">
       <button type="button" className={activeTab === "home" ? "active" : ""} aria-current={activeTab === "home" ? "page" : undefined} onClick={() => setActiveTab("home")}><Home size={18}/><span>Home</span></button>
       <button type="button" className={activeTab === "activity" ? "active" : ""} aria-current={activeTab === "activity" ? "page" : undefined} onClick={() => setActiveTab("activity")}><Activity size={18}/><span>Activity</span></button>
-      <button type="button" className={activeTab === "rewards" ? "active" : ""} aria-current={activeTab === "rewards" ? "page" : undefined} onClick={() => setActiveTab("rewards")}><Gift size={18}/><span>Rewards</span></button>
-      <button type="button" className={activeTab === "wealth" ? "active" : ""} aria-current={activeTab === "wealth" ? "page" : undefined} onClick={() => setActiveTab("wealth")}><HandCoins size={18}/><span>Wealth</span></button>
-      <button type="button" className={activeTab === "me" ? "active" : ""} aria-current={activeTab === "me" ? "page" : undefined} onClick={() => setActiveTab("me")}><UserRound size={18}/><span>Me</span></button>
     </nav>
 
     {action && renderActionForm()}
