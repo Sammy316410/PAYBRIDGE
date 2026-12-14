@@ -69,7 +69,7 @@ function fromDbRow(row) {
     status: rawStatus === "pending" ? "pending" : rawStatus === "failed" ? "failed" : rawStatus === "expired" ? "expired" : rawStatus === "cancelled" ? "cancelled" : "attention",
     created: formatDateTime(row.created_at), tx: "—", txHash: "",
     note: row.description || metadata.note || "", destination: row.destination,
-    lastCheck: rawStatus === "pending" ? "" : rawStatus === "paid" ? "Legacy sandbox payload — not independently verified" : "Verification result stored"
+    lastCheck: rawStatus === "pending" ? "" : rawStatus === "paid" ? "Legacy sandbox payload — not independently verified" : Array.isArray(metadata.reviewReasons || metadata.review_reasons || metadata.verificationReasons) && (metadata.reviewReasons || metadata.review_reasons || metadata.verificationReasons).length ? verificationMessage("review", metadata.reviewReasons || metadata.review_reasons || metadata.verificationReasons) : rawStatus === "failed" ? "Payment failed. Do not fulfil." : rawStatus === "expired" ? "Payment request expired." : "Manual review required before fulfilment."
   };
 }
 
@@ -424,7 +424,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
   if (activeScreen === "home") {
     return <div className="wallet-home">
       <header className="wallet-header">
-        <div className="wallet-brand"><span className="wallet-brand-mark"><ArrowDownLeft size={19}/></span><span>paybridge</span></div>
+        <div className="wallet-brand"><span className="wallet-brand-mark"><ArrowDownLeft size={19}/></span><span>PAYBRIDGE</span></div>
         <div className="wallet-header-actions">
           <span className="wallet-sandbox"><i/>SANDBOX</span>
           <button className="wallet-avatar" onClick={() => setShowSecurityCenter(true)} aria-label="Open identity and security centre">{displayName.slice(0,2).toUpperCase()}</button>
@@ -485,9 +485,9 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
 
   return <div className="app-shell">
     <aside className={"sidebar " + (mobileNav ? "sidebar-open" : "")}>
-      <div className="brand"><div className="brand-mark"><ArrowDownLeft size={20}/></div><span>paybridge</span><button className="mobile-close icon-button" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
+      <div className="brand"><div className="brand-mark"><ArrowDownLeft size={20}/></div><span>PAYBRIDGE</span><button className="mobile-close icon-button" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
       <div className="workspace-label">WORKSPACE</div>
-      <div className="workspace-switch" aria-label="Business workspace"><div className="workspace-avatar">N</div><span><b>{businessName}</b><small>Business workspace</small></span><ChevronDown size={15}/></div>
+      <div className="workspace-switch" aria-label="Business workspace"><div className="workspace-avatar">{businessName.slice(0,1).toUpperCase()}</div><span><b>{businessName}</b><small>Business workspace</small></span><ChevronDown size={15}/></div>
       <nav className="side-nav">
         <button className="nav-item" onClick={() => setActiveScreen("home")}><Wallet size={18}/>Home</button>
         <div className="nav-item active" aria-current="page"><LayoutDashboard size={18}/>Overview</div>
