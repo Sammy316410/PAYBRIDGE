@@ -320,3 +320,27 @@ export async function postSandboxWalletOperation(accessToken, input) {
   const data = await parseResponse(response);
   return data?.transaction ?? data;
 }
+
+
+/** Load the signed-in Personal account's sandbox wallet balance and history. */
+export async function getPersonalWallet(accessToken) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/personal-wallet`, { method:"GET", headers:headers(accessToken) });
+  return parseResponse(response);
+}
+
+/** Post one sandbox-only personal wallet operation. */
+export async function postPersonalWalletOperation(accessToken, input) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/personal-wallet`, {
+    method:"POST", headers:headers(accessToken),
+    body:JSON.stringify({
+      operation:input.operation, amountMinor:String(input.amountMinor),
+      currencyCode:String(input.currencyCode||"NGN").toUpperCase(),
+      idempotencyKey:input.idempotencyKey, reference:input.reference,
+      counterparty:input.counterparty||"", note:input.note||""
+    })
+  });
+  const data=await parseResponse(response);
+  return data?.transaction??data;
+}

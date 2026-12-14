@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { listPaystackBanks } from "./lib/payments-api.js";
+import PersonalWalletPanel from "./PersonalWalletPanel.jsx";
 import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directory.js";
 import {
   Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, Bolt, Check,
@@ -216,14 +217,9 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
       <div className="pb-country-select"><Globe2 size={16}/><select aria-label="Country and banking region" value={country} onChange={e=>{setCountry(e.target.value);setCurrency(e.target.value==="NG"?"NGN":"USD");setBankCountry(e.target.value);setBanks([]);setBankError("");setForm(current=>({...current,bank:"",bankName:""}));}}><option value="NG">Nigeria · NGN</option><option value="US">United States · USD</option></select></div>
     </div>
 
-    <section className="pb-balance-card pb-account-card">
-      <div className="pb-balance-head"><span><i/> PERSONAL ACCOUNT</span><em>ACCOUNT PREVIEW</em></div>
-      <div className="pb-account-number"><span>PAYBRIDGE account number</span><strong>{accountNumber}</strong></div>
-      <p className="pb-balance-note">This account preview does not represent a wallet balance. Personal transfers and other money movement shown in this demo are simulations only.</p>
-      <div className="pb-balance-foot"><span>No live wallet balance or payouts are connected.</span><button onClick={()=>setActiveTab("me")}>Account details</button></div>
-    </section>
+    <PersonalWalletPanel accessToken={accessToken} currency={currency} accountNumber={accountNumber} />
 
-    <section className="pb-promo-strip"><span><Check size={17}/></span><p><b>Your personal account is ready.</b><small>Payments are in sandbox preview and no real funds move.</small></p><button onClick={()=>setActiveTab("activity")}>Activity <ChevronRight size={17}/></button></section>
+    <section className="pb-promo-strip"><span><Check size={17}/></span><p><b>Your personal account is ready.</b><small>Your personal wallet activity is recorded in your own sandbox ledger.</small></p><button onClick={()=>setActiveTab("activity")}>Activity <ChevronRight size={17}/></button></section>
 
     {activeTab === "home" && <>
       <section className="pb-section">
