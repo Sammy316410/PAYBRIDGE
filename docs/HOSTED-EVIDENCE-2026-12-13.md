@@ -25,9 +25,13 @@ On `main` commit `544d7ea7a3131a43dfed13b9008ac2cafccf9fad`:
 - Cloudflare deployment workflow completed successfully.
 - Combined commit status still reports a failed legacy Vercel check. Vercel is not the deployment target; do not claim all status contexts are green.
 
-On final-audit PR #14 commit `f77405074aaf64f534863c2aa22ec0f6e9de24b3`:
-- GitHub Actions Build check passed: Deno Edge Function type-check, `npm test` (**84 passed, 0 failed**), and `npm run build` all succeeded.
-- This is PR CI evidence. It does not mean the branch has been merged or deployed to production.
+On final-audit PR #14 commit `2f4e7f81f469b97a40450b7ae092825771642d71` (2026-12-14):
+- GitHub Actions Build check passed: dependency installation, Deno Edge Function type-checking, `npm test` (**87 passed, 0 failed**), and `npm run build`.
+- The production build completed with **0 CSS syntax warnings** after the truncated font imports were repaired.
+- The Supabase database regression workflow started an isolated local Supabase stack, applied the committed migrations, and completed the pgTAP suite successfully ("All tests successful.").
+- Cloudflare Workers Builds completed successfully for the PR preview. This is a preview build, not a production deployment.
+- PR #14 remains unmerged at this evidence point; no production deployment from this PR is claimed.
+- The active `supabase-db-tests.yml` workflow runs for pushes and pull requests targeting `main`. The separate legacy `ledger-db-tests.yml` remains restricted to `paybridge-command-centre`; it is not the only database-test workflow.
 
 ## Not verified yet
 
