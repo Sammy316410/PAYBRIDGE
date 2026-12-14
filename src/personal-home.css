@@ -1,4 +1,4 @@
-500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
 .pb-personal-app{--pb-bg:#101313;--pb-panel:#222727;--pb-panel2:#182522;--pb-mint:#18c99f;--pb-text:#f6fbfa;--pb-muted:#a8b6b2;min-height:100vh;background:var(--pb-bg);color:var(--pb-text);font-family:"DM Sans",Inter,system-ui,sans-serif;padding:0 0 calc(82px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
 .pb-topbar{height:78px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;background:#101313;position:sticky;top:0;z-index:10}
 .pb-user-heading{display:flex;align-items:center;gap:11px}.pb-user-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#1bd3a7,#087e68);color:#062a23;font-weight:900;font-size:17px;border:2px solid #a5ffe9}.pb-user-heading span{display:block;font-size:13px;font-weight:800;letter-spacing:.4px}.pb-user-heading small{display:block;color:#91a29d;font-size:12px;margin-top:3px}
