@@ -21,6 +21,7 @@ const seedRequests = [
 ];
 
 const money = (value, currency = "USD") => formatCurrency(value, currency, "en-US");
+const formatDateTime = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" }); };
 const statusLabel = { paid:"Verified · sandbox", pending:"Awaiting payment", attention:"Needs review", failed:"Failed", expired:"Expired", cancelled:"Cancelled" };
 
 const reviewReasonLabels = {
@@ -66,7 +67,7 @@ function fromDbRow(row) {
     email: metadata.email || "", amount: Number(row.amount), asset: row.asset,
     network: row.network,
     status: rawStatus === "pending" ? "pending" : rawStatus === "failed" ? "failed" : rawStatus === "expired" ? "expired" : rawStatus === "cancelled" ? "cancelled" : "attention",
-    created: new Date(row.created_at).toLocaleString(), tx: "—", txHash: "",
+    created: formatDateTime(row.created_at), tx: "—", txHash: "",
     note: row.description || metadata.note || "", destination: row.destination,
     lastCheck: rawStatus === "pending" ? "" : rawStatus === "paid" ? "Legacy sandbox payload — not independently verified" : "Verification result stored"
   };
@@ -81,7 +82,7 @@ function fromFiatRow(row) {
     id: row.reference, dbId: row.id, fiatIntentId: row.id, reference: row.reference,
     customer: row.customerName || "Fiat checkout", email: row.customerEmail || "", amount: Number(row.amount),
     currencyCode: row.currencyCode, asset: row.currencyCode, network: "Paystack",
-    providerCode: row.providerCode, status, created: new Date(row.createdAt).toLocaleString(),
+    providerCode: row.providerCode, status, created: formatDateTime(row.createdAt),
     tx: row.providerReference || "—", txHash: "", destination: "Paystack hosted checkout",
     note: "Provider-backed sandbox checkout",
     paymentUrl: `${window.location.origin}/pay/${encodeURIComponent(row.reference)}`,
@@ -449,8 +450,8 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         <section className="wallet-process-strip" aria-label="How PAYBRIDGE works">
           <div><span>01</span><b>Create a link</b></div>
           <div><span>02</span><b>Customer pays</b></div>
-          <div><span>03</span><b>Verify with provider</b></div>
-          <div><span>04</span><b>Record and reconcile</b></div>
+          <div><span>03</span><b>Webhook + server verification</b></div>
+          <div><span>04</span><b>Ledger + reconciliation</b></div>
         </section>
 
         <section className="wallet-actions-section">
@@ -572,7 +573,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
           <div className="table-heading"><div><h2>Payment requests</h2><p>Track, verify and manage incoming payments.</p></div></div>
           <div className="table-toolbar"><div className="tabs">{["Active","All requests","Verified","Pending","Needs review","Expired"].map(t => <button key={t} className={activeTab===t?"tab active-tab":"tab"} onClick={() => setActiveTab(t)}>{t}<span>{t==="All requests"?requests.length:t==="Active"?requests.filter(r=>!["expired","failed","cancelled"].includes(r.status)).length:t==="Verified"?requests.filter(r=>r.status==="paid").length:t==="Pending"?pendingCount:t==="Needs review"?requests.filter(r=>r.status==="attention").length:requests.filter(r=>r.status==="expired").length}</span></button>)}</div><div className="table-tools"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search requests..."/></div></div></div>
           <div className="table-scroll request-table-scroll"><table className="request-table"><thead><tr><th>REQUEST</th><th>AMOUNT</th><th>NETWORK</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody>
-            {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td data-label="Request"><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td data-label="Amount"><b className="amount">{money(r.amount, r.currencyCode || "USD")} <small>{r.currencyCode ? "" : r.asset}</small></b></td><td data-label="Provider"><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td data-label="Status"><Badge status={r.status}/>{r.status === "attention" && <small className="review-reason">{r.lastCheck && r.lastCheck !== "Verification result stored" ? r.lastCheck : "Manual review required before fulfilment."}</small>}</td><td data-label="Created" className="date-cell">{r.created}</td><td data-label="Details"><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
+            {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td data-label="Request"><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small title={r.id}>{r.id.length > 18 ? r.id.slice(0,8) + "…" + r.id.slice(-6) : r.id}</small></div></div></td><td data-label="Amount"><b className="amount">{money(r.amount, r.currencyCode || "USD")} <small>{r.currencyCode ? "" : r.asset}</small></b></td><td data-label="Provider"><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td data-label="Status"><Badge status={r.status}/>{r.status === "attention" && <small className="review-reason">{r.lastCheck && r.lastCheck !== "Verification result stored" ? r.lastCheck : "Manual review required before fulfilment."}</small>}</td><td data-label="Created" className="date-cell">{r.created}</td><td data-label="Details"><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
             {filtered.length===0 && <tr><td colSpan="6" className="empty-state">{loadingRequests ? "Loading payment requests…" : "No payment requests match this view."}</td></tr>}
           </tbody></table></div>
           <div className="table-footer"><span>Showing <b>{filtered.length}</b> of <b>{requests.length}</b> requests</span></div>
