@@ -21,7 +21,7 @@ const seedRequests = [
 ];
 
 const money = (value, currency = "USD") => formatCurrency(value, currency, "en-US");
-const statusLabel = { paid:"Paystack test verified", pending:"Awaiting payment", attention:"Needs review", expired:"Expired" };
+const statusLabel = { paid:"Verified · sandbox", pending:"Awaiting payment", attention:"Needs review", expired:"Expired" };
 
 const reviewReasonLabels = {
   amount_mismatch: "The amount received does not match the payment request.",
@@ -99,7 +99,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
   const [loadingRequests, setLoadingRequests] = useState(!demoMode);
   const businessName = demoMode ? "Northstar Commerce" : user?.user_metadata?.business_name || user?.email?.split("@")[0] || "Merchant";
   const displayName = demoMode ? "Demo Merchant" : user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Merchant";
-  const [activeTab, setActiveTab] = useState("All requests");
+  const [activeTab, setActiveTab] = useState("Active");
   const [query, setQuery] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [showVerify, setShowVerify] = useState(null);
@@ -166,15 +166,14 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
   }, [demoMode, session?.access_token]);
 
   const filtered = useMemo(() => requests.filter((r) => {
-    const tabMatch = activeTab === "All requests" || (activeTab === "Verified" && r.status === "paid") || (activeTab === "Pending" && r.status === "pending") || (activeTab === "Needs review" && r.status === "attention");
+    const tabMatch = activeTab === "All requests" || (activeTab === "Active" && r.status !== "expired") || (activeTab === "Verified" && r.status === "paid") || (activeTab === "Pending" && r.status === "pending") || (activeTab === "Needs review" && r.status === "attention") || (activeTab === "Expired" && r.status === "expired");
     const q = query.toLowerCase();
     return tabMatch && [r.id,r.customer,r.email,r.reference,r.network].some((v) => String(v).toLowerCase().includes(q));
   }), [requests, activeTab, query]);
 
   const verifiedCount = requests.filter(r => r.status === "paid").length;
   const pendingCount = requests.filter(r => r.status === "pending").length;
-    const totalVerified = requests.filter(r => r.status === "paid" && r.currencyCode === "USD").reduce((sum,r) => sum + r.amount, 0);
-  const networkActivity = ["Base", "Polygon", "Ethereum", "Arbitrum"].map(name => ({name, count:requests.filter(r => r.network === name).length}));
+  const networkActivity = ["Paystack", "Base", "Polygon", "Ethereum", "Arbitrum"].map(name => ({name, count:requests.filter(r => r.network === name).length}));
   const recentVerificationActivity = requests.filter(r => r.verification || r.lastCheck).slice(0, 3);
 
   async function createRequest(e) {
@@ -436,20 +435,15 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
           <button className="wallet-dashboard-link" onClick={() => setActiveScreen("operations")}><LayoutDashboard size={16}/> Business dashboard <ChevronRight size={16}/></button>
         </section>
 
-        <section className="wallet-balance-card">
-          <div className="wallet-balance-top"><span>MY PAYBRIDGE BALANCE</span><span className="wallet-secure"><ShieldCheck size={14}/> DEMO WALLET</span></div>
-          <div className="wallet-available-balance">
-            <div><span className="wallet-balance-label">Available balance · NGN</span><strong>{balanceVisible ? money(2450000, "NGN") : "••••••••"}</strong></div>
-            <button type="button" className="wallet-balance-visibility" onClick={() => setBalanceVisible(value => !value)} aria-label={balanceVisible ? "Hide balance" : "Show balance"} title={balanceVisible ? "Hide balance" : "Show balance"}>
-              {balanceVisible ? <Eye size={19}/> : <EyeOff size={19}/>}
-            </button>
-          </div>
-          <p className="wallet-balance-note">Illustrative demo balance only. This amount is fictional, is not held in an account, and cannot be spent or withdrawn.</p>
-          <div className="wallet-verified-heading">Verified Paystack sandbox payments</div>
+        <section className="wallet-balance-card wallet-verification-card">
+          <div className="wallet-balance-top"><span>PAYMENT VERIFICATION</span><span className="wallet-secure"><ShieldCheck size={14}/> SANDBOX</span></div>
+          <div className="wallet-verification-title">Know when a payment is confirmed.</div>
+          <p className="wallet-balance-note">PAYBRIDGE checks the provider payment result before a merchant fulfils an order. It does not hold customer funds.</p>
+          <div className="wallet-verified-heading">Verified Paystack test volume</div>
           {Object.keys(verifiedByCurrency).length
-            ? <div className="wallet-currency-totals">{Object.entries(verifiedByCurrency).slice(0,3).map(([currency, amount]) => <div key={currency}><strong>{balanceVisible ? money(amount, currency.length === 3 ? currency : "USD") : "••••••"}</strong><small>{currency} · verified</small></div>)}</div>
-            : <div className="wallet-no-balance">{balanceVisible ? "No verified payments yet" : "••••••••"}</div>}
-          <button className="wallet-history-link" onClick={() => setActiveScreen("operations")}>View payment activity <ChevronRight size={16}/></button>
+            ? <div className="wallet-currency-totals">{Object.entries(verifiedByCurrency).map(([currency, amount]) => <div key={currency}><strong>{money(amount, currency.length === 3 ? currency : "USD")}</strong><small>{currency} · sandbox verified</small></div>)}</div>
+            : <div className="wallet-no-balance">No verified payments yet</div>}
+          <button className="wallet-history-link" onClick={() => setActiveScreen("operations")}>Open payment workspace <ChevronRight size={16}/></button>
         </section>
 
         <section className="wallet-actions-section">
@@ -457,8 +451,8 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
           <div className="wallet-action-grid">
             <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); setForm(current => ({...current, paymentType:"fiat"})); }}><span className="wallet-action-icon green"><Plus size={21}/></span><b>Create payment</b><small>Start a new checkout</small></button>
             <button onClick={() => { setActiveScreen("operations"); setShowCreate(true); }}><span className="wallet-action-icon blue"><ArrowDownLeft size={21}/></span><b>Receive payment</b><small>Create a payment request</small></button>
-            <button onClick={() => { setWalletReceipt(null); setWalletAction("transfer"); }}><span className="wallet-action-icon purple"><Send size={21}/></span><b>Transfer</b><small>Try a sandbox transfer</small></button>
-            <button onClick={() => { setWalletReceipt(null); setWalletAction("gift"); }}><span className="wallet-action-icon orange"><Gift size={21}/></span><b>Gift cards</b><small>Explore demo gift cards</small></button>
+            <button onClick={() => { setWalletReceipt(null); setWalletAction("transfer"); }}><span className="wallet-action-icon purple"><Send size={21}/></span><b>Transfer simulation</b><small>Demo only · no funds moved</small></button>
+            <button onClick={() => { setWalletReceipt(null); setWalletAction("gift"); }}><span className="wallet-action-icon orange"><Gift size={21}/></span><b>Gift card simulation</b><small>Demo only · not redeemable</small></button>
           </div>
         </section>
 
@@ -515,8 +509,8 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         </section>
 
         <section className="metric-grid">
-          <div className="metric-card"><div className="metric-top"><span>Verified USD volume</span><span className="metric-icon purple"><Activity size={17}/></span></div><div className="metric-value">{money(totalVerified)}</div><div className="metric-foot"><span className="trend-up"><ArrowUpRight size={14}/>Sandbox data</span><span>USD fiat payments only</span></div></div>
-          <div className="metric-card"><div className="metric-top"><span>Verified requests</span><span className="metric-icon green"><CheckCircle2 size={17}/></span></div><div className="metric-value">{verifiedCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span className="trend-up">All checks passed</span><span>Payment requests</span></div></div>
+          <div className="metric-card metric-volume-card"><div className="metric-top"><span>Verified volume by currency</span><span className="metric-icon purple"><Activity size={17}/></span></div><div className="metric-value metric-value-stack">{Object.keys(verifiedByCurrency).length ? Object.entries(verifiedByCurrency).slice(0,2).map(([currency,amount]) => <span key={currency}>{money(amount, currency.length === 3 ? currency : "USD")} <small>{currency}</small></span>) : "—"}</div><div className="metric-foot"><span className="trend-up">Sandbox only</span><span>Provider-confirmed payments</span></div></div>
+          <div className="metric-card"><div className="metric-top"><span>Verified requests</span><span className="metric-icon green"><CheckCircle2 size={17}/></span></div><div className="metric-value">{verifiedCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span className="trend-up">Provider-confirmed only</span><span>Payment requests</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Awaiting payment</span><span className="metric-icon amber"><Clock3 size={17}/></span></div><div className="metric-value">{pendingCount.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Open requests</span><span>Awaiting a matching event</span></div></div>
           <div className="metric-card"><div className="metric-top"><span>Needs attention</span><span className="metric-icon red"><CircleAlert size={17}/></span></div><div className="metric-value">{requests.filter(r => r.status === "attention").length.toString().padStart(2,"0")}</div><div className="metric-foot"><span>Manual review</span><span>Exceptions detected</span></div></div>
         </section>
@@ -569,9 +563,9 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
 
         <section className="content-card">
           <div className="table-heading"><div><h2>Payment requests</h2><p>Track, verify and manage incoming payments.</p></div></div>
-          <div className="table-toolbar"><div className="tabs">{["All requests","Verified","Pending","Needs review"].map(t => <button key={t} className={activeTab===t?"tab active-tab":"tab"} onClick={() => setActiveTab(t)}>{t}<span>{t==="All requests"?requests.length:t==="Verified"?requests.filter(r=>r.status==="paid").length:t==="Pending"?pendingCount:requests.filter(r=>r.status==="attention").length}</span></button>)}</div><div className="table-tools"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search requests..."/></div></div></div>
-          <div className="table-scroll"><table><thead><tr><th>REQUEST</th><th>AMOUNT</th><th>NETWORK</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody>
-            {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td><b className="amount">{money(r.amount, r.currencyCode || "USD")} <small>{r.asset}</small></b></td><td><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td><Badge status={r.status}/>{r.status === "attention" && r.fiatIntentId && r.lastCheck && <small className="review-reason">{r.lastCheck}</small>}</td><td className="date-cell">{r.created}</td><td><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
+          <div className="table-toolbar"><div className="tabs">{["Active","All requests","Verified","Pending","Needs review","Expired"].map(t => <button key={t} className={activeTab===t?"tab active-tab":"tab"} onClick={() => setActiveTab(t)}>{t}<span>{t==="All requests"?requests.length:t==="Active"?requests.filter(r=>r.status!=="expired").length:t==="Verified"?requests.filter(r=>r.status==="paid").length:t==="Pending"?pendingCount:t==="Needs review"?requests.filter(r=>r.status==="attention").length:requests.filter(r=>r.status==="expired").length}</span></button>)}</div><div className="table-tools"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search requests..."/></div></div></div>
+          <div className="table-scroll request-table-scroll"><table className="request-table"><thead><tr><th>REQUEST</th><th>AMOUNT</th><th>NETWORK</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody>
+            {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td data-label="Request"><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td data-label="Amount"><b className="amount">{money(r.amount, r.currencyCode || "USD")} <small>{r.asset}</small></b></td><td data-label="Provider"><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td data-label="Status"><Badge status={r.status}/>{r.status === "attention" && <small className="review-reason">{r.lastCheck && r.lastCheck !== "Verification result stored" ? r.lastCheck : "Manual review required before fulfilment."}</small>}</td><td data-label="Created" className="date-cell">{r.created}</td><td data-label="Details"><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
             {filtered.length===0 && <tr><td colSpan="6" className="empty-state">{loadingRequests ? "Loading payment requests…" : "No payment requests match this view."}</td></tr>}
           </tbody></table></div>
           <div className="table-footer"><span>Showing <b>{filtered.length}</b> of <b>{requests.length}</b> requests</span></div>
