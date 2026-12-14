@@ -287,3 +287,15 @@ export async function listMerchantLedger(accessToken) {
   const data = await parseResponse(response);
   return data?.transactions ?? [];
 }
+
+
+/** Load the authoritative posted merchant-payable balance by currency. */
+export async function getMerchantBalance(accessToken) {
+  requireConfig();
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/merchant-balance`, {
+    method: "GET",
+    headers: headers(accessToken)
+  });
+  const data = await parseResponse(response);
+  return Array.isArray(data?.balances) ? data.balances : [];
+}
