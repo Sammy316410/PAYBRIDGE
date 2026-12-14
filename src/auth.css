@@ -66,3 +66,10 @@
 /* Keyboard and touch accessibility for authentication flows. */
 .auth-shell button, .auth-shell input, .auth-shell select { min-height: 44px; }
 .auth-shell button:focus-visible, .auth-shell a:focus-visible, .auth-shell input:focus-visible, .auth-shell select:focus-visible { outline: 3px solid #6658df; outline-offset: 3px; }
+
+
+.auth-product-summary{display:grid;gap:6px;margin:0 0 20px;padding:14px 15px;border:1px solid #e5e7f2;border-radius:13px;background:linear-gradient(120deg,#f8f8ff,#f7fbfa)}
+.auth-product-summary b{font-size:13px;color:#252d43;line-height:1.4}
+.auth-product-summary span{font-size:12px;line-height:1.55;color:#596579}
+.auth-product-summary small{font-size:12px;font-weight:800;letter-spacing:.6px;color:#6258bd}
+.auth-personal .auth-product-summary small{color:#168b76}

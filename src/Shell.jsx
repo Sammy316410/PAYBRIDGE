@@ -3,7 +3,7 @@ import App from "./App.jsx";
 import SellerHome from "./SellerHome.jsx";
 import "./shell.css";
 
-// Payment links open first. Every other feature stays available under "All features".
+// Payment links open first; the Operations area contains the wider merchant workspace.
 export default function Shell(props) {
   const [tab, setTab] = useState("links");
   const [openedAll, setOpenedAll] = useState(false);
@@ -14,8 +14,8 @@ export default function Shell(props) {
       <div hidden={tab !== "links"}><SellerHome {...props} /></div>
       {openedAll && <div hidden={tab !== "all"}><App {...props} /></div>}
       <nav className="shell-nav">
-        <button className={tab === "links" ? "on" : ""} onClick={() => setTab("links")}>Get paid</button>
-        <button className={tab === "all" ? "on" : ""} onClick={() => { setOpenedAll(true); setTab("all"); }}>All features</button>
+        <button className={tab === "links" ? "on" : ""} onClick={() => setTab("links")}>Payment links</button>
+        <button className={tab === "all" ? "on" : ""} onClick={() => { setOpenedAll(true); setTab("all"); }}>Operations</button>
       </nav>
     </div>
   );

@@ -24,7 +24,7 @@ export default function AuthGate() {
  const params=new URLSearchParams(window.location.search);if(params.has("reference")||params.has("trxref"))return <main className={"auth-shell auth-"+(mode==="signup"?signupType:loginType)}><section className="auth-panel"><h1>Back from checkout</h1><p className="auth-intro">This page does not confirm payment. The seller checks payment with the provider.</p></section></main>;
  if(demoMode)return <Shell demoMode onExitDemo={()=>setDemoMode(false)}/>;
  if(forgotMode)return <main className="auth-shell auth-business"><section className="auth-panel">
-  <div className="auth-brand"><span className="auth-brand-mark">↙</span><span>paybridge</span></div>
+  <div className="auth-brand"><span className="auth-brand-mark">↙</span><span>PAYBRIDGE</span></div>
   <div className="auth-eyebrow">ACCOUNT RECOVERY</div>
   <h1>Reset your password</h1>
   <p className="auth-intro">Request a secure reset link. Open it from your email to choose a new password.</p>
@@ -43,6 +43,7 @@ export default function AuthGate() {
  <div className="auth-eyebrow">{mode==="signup"?"GET STARTED WITH PAYBRIDGE":loginType==="personal"?"YOUR MONEY, YOUR WAY":"POWER YOUR BUSINESS PAYMENTS"}</div>
  <h1>{mode==="signup"?"Create your PAYBRIDGE account":loginType==="personal"?"Welcome back":"Welcome back, business"}</h1>
  <p className="auth-intro">{mode==="signup"?"Choose the experience that fits how you use PAYBRIDGE.":loginType==="personal"?"Sign in to your personal space to view your account and activity.":"Sign in to manage collections, payment requests and business activity."}</p>
+ <div className="auth-product-summary"><b>{mode==="signup" ? "One platform, two account experiences." : loginType==="personal" ? "Personal account preview" : "Merchant payment verification and reconciliation"}</b><span>{mode==="signup" ? "Choose Personal for your own account preview or Business to create and verify customer payment links." : loginType==="personal" ? "Explore the personal account interface with clearly labelled sandbox-only payment simulations." : "Create a checkout link, verify Paystack sandbox payments server-side, and review ledger and reconciliation records."}</span><small>SANDBOX PROTOTYPE · NO REAL FUNDS ARE MOVED</small></div>
  {mode==="signin"&&<div className="auth-account-choices" aria-label="Choose account type">
  <button type="button" className={"auth-choice "+(loginType==="personal"?"selected":"")} onClick={()=>{setLoginType("personal");setError("");}}>
  <span className="auth-choice-icon">✦</span><span className="auth-choice-copy"><strong>Personal</strong><small>For everyday payments and your personal account</small></span><span className="auth-choice-arrow">→</span>

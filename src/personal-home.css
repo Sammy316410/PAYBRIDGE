@@ -131,3 +131,35 @@
 .pb-personal-app .pb-timezone {
   color: #c1cec9;
 }
+
+
+/* Personal and Business share the PAYBRIDGE mark; Personal keeps its own compact layout. */
+.pb-topbar{gap:12px}
+.pb-brand-lockup{display:flex;align-items:center;gap:7px;flex:0 0 auto;color:#e7f5f1;font-size:12px;letter-spacing:.7px;font-weight:900}
+.pb-brand-lockup>span{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#8be5cf;color:#102d2b;font-size:19px;line-height:1}
+.pb-user-heading{min-width:0}
+.pb-user-heading span{white-space:nowrap}
+.pb-top-actions{margin-left:auto}
+.pb-account-card .pb-balance-head{margin-bottom:15px}
+.pb-account-card .pb-balance-head em{font-style:normal;font-size:12px;font-weight:800;letter-spacing:.4px;color:#d8f2eb;background:#ffffff18;border-radius:20px;padding:5px 8px}
+.pb-account-number{position:relative;z-index:1;display:grid;gap:6px;margin:8px 0 4px}
+.pb-account-number>span{font-size:12px;font-weight:700;color:#c7e6dd}
+.pb-account-number>strong{font-size:clamp(20px,5vw,27px);letter-spacing:.5px;overflow-wrap:anywhere;color:#fff}
+.pb-account-card .pb-balance-note{position:relative;z-index:1;margin:10px 0;color:#d0e8e0;font-size:12px;line-height:1.55}
+.pb-account-card .pb-balance-foot{position:relative;z-index:1;flex-wrap:wrap}
+.pb-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pb-service-tile:nth-child(4n+2),.pb-service-tile:nth-child(4n+3){transform:none}
+.pb-bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pb-personal-disclosure{padding:14px 16px;border:1px solid #34514b;border-radius:14px;background:#192a2d;color:#e9f7f1}
+.pb-personal-disclosure strong{display:block;font-size:13px;color:#9be8d1}
+.pb-personal-disclosure p{margin:5px 0 0;font-size:12px;line-height:1.55;color:#c0d4ce}
+@media(max-width:420px){
+ .pb-topbar{padding:0 12px;gap:8px}
+ .pb-brand-lockup{font-size:12px;gap:5px}
+ .pb-brand-lockup>span{width:25px;height:25px}
+ .pb-user-heading{gap:7px}
+ .pb-user-heading small{display:none}
+ .pb-user-heading span{font-size:12px}
+ .pb-top-actions{gap:3px}
+ .pb-account-number>strong{font-size:19px}
+}
