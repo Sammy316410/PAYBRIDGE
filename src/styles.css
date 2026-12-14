@@ -194,3 +194,31 @@
 /* Keep the Business operations home in the same indigo/navy family as the merchant workspace. */
 .wallet-verification-card{background:linear-gradient(120deg,#17213b,#464b91);box-shadow:0 12px 28px #17213b25}
 .wallet-verification-card:after{border-color:#ffffff22;box-shadow:0 0 0 28px #ffffff0b,0 0 0 58px #ffffff08}
+
+
+/* Ledger-backed business balance: visually prominent, with clear sandbox boundaries. */
+.business-balance-card{display:grid;gap:18px;margin:0 0 20px;padding:22px;border-radius:18px;background:linear-gradient(118deg,#17213b 0%,#343b78 58%,#4a4b91 100%);color:#fff;box-shadow:0 12px 28px #17213b20}
+.business-balance-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.business-balance-heading>div{display:grid;gap:5px;min-width:0}
+.business-balance-kicker{margin:0;color:#c9d2ff;font-size:11px;font-weight:800;letter-spacing:1.05px}
+.business-balance-heading h2{margin:0;color:#fff;font:800 25px/1.2 Manrope,sans-serif;letter-spacing:-.5px}
+.business-balance-heading>div>span{color:#e0e7ff;font-size:13px;line-height:1.45}
+.business-balance-refresh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 13px;border:1px solid #ffffff45;border-radius:10px;background:#ffffff14;color:#fff;font-size:12px;font-weight:700;white-space:nowrap}
+.business-balance-refresh:disabled{opacity:.65;cursor:wait}
+.business-balance-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.business-balance-currency{display:grid;gap:7px;min-width:0;padding:16px;border:1px solid #ffffff2b;border-radius:14px;background:#ffffff12}
+.business-balance-currency-code{color:#dce4ff;font-size:11px;font-weight:800;letter-spacing:.8px}
+.business-balance-currency>strong{color:#fff;font:800 clamp(24px,3vw,31px)/1.2 Manrope,sans-serif;letter-spacing:-.7px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.business-balance-received{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid #ffffff2b;color:#e1e7ff;font-size:12px}
+.business-balance-received b{color:#fff;font-variant-numeric:tabular-nums;text-align:right}
+.business-balance-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#e1e7ff;font-size:11px;line-height:1.4}
+.business-balance-foot>span{display:flex;align-items:center;gap:7px}
+.business-balance-foot small{color:#d1d8f3;font-size:11px}
+@media(max-width:560px){
+ .business-balance-card{padding:17px;border-radius:15px}
+ .business-balance-heading{display:grid;grid-template-columns:1fr;gap:12px}
+ .business-balance-heading h2{font-size:23px}
+ .business-balance-refresh{width:100%}
+ .business-balance-grid{grid-template-columns:1fr}
+ .business-balance-currency{padding:14px}
+}
