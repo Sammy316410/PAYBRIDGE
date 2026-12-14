@@ -42,7 +42,7 @@ function fromFiatRow(row) {
   const raw = String(row.status || "pending");
   const status = ["paid", "reconciled"].includes(raw) ? "paid"
     : ["failed", "expired", "cancelled"].includes(raw) ? "expired"
-    : ["review", "underpaid", "overpaid", "reconciliation_pending"].includes(raw) ? "attention" : "pending";
+    : ["review", "unknown", "underpaid", "overpaid", "reconciliation_pending"].includes(raw) ? "attention" : "pending";
   return {
     id: row.reference, dbId: row.id, fiatIntentId: row.id, reference: row.reference,
     customer: row.customerName || "Fiat checkout", email: row.customerEmail || "", amount: Number(row.amount),
@@ -51,7 +51,7 @@ function fromFiatRow(row) {
     tx: row.providerReference || "—", txHash: "", destination: "Paystack hosted checkout",
     note: "Provider-backed sandbox checkout",
     paymentUrl: `${window.location.origin}/pay/${encodeURIComponent(row.reference)}`,
-    lastCheck: raw === "paid" || raw === "reconciled" ? "Provider verification passed" : raw === "pending" ? "Awaiting provider payment" : raw
+    lastCheck: row.lastProviderVerification?.reasons?.length ? "Needs review: " + row.lastProviderVerification.reasons.join(", ") : raw === "paid" || raw === "reconciled" ? "Provider verification passed" : raw === "pending" ? "Awaiting provider payment" : raw
   };
 }
 
@@ -122,7 +122,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
       .then(result => {
         const mapped = result.status === "paid" || result.status === "reconciled" ? "paid"
           : ["failed", "expired", "cancelled"].includes(result.status) ? "expired"
-          : ["review", "underpaid", "overpaid", "reconciliation_pending"].includes(result.status) ? "attention" : "pending";
+          : ["review", "unknown", "underpaid", "overpaid", "reconciliation_pending"].includes(result.status) ? "attention" : "pending";
         setRequests(prev => prev.map(item => item.reference === reference
           ? { ...item, status: mapped, lastCheck: result.accepted ? "Provider verification passed" : (result.reasons || [result.status]).join(", ") }
           : item));
@@ -537,7 +537,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
           <div className="table-heading"><div><h2>Payment requests</h2><p>Track, verify and manage incoming payments.</p></div></div>
           <div className="table-toolbar"><div className="tabs">{["All requests","Verified","Pending","Needs review"].map(t => <button key={t} className={activeTab===t?"tab active-tab":"tab"} onClick={() => setActiveTab(t)}>{t}<span>{t==="All requests"?requests.length:t==="Verified"?requests.filter(r=>r.status==="paid").length:t==="Pending"?pendingCount:requests.filter(r=>r.status==="attention").length}</span></button>)}</div><div className="table-tools"><div className="search-box"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search requests..."/></div></div></div>
           <div className="table-scroll"><table><thead><tr><th>REQUEST</th><th>AMOUNT</th><th>NETWORK</th><th>STATUS</th><th>CREATED</th><th></th></tr></thead><tbody>
-            {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td><b className="amount">{money(r.amount, r.currencyCode || "USD")} <small>{r.asset}</small></b></td><td><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td><Badge status={r.status}/></td><td className="date-cell">{r.created}</td><td><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
+            {filtered.map(r => <tr key={r.id} onClick={() => setShowDetails(r.id)}><td><div className="request-cell"><div className="request-avatar">{r.customer.slice(0,1)}</div><div><b>{r.customer}</b><small>{r.id}</small></div></div></td><td><b className="amount">{money(r.amount, r.currencyCode || "USD")} <small>{r.asset}</small></b></td><td><span className="network-tag"><span className={"network-dot "+r.network.toLowerCase()}/>{r.network}</span></td><td><Badge status={r.status}/>{r.status === "attention" && r.fiatIntentId && r.lastCheck && <small className="review-reason">{r.lastCheck}</small>}</td><td className="date-cell">{r.created}</td><td><button className="row-more" onClick={e=>{e.stopPropagation();setShowDetails(r.id)}}><MoreHorizontal size={18}/></button></td></tr>)}
             {filtered.length===0 && <tr><td colSpan="6" className="empty-state">{loadingRequests ? "Loading payment requests…" : "No payment requests match this view."}</td></tr>}
           </tbody></table></div>
           <div className="table-footer"><span>Showing <b>{filtered.length}</b> of <b>{requests.length}</b> requests</span></div>
