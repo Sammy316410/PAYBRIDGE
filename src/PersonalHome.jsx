@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { listPaystackBanks } from "./lib/payments-api.js";
+import PersonalWalletPanel from "./PersonalWalletPanel.jsx";
 import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directory.js";
 import {
   Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Bell, Bolt, Check,
@@ -223,7 +224,9 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
       <div className="pb-balance-foot"><span>No live wallet balance or payouts are connected.</span><button onClick={()=>setActiveTab("me")}>Account details</button></div>
     </section>
 
-    <section className="pb-promo-strip"><span><Check size={17}/></span><p><b>Your personal account is ready.</b><small>Payments are in sandbox preview and no real funds move.</small></p><button onClick={()=>setActiveTab("activity")}>Activity <ChevronRight size={17}/></button></section>
+    <PersonalWalletPanel accessToken={accessToken} currency={currency} onActivity={() => setActiveTab("activity")} />
+
+    <section className="pb-promo-strip"><span><Check size={17}/></span><p><b>Your personal account is ready.</b><small>Personal wallet activity is recorded in your own sandbox ledger.</small></p><button onClick={()=>setActiveTab("activity")}>Activity <ChevronRight size={17}/></button></section>
 
     {activeTab === "home" && <>
       <section className="pb-section">
