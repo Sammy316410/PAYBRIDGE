@@ -46,13 +46,13 @@ export function evaluatePaystackVerification(providerData, intent) {
     const value = providerData?.amount;
     if (Number.isSafeInteger(value) && value > 0) {
       receivedAmount = String(value);
-    } else if (typeof value === "string" && /^[1-9]\\d*$/.test(value)) {
+    } else if (typeof value === "string" && /^[1-9]\d*$/.test(value)) {
       const parsed = BigInt(value);
       if (parsed <= BigInt(Number.MAX_SAFE_INTEGER)) receivedAmount = parsed.toString();
     }
     // Treat the stored intent amount as untrusted input too. Both values must
     // be positive integer minor units within JavaScript's exact integer range.
-    if (!/^[1-9]\\d*$/.test(expectedAmount) ||
+    if (!/^[1-9]\d*$/.test(expectedAmount) ||
         BigInt(expectedAmount) > BigInt(Number.MAX_SAFE_INTEGER)) {
       receivedAmount = "";
     }
