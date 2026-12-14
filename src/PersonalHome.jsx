@@ -220,7 +220,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
       <div className="pb-country-select"><Globe2 size={16}/><select aria-label="Country and banking region" value={country} onChange={e=>{setCountry(e.target.value);setCurrency(e.target.value==="NG"?"NGN":"USD");setBankCountry(e.target.value);setBanks([]);setBankError("");setForm(current=>({...current,bank:"",bankName:""}));}}><option value="NG">Nigeria · NGN</option><option value="US">United States · USD</option></select></div>
     </div>
 
-    <PersonalWalletPanel accessToken={accessToken} currency={currency} accountNumber={accountNumber} />
+    <PersonalWalletPanel accessToken={accessToken} currency={currency} accountNumber={accountNumber} onTransferToBanks={()=>openAction("bank")} />
 
     <section className="pb-promo-strip"><span><Check size={17}/></span><p><b>Your personal account is ready.</b><small>Your personal wallet activity is recorded in your own sandbox ledger.</small></p><button onClick={()=>setActiveTab("activity")}>Activity <ChevronRight size={17}/></button></section>
 

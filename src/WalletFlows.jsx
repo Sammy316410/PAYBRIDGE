@@ -64,10 +64,18 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   },[action,route,country,accessToken]);
   const providerMarket=["NG","GH","ZA","KE"].includes(country);
   const visibleBanks=useMemo(()=>{
-    const source=providerMarket?banks:(BANKS[country]||[]).map((name,index)=>({code:name,name}));
+    const directory=(BANKS[country]||[]).map(name=>({code:name,name}));
+    const combined=[...banks,...directory];
+    const seen=new Set();
+    const source=combined.filter(bank=>{
+      const key=String(bank.name||"").trim().toLowerCase();
+      if(!key||seen.has(key))return false;
+      seen.add(key);
+      return true;
+    });
     const q=bankSearch.trim().toLowerCase();
     return q?source.filter(bank=>bank.name.toLowerCase().includes(q)):source;
-  },[providerMarket,banks,country,bankSearch]);
+  },[banks,country,bankSearch]);
   if (!action && !receipt) return null;
 
   function selectCountry(value) {
@@ -227,11 +235,11 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
             <div className="pb-route-summary"><Landmark size={18}/><span><b>PAYBRIDGE to local bank</b><small>Domestic transfer simulation only</small></span></div>
             <label className="pb-field-label">Recipient bank country<select value={country} onChange={e=>selectCountry(e.target.value)}>{BANK_COUNTRIES.map(item=><option key={item.code} value={item.code}>{item.name} · {item.currency}</option>)}</select></label>
             <label className="pb-field-label">Search banks<input value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search bank directory"/></label>
-            <label className="pb-field-label">Select bank<select value={transfer.bank} onChange={e=>{setTransfer({...transfer,bank:e.target.value});setResolved(null);setTransferRequestKey("pbx-"+crypto.randomUUID());}} disabled={providerMarket&&(banksLoading||!!banksError||visibleBanks.length===0)}><option value="">{banksLoading?"Loading live Paystack directory…":"Choose a bank"}</option>{visibleBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
+            <label className="pb-field-label">Select bank<select value={transfer.bank} onChange={e=>{setTransfer({...transfer,bank:e.target.value});setResolved(null);setTransferRequestKey("pbx-"+crypto.randomUUID());}} disabled={banksLoading&&visibleBanks.length===0}><option value="">{banksLoading?"Loading live Paystack directory…":"Choose a bank"}</option>{visibleBanks.map(bank=><option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></label>
             <label className="pb-field-label">Bank account number<input inputMode="numeric" value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,17)});setResolved(null);}} placeholder="Enter sandbox test account number"/><small>Paystack sandbox fixture: Zenith Bank · 057 · account 1000000001.</small></label>
             {country==="US"&&<label className="pb-field-label">ABA routing number (demo)<input inputMode="numeric" maxLength={9} value={transfer.routing} onChange={e=>{setTransfer({...transfer,routing:e.target.value.replace(/\D/g,"").slice(0,9)});setResolved(null);}} placeholder="9 digits"/></label>}
             <button className="pb-secondary-action" onClick={lookupRecipient} disabled={recipientChecking}>{recipientChecking?"Verifying with Paystack…":<><Search size={15}/> Verify sandbox recipient</>}</button>
-            {providerMarket ? <div className="pb-demo-hint">{banksLoading?"Fetching the current bank directory from Paystack…":banksError?banksError:`${visibleBanks.length} matching provider-listed banks. Provider-backed sandbox testing is limited to Zenith Bank test account 1000000001 in Nigeria.`}</div> : <div className="pb-demo-hint">Preview directory only. This market is not enabled for sandbox transfer execution here. No funds move.</div>}
+            {providerMarket ? <div className="pb-demo-hint">{banksLoading?"Loading bank directory…":banksError?`Showing PAYBRIDGE country bank directory because the provider directory is unavailable. ${banksError}`:`${visibleBanks.length} banks available in the ${BANK_COUNTRY_BY_CODE[country]?.name||country} directory. Provider-backed sandbox testing remains limited to the fixed Nigerian Zenith fixture.`}</div> : <div className="pb-demo-hint">{visibleBanks.length} banks listed for {BANK_COUNTRY_BY_CODE[country]?.name||country}. Directory preview only; no live payout connection is enabled for this market.</div>}
           </>}
           {resolved&&<div className="pb-recipient-confirm"><span><CheckCircle2 size={18}/></span><div><b>{resolved.name}</b><small>{route==="paybridge"?"PAYBRIDGE Global Account · ":resolved.demoLookup?"Simulated recipient preview · ":""}{resolved.bank?resolved.bank+" · ":""}{resolved.country}</small></div><em>{resolved.demoLookup?"Simulated":"Sandbox match"}</em></div>}
           {resolved&&<>
