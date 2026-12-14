@@ -163,7 +163,8 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
             destination:"Zenith Bank · 1000000001",lastCheck:"Paystack sandbox provider status: "+providerStatus,
             provider:"paystack",providerStatus,environment:"sandbox",idempotencyKey:transferRequestKey
           };
-          onComplete(record,{...record,kind:"transfer",recipientDetail:record.destination,route,country,provider:"paystack",environment:"sandbox",idempotencyKey:transferRequestKey});
+          try { await onComplete(record,{...record,kind:"transfer",recipientDetail:record.destination,route,country,provider:"paystack",environment:"sandbox",idempotencyKey:transferRequestKey}); }
+          catch(error) { setError(error.message||"The transfer could not be completed."); }
         } catch(error) {
           setError(error.message||"Paystack sandbox transfer failed. If the provider response was uncertain, retry only with the same request key.");
         } finally { setTransferSubmitting(false); }
@@ -173,7 +174,8 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
       const reference=id+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
       const destination="PAYBRIDGE · "+transfer.account;
       const record={id,reference,customer:resolved.name,email:"",amount,currencyCode:transfer.currency,asset:transfer.currency,network:"PAYBRIDGE global demo",status:"pending",created:"Just now",tx:"DEMO-"+reference.slice(-6),note:transfer.note||"Sandbox transfer simulation",actionType:"transfer",destination,lastCheck:"Simulation only — no funds moved"};
-      onComplete(record,{...record,kind:"transfer",recipientDetail:destination,route,country});
+      try { await onComplete(record,{...record,kind:"transfer",recipientDetail:destination,route,country}); }
+      catch(error) { setError(error.message||"The transfer could not be completed."); }
     } else {
       const id="PB-"+Date.now().toString(36).toUpperCase();
       const reference=id+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
