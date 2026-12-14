@@ -2,7 +2,7 @@
 -- Run only against the isolated local Supabase database.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (
   id,aud,role,email,encrypted_password,email_confirmed_at,
