@@ -59,6 +59,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     providerReference: row.provider_reference,
     checkoutUrl: row.metadata?.checkoutUrl || null,
     refundReview: row.metadata?.refundReview || null,
+    lastProviderVerification: row.metadata?.lastProviderVerification || null,
     customerName: row.metadata?.customerName || "Fiat checkout",
     customerEmail: row.metadata?.customerEmail || "",
     createdAt: row.created_at,

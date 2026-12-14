@@ -41,12 +41,25 @@ export function evaluatePaystackVerification(providerData, intent) {
   if (String(providerData?.reference || "") !== String(intent?.reference || "")) reasons.push("reference_mismatch");
   if (String(providerData?.currency || "").toUpperCase() !== String(intent?.currency_code || "").toUpperCase()) reasons.push("currency_mismatch");
   let receivedAmount = "";
+  const expectedAmount = String(intent?.amount_minor || "");
   try {
     const value = providerData?.amount;
-    if (Number.isSafeInteger(value) && value > 0) receivedAmount = String(value);
-    else if (typeof value === "string" && /^[1-9]\d*$/.test(value)) receivedAmount = value;
-  } catch {}
-  if (!receivedAmount || receivedAmount !== String(intent?.amount_minor || "")) reasons.push("amount_mismatch");
+    if (Number.isSafeInteger(value) && value > 0) {
+      receivedAmount = String(value);
+    } else if (typeof value === "string" && /^[1-9]\d*$/.test(value)) {
+      const parsed = BigInt(value);
+      if (parsed <= BigInt(Number.MAX_SAFE_INTEGER)) receivedAmount = parsed.toString();
+    }
+    // Treat the stored intent amount as untrusted input too. Both values must
+    // be positive integer minor units within JavaScript's exact integer range.
+    if (!/^[1-9]\d*$/.test(expectedAmount) ||
+        BigInt(expectedAmount) > BigInt(Number.MAX_SAFE_INTEGER)) {
+      receivedAmount = "";
+    }
+  } catch {
+    receivedAmount = "";
+  }
+  if (!receivedAmount || receivedAmount !== expectedAmount) reasons.push("amount_mismatch");
   return Object.freeze({ accepted: reasons.length === 0, reasons });
 }
 
