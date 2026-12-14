@@ -10,7 +10,7 @@
 .business-wallet-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 .business-wallet-form label{display:grid;gap:7px;color:#42564b;font-size:12px;font-weight:700}
 .business-wallet-form label:first-child{grid-column:1/-1}
-.business-wallet-form input,.business-wallet-form select{width:100%;min-width:0;border:1px solid #dce5df;border-radius:9px;padding:11px 12px;background:#fff;color:#1c3026;font:500 13px inherit;outline:none}
+.business-wallet-form input,.business-wallet-form select{width:100%;min-width:0;border:1px solid #dce5df;border-radius:9px;padding:11px 12px;background:#fff;color:#1c3026;font:inherit;font-size:13px;font-weight:500;outline:none}
 .business-wallet-form input:focus,.business-wallet-form select:focus{border-color:#0b9b68;box-shadow:0 0 0 3px #0b9b6818}
 .business-wallet-amount-row{display:grid;grid-template-columns:1fr 112px;gap:9px}
 .business-wallet-form label small{font-size:10px;font-weight:500;color:#829087}
