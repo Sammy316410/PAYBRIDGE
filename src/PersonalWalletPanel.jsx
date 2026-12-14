@@ -26,12 +26,12 @@ function toMinorUnits(value,currency){
 function operationLabel(op){
   return ({sandbox_receive:"Money received",sandbox_topup:"Wallet funding",sandbox_send:"PAYBRIDGE send",sandbox_transfer:"Bank transfer",sandbox_withdrawal:"Withdrawal"})[op]||"Wallet activity";
 }
-export default function PersonalWalletPanel({accessToken,currency="NGN",onActivity}){
+export default function PersonalWalletPanel({accessToken,currency="NGN",accountNumber=""}){
   const [wallet,setWallet]=useState({balances:[],transactions:[]});
   const [loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[visible,setVisible]=useState(true);
   const [action,setAction]=useState(""),[amount,setAmount]=useState(""),[counterparty,setCounterparty]=useState("");
   const [source,setSource]=useState(SOURCES[0]),[note,setNote]=useState(""),[busy,setBusy]=useState(false);
-  const [error,setError]=useState(""),[success,setSuccess]=useState("");
+  const [error,setError]=useState(""),[success,setSuccess]=useState(""),[showAll,setShowAll]=useState(false);
   const refresh=useCallback(async quiet=>{
     if(!accessToken)return;
     quiet?setRefreshing(true):setLoading(true);
@@ -68,12 +68,13 @@ export default function PersonalWalletPanel({accessToken,currency="NGN",onActivi
       <div className="personal-wallet-head"><span><Wallet size={16}/> PERSONAL WALLET</span><span className="personal-wallet-tag">SANDBOX</span></div>
       <div className="personal-wallet-balance-label">Available balance <button type="button" onClick={()=>setVisible(v=>!v)} aria-label={visible?"Hide balance":"Show balance"}>{visible?<Eye size={16}/>:<EyeOff size={16}/>}</button></div>
       <div className="personal-wallet-amount">{loading?"Loading…":visible?balance:"••••••••"}</div>
+      <div className="personal-wallet-account-id">PAYBRIDGE account number · {accountNumber}</div>
       <div className="personal-wallet-foot"><span>Updates from posted wallet activity</span><button type="button" onClick={()=>refresh(true)} disabled={refreshing}><RefreshCw size={14}/>{refreshing?"Refreshing":"Refresh"}</button></div>
     </div>
     <div className="personal-wallet-actions">{ACTIONS.map(item=>{const Icon=item.icon;return <button key={item.id} type="button" onClick={()=>open(item.id)}><span><Icon size={19}/></span><b>{item.label}</b><small>{item.detail}</small></button>;})}</div>
     <div className="personal-wallet-history">
-      <div className="personal-wallet-history-head"><div><b>Recent wallet activity</b><small>Posted entries from your personal ledger</small></div><button type="button" onClick={onActivity}>See all</button></div>
-      {wallet.transactions?.length?wallet.transactions.slice(0,5).map(tx=><div className="personal-wallet-tx" key={tx.id}>
+      <div className="personal-wallet-history-head"><div><b>Recent wallet activity</b><small>Posted entries from your personal ledger</small></div><button type="button" onClick={()=>setShowAll(v=>!v)}>{showAll?"Show less":"See all"}</button></div>
+      {wallet.transactions?.length?wallet.transactions.slice(0,showAll?50:5).map(tx=><div className="personal-wallet-tx" key={tx.id}>
         <span className={incoming(tx.operation)?"incoming":"outgoing"}>{incoming(tx.operation)?<ArrowDownLeft size={17}/>:<ArrowUpRight size={17}/>}</span>
         <div><b>{operationLabel(tx.operation)}</b><small>{tx.counterparty||tx.note||tx.reference} · {tx.postedAt?new Date(tx.postedAt).toLocaleDateString():"Posted"}</small></div>
         <strong className={incoming(tx.operation)?"incoming":"outgoing"}>{(incoming(tx.operation)?"+":"−")+formatCurrency(fromMinorUnits(tx.amountMinor,tx.currencyCode),tx.currencyCode,tx.currencyCode==="NGN"?"en-NG":"en-US")}</strong>
