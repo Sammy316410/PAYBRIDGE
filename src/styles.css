@@ -189,3 +189,8 @@
 
 
 .network-note{display:block;max-width:190px;margin-top:4px;color:#667085;font-size:12px;line-height:1.35;white-space:normal}
+
+
+/* Keep the Business operations home in the same indigo/navy family as the merchant workspace. */
+.wallet-verification-card{background:linear-gradient(120deg,#17213b,#464b91);box-shadow:0 12px 28px #17213b25}
+.wallet-verification-card:after{border-color:#ffffff22;box-shadow:0 0 0 28px #ffffff0b,0 0 0 58px #ffffff08}
