@@ -63,7 +63,7 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
   while (true) {
     const { data: transactions, error: transactionError } = await ctx.supabaseAdmin
       .from("pb_ledger_transactions")
-      .select("id")
+      .select("id,metadata")
       .eq("ledger_code", ledgerCode)
       .eq("status", "posted")
       .order("created_at", { ascending: true })
@@ -72,6 +72,9 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
 
     const transactionIds = (transactions || []).map((item: any) => item.id).filter(Boolean);
     if (!transactionIds.length) break;
+    const metadataByTransaction = new Map<string, any>(
+      (transactions || []).map((item: any) => [item.id, item.metadata || {}])
+    );
 
     for (let start = 0; start < transactionIds.length; start += 200) {
       const batch = transactionIds.slice(start, start + 200);
@@ -90,8 +93,11 @@ const handler = withSupabase({ auth: "user" }, async (_req, ctx) => {
         const amount = BigInt(String(entry.amount_minor || "0"));
         if (entry.direction === "credit") {
           bucket.available += amount;
-          bucket.received += amount;
-          bucket.paymentIds.add(entry.transaction_id);
+          const operation = String(metadataByTransaction.get(entry.transaction_id)?.operation || "");
+          if (operation !== "sandbox_topup") {
+            bucket.received += amount;
+            bucket.paymentIds.add(entry.transaction_id);
+          }
         } else if (entry.direction === "debit") {
           bucket.available -= amount;
         }
