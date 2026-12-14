@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { listPaystackBanks } from "./lib/payments-api.js";
+import { listPaystackBanks, postPersonalWalletOperation } from "./lib/payments-api.js";
+import { currencyFractionDigits } from "./lib/currency.js";
 import PersonalWalletPanel from "./PersonalWalletPanel.jsx";
 import WalletFlows from "./WalletFlows.jsx";
 import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directory.js";
@@ -71,6 +72,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
   const [banksLoading, setBanksLoading] = useState(false);
   const [bankSearch, setBankSearch] = useState("");
   const [bankError, setBankError] = useState("");
+  const [walletRefreshKey, setWalletRefreshKey] = useState(0);
 
 
   const name = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "there";
@@ -220,7 +222,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
       <div className="pb-country-select"><Globe2 size={16}/><select aria-label="Country and banking region" value={country} onChange={e=>{setCountry(e.target.value);setCurrency(e.target.value==="NG"?"NGN":"USD");setBankCountry(e.target.value);setBanks([]);setBankError("");setForm(current=>({...current,bank:"",bankName:""}));}}><option value="NG">Nigeria · NGN</option><option value="US">United States · USD</option></select></div>
     </div>
 
-    <PersonalWalletPanel accessToken={accessToken} currency={currency} accountNumber={accountNumber} onTransferToBanks={()=>openAction("bank")} />
+    <PersonalWalletPanel accessToken={accessToken} currency={currency} accountNumber={accountNumber} refreshSignal={walletRefreshKey} onTransferToBanks={()=>openAction("bank")} />
 
     <section className="pb-promo-strip"><span><Check size={17}/></span><p><b>Your personal account is ready.</b><small>Your personal wallet activity is recorded in your own sandbox ledger.</small></p><button onClick={()=>setActiveTab("activity")}>Activity <ChevronRight size={17}/></button></section>
 
@@ -254,15 +256,38 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
       requirePin={false}
       onClose={()=>setAction(null)}
       onReceiptClose={()=>setTransferReceipt(null)}
-      onComplete={(record, receipt)=>{
+      onComplete={async (record, receipt)=>{
+        if(receipt?.kind==="transfer"){
+          const currencyCode=String(record.currencyCode||"NGN").toUpperCase();
+          if(!["NGN","USD"].includes(currencyCode)){
+            throw new Error("Your personal sandbox wallet currently supports NGN and USD debits only. No balance was changed.");
+          }
+          const raw=String(record.amount||"").trim();
+          if(!/^\\d+(\\.\\d+)?$/.test(raw)) throw new Error("The transfer amount is invalid. No balance was changed.");
+          const digits=currencyFractionDigits(currencyCode);
+          const [whole,fraction=""]=raw.split(".");
+          if(fraction.length>digits) throw new Error("The amount has too many decimal places. No balance was changed.");
+          const amountMinor=(BigInt(whole)*(10n**BigInt(digits))+BigInt((fraction+"0".repeat(digits)).slice(0,digits)||"0")).toString();
+          const debit=await postPersonalWalletOperation(accessToken,{
+            operation:"sandbox_transfer",amountMinor,currencyCode,
+            idempotencyKey:"pbtransfer_"+crypto.randomUUID().replaceAll("-",""),
+            reference:"PBTR"+crypto.randomUUID().replaceAll("-","").slice(0,18).toUpperCase(),
+            counterparty:[record.customer,record.destination,receipt.country?BANK_COUNTRY_BY_CODE[receipt.country]?.name: ""].filter(Boolean).join(" · ").slice(0,100),
+            note:record.note||"Sandbox bank transfer"
+          });
+          if(debit?.status!=="posted") throw new Error("The wallet debit was not confirmed. No successful transfer receipt was created.");
+          setWalletRefreshKey(value=>value+1);
+          record={...record,status:"success",walletDebitStatus:"posted",reference:debit.reference||record.reference};
+          receipt={...receipt,status:"success",walletDebited:true,walletDebitStatus:"posted",reference:record.reference};
+        }
         setActivity(items=>[{
           id:record.id,
-          title:"Bank transfer",
+          title:receipt?.kind==="transfer"?"Bank transfer":"Payment activity",
           detail:record.destination || record.customer || "Sandbox bank transfer",
           amount:Number(record.amount)||0,
           currency:record.currencyCode || "NGN",
           date:new Date().toLocaleString(),
-          status:"Demo only"
+          status:receipt?.kind==="transfer"?"Transfer successful":"Demo only"
         },...items]);
         setTransferReceipt(receipt);
         setAction(null);
