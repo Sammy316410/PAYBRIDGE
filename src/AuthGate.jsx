@@ -24,7 +24,7 @@ export default function AuthGate() {
  const params=new URLSearchParams(window.location.search);if(params.has("reference")||params.has("trxref"))return <main className={"auth-shell auth-"+(mode==="signup"?signupType:loginType)}><section className="auth-panel"><h1>Back from checkout</h1><p className="auth-intro">This page does not confirm payment. The seller checks payment with the provider.</p></section></main>;
  if(demoMode)return <Shell demoMode onExitDemo={()=>setDemoMode(false)}/>;
  if(forgotMode)return <main className="auth-shell auth-business"><section className="auth-panel">
-  <div className="auth-brand"><span className="auth-brand-mark">↙</span><span>paybridge</span></div>
+  <div className="auth-brand"><span className="auth-brand-mark">↙</span><span>PAYBRIDGE</span></div>
   <div className="auth-eyebrow">ACCOUNT RECOVERY</div>
   <h1>Reset your password</h1>
   <p className="auth-intro">Request a secure reset link. Open it from your email to choose a new password.</p>
