@@ -168,7 +168,7 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
 
       <div className={demoMode ? "mode demo-mode" : "mode sandbox-mode"}>
         <span className="mode-dot" />
-        {demoMode ? "INTERACTIVE DEMO · FICTIONAL DATA" : "PAYSTACK TEST MODE · NO LIVE SETTLEMENT"}
+        {demoMode ? "SANDBOX · FICTIONAL DEMO DATA" : "SANDBOX · PAYSTACK TEST MODE · NO LIVE SETTLEMENT"}
       </div>
 
       <section className="seller-hero">
