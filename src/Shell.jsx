@@ -14,8 +14,8 @@ export default function Shell(props) {
       <div hidden={tab !== "links"}><SellerHome {...props} /></div>
       {openedAll && <div hidden={tab !== "all"}><App {...props} /></div>}
       <nav className="shell-nav">
-        <button className={tab === "links" ? "on" : ""} onClick={() => setTab("links")}>Get paid</button>
-        <button className={tab === "all" ? "on" : ""} onClick={() => { setOpenedAll(true); setTab("all"); }}>All features</button>
+        <button className={tab === "links" ? "on" : ""} onClick={() => setTab("links")}>Payment links</button>
+        <button className={tab === "all" ? "on" : ""} onClick={() => { setOpenedAll(true); setTab("all"); }}>Operations</button>
       </nav>
     </div>
   );
