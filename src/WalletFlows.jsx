@@ -27,7 +27,7 @@ const DEMO_PGAN = "5556443877";
 const DEMO_RECIPIENT = { name:"PAYBRIDGE Demo Recipient", country:"Nigeria", currency:"NGN" };
 const money = (value,currency) => new Intl.NumberFormat("en-US",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0);
 
-export default function WalletFlows({action,onClose,onComplete,receipt,onReceiptClose,pinConfigured=false,verifyDemoPin=()=>false,accessToken}) {
+export default function WalletFlows({action,onClose,onComplete,receipt,onReceiptClose,pinConfigured=false,verifyDemoPin=()=>false,accessToken,requirePin=true}) {
   const [step,setStep] = useState(0);
   const [route,setRoute] = useState("");
   const [country,setCountry] = useState("NG");
@@ -83,9 +83,24 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
       setResolved({...DEMO_RECIPIENT,account:transfer.account,verified:true});
       return;
     }
-    if(country!=="NG" || transfer.bank!=="057" || transfer.account!=="1000000001") {
-      setError("Paystack sandbox verification is limited to its official Nigeria test fixture: Zenith Bank (057), account 1000000001. Other markets and real account details are not enabled in this demo.");
+    if(!transfer.bank || !/^\d{6,17}$/.test(transfer.account)) {
+      setError("Choose a destination bank and enter a valid sample account number.");
       setResolved(null);
+      return;
+    }
+    if(country!=="NG" || transfer.bank!=="057" || transfer.account!=="1000000001") {
+      const selectedBank=visibleBanks.find(bank=>bank.code===transfer.bank);
+      setResolved({
+        name:"PAYBRIDGE Sandbox Recipient",
+        bank:selectedBank?.name || "Selected bank",
+        country:BANK_COUNTRY_BY_CODE[country]?.name || country,
+        account:transfer.account,
+        verified:false,
+        demoLookup:true,
+        environment:"sandbox"
+      });
+      setTransferRequestKey("pbx-"+crypto.randomUUID());
+      setError("");
       return;
     }
     setRecipientChecking(true);
@@ -111,7 +126,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
     } catch(error) { setReceiptCheckError(error.message||"Could not retrieve the Paystack sandbox transfer status."); }
     finally { setReceiptChecking(false); }
   }
-  function requestPin(kind) { if (!pinConfigured) { setError("Set up a six-digit demo payment PIN in Identity & Security before checkout."); return; } setError(""); setPendingKind(kind); setPinEntry(""); setPinError(""); setPinStep(true); }
+  function requestPin(kind) { if (!requirePin) { setError(""); void finish(kind); return; } if (!pinConfigured) { setError("Set up a six-digit demo payment PIN in Identity & Security before checkout."); return; } setError(""); setPendingKind(kind); setPinEntry(""); setPinError(""); setPinStep(true); }
   async function confirmPin() {
     if (!/^\d{6}$/.test(pinEntry)) { setPinError("Enter your six-digit demo PIN."); return; }
     if (!pinConfigured || !verifyDemoPin(pinEntry)) { setPinError("That PIN is incorrect. Try again."); setPinEntry(""); return; }
@@ -218,18 +233,18 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
             <button className="pb-secondary-action" onClick={lookupRecipient} disabled={recipientChecking}>{recipientChecking?"Verifying with Paystack…":<><Search size={15}/> Verify sandbox recipient</>}</button>
             {providerMarket ? <div className="pb-demo-hint">{banksLoading?"Fetching the current bank directory from Paystack…":banksError?banksError:`${visibleBanks.length} matching provider-listed banks. Provider-backed sandbox testing is limited to Zenith Bank test account 1000000001 in Nigeria.`}</div> : <div className="pb-demo-hint">Preview directory only. This market is not enabled for sandbox transfer execution here. No funds move.</div>}
           </>}
-          {resolved&&<div className="pb-recipient-confirm"><span><CheckCircle2 size={18}/></span><div><b>{resolved.name}</b><small>{route==="paybridge"?"PAYBRIDGE Global Account · ":""}{resolved.bank?resolved.bank+" · ":""}{resolved.country}</small></div><em>Demo match</em></div>}
+          {resolved&&<div className="pb-recipient-confirm"><span><CheckCircle2 size={18}/></span><div><b>{resolved.name}</b><small>{route==="paybridge"?"PAYBRIDGE Global Account · ":resolved.demoLookup?"Simulated recipient preview · ":""}{resolved.bank?resolved.bank+" · ":""}{resolved.country}</small></div><em>{resolved.demoLookup?"Simulated":"Sandbox match"}</em></div>}
           {resolved&&<>
             <label className="pb-field-label">Amount to send<div className="pb-amount-control"><input type="number" min="0.01" step="0.01" value={transfer.amount} onChange={e=>{setTransfer({...transfer,amount:e.target.value});setTransferRequestKey("pbx-"+crypto.randomUUID());}} placeholder="0.00"/><select value={transfer.currency} onChange={e=>setTransfer({...transfer,currency:e.target.value})} disabled={route==="bank"}>{route==="paybridge"?<><option value="NGN">NGN</option><option value="USD">USD</option><option value="GHS">GHS</option></>:<option value={BANK_COUNTRY_BY_CODE[country]?.currency||"USD"}>{BANK_COUNTRY_BY_CODE[country]?.currency||"USD"}</option>}</select></div></label>
             <label className="pb-field-label">Transfer note <small>OPTIONAL</small><input value={transfer.note} onChange={e=>setTransfer({...transfer,note:e.target.value})} placeholder="What's it for?"/></label>
-            <button className="pb-primary" onClick={()=>{if(Number(transfer.amount)<=0){setError("Enter an amount greater than zero.");return;}if(route==="bank"&&(country!=="NG"||Number(transfer.amount)<100||Number(transfer.amount)>1000)){setError("Paystack sandbox transfers are limited to NGN 100–1,000 on the Nigeria test fixture.");return;}setError("");setStep(2);}}>Review transfer <ArrowRight size={16}/></button>
+            <button className="pb-primary" onClick={()=>{if(Number(transfer.amount)<=0){setError("Enter an amount greater than zero.");return;}if(route==="bank"&&resolved?.provider==="paystack"&&(country!=="NG"||Number(transfer.amount)<100||Number(transfer.amount)>1000)){setError("Paystack sandbox transfers are limited to NGN 100–1,000 on the Nigeria test fixture.");return;}setError("");setStep(2);}}>Review transfer <ArrowRight size={16}/></button>
           </>}
           {error&&<p className="pb-flow-error">{error}</p>}
         </div> : <div className="pb-transfer-review">
           <div className="pb-review-title"><span className="pb-avatar">{(resolved?.name||"?").slice(0,1).toUpperCase()}</span><div><b>{resolved?.name}</b><small>{route==="paybridge"?"Global PAYBRIDGE account · "+transfer.account:transfer.bank+" · "+transfer.account}</small></div><span className="pb-to">RECIPIENT</span></div>
           <div className="pb-review-rows"><div><span>Transfer route</span><b>{route==="paybridge"?"PAYBRIDGE to PAYBRIDGE":"PAYBRIDGE to local bank"}</b></div><div><span>Destination</span><b>{resolved?.country}</b></div><div><span>Amount</span><b>{money(transfer.amount,transfer.currency)}</b></div><div><span>Demo fee</span><b>{money(0,transfer.currency)}</b></div><div className="total"><span>Total</span><b>{money(transfer.amount,transfer.currency)}</b></div></div>
           {transfer.note&&<p className="pb-review-note">Note: {transfer.note}</p>}
-          {route==="bank" && resolved?.provider==="paystack" ? <div className="pb-provider-note"><ShieldCheck size={15}/> Paystack test mode only. Official Zenith Bank test account; no real funds move and no PAYBRIDGE wallet balance is debited. Amount must be NGN 100–1,000.</div> : <div className="pb-provider-note"><ShieldCheck size={15}/> Final review is simulated. Confirming creates a local demo receipt only. No balance is debited and no external transfer is sent.</div>}
+          {route==="bank" && resolved?.provider==="paystack" ? <div className="pb-provider-note"><ShieldCheck size={15}/> Paystack test mode only. Official Zenith Bank test account; no real funds move and no PAYBRIDGE wallet balance is debited. Amount must be NGN 100–1,000.</div> : <div className="pb-provider-note"><ShieldCheck size={15}/> Simulated recipient preview only — the account name has not been verified by the bank. Confirming creates a local demo receipt; no balance is debited and no external transfer is sent.</div>}
           {error&&<p className="pb-flow-error">{error}</p>}
           <button className="pb-primary" disabled={transferSubmitting} onClick={()=>requestPin("transfer")}><ShieldCheck size={16}/> {route==="bank" && resolved?.provider==="paystack"?"Initiate Paystack sandbox transfer":"Record demo transfer"}</button>
         </div>}
