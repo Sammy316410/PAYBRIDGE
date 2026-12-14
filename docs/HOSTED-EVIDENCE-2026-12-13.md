@@ -31,7 +31,7 @@ On final-audit PR #14 commit `2f4e7f81f469b97a40450b7ae092825771642d71` (2026-12
 - The Supabase database regression workflow started an isolated local Supabase stack, applied the committed migrations, and completed the pgTAP suite successfully ("All tests successful.").
 - Cloudflare Workers Builds completed successfully for the PR preview. This is a preview build, not a production deployment.
 - PR #14 was subsequently merged into `main` on 2026-12-14 as merge commit `b8a6c5f204d9f59cf622ce9b82e7c2abc3f2dfe3`. The PR-head checks above passed before merge; this record does not claim a separate post-merge GitHub Actions run.
-- The active `supabase-db-tests.yml` workflow runs for pushes and pull requests targeting `main`. The separate legacy `ledger-db-tests.yml` remains restricted to `paybridge-command-centre`; it is not the only database-test workflow.
+- The active `supabase-db-tests.yml` workflow runs for pushes and pull requests targeting `main`. The obsolete `ledger-db-tests.yml` workflow was removed during final submission cleanup. The main-branch `supabase-db-tests.yml` workflow remains the active isolated database regression workflow.
 
 ## Post-merge deployment observation — 2026-12-14
 
