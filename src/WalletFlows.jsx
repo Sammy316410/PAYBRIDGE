@@ -173,7 +173,7 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
       const id="PB-"+Date.now().toString(36).toUpperCase();
       const reference=id+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
       const destination="PAYBRIDGE · "+transfer.account;
-      const record={id,reference,customer:resolved.name,email:"",amount,currencyCode:transfer.currency,asset:transfer.currency,network:"PAYBRIDGE global demo",status:"pending",created:"Just now",tx:"DEMO-"+reference.slice(-6),note:transfer.note||"Sandbox transfer simulation",actionType:"transfer",destination,lastCheck:"Simulation only — no funds moved"};
+      const record={id,reference,customer:resolved.name,email:"",amount,currencyCode:transfer.currency,asset:transfer.currency,network:"PAYBRIDGE global demo",status:"pending",created:"Just now",tx:"DEMO-"+reference.slice(-6),note:transfer.note||"Sandbox transfer simulation",actionType:"transfer",destination,lastCheck:"Simulation only — no funds moved",idempotencyKey:transferRequestKey};
       try { await onComplete(record,{...record,kind:"transfer",recipientDetail:destination,route,country}); }
       catch(error) { setError(error.message||"The transfer could not be completed."); }
     } else {
