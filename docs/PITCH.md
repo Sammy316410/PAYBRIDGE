@@ -39,10 +39,10 @@ The Paystack dashboard remains the source for Paystack-side transaction informat
 - Paystack checkout and provider-backed payment confirmation are sandbox-only.
 - Personal balances, transfers, gift cards and utility flows are simulations; they do not move funds.
 - A read-only hosted audit on 2026-12-14 found **4 paid sandbox intents**, all linked to ledger transactions; **3 processed signature-verified charge.success webhooks**; and **11 posted ledger transactions**, all balanced across 22 entries.
-- Two completed reconciliation runs each matched 2 items with 0 exceptions. These runs pre-date the two newest paid intents, so they do **not** prove all 4 currently paid intents have been reconciled. Run a fresh authenticated reconciliation before claiming full coverage.
+- Latest completed reconciliation run `e784e623-45ce-4afb-807d-3088cab49d4b` (2026-12-14 10:35:13 UTC): **4 items, 4 matched, 0 exceptions**, covering all 4 currently paid sandbox intents.
 - The invalid-signature 401 and unpaid-checkout results remain owner-reported. A valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery and ledger-mutation rejection remain unverified.
 - Documentation PR #21 was merged to main as 3a3a108; its Build check passed dependency installation, Deno Edge Function type-checking, npm test and npm run build. The PR was documentation-only.
-- The current production release is tied to main commit 383d42b2: GitHub Actions Build check #642 and Cloudflare deploy #44 passed, and Cloudflare reports the matching deployed version at 100% traffic.
+- Latest main commit `7ee906f81f09ab9c6cdab719f7769b134f27e79f` passed Build check #648 and Cloudflare deploy #47. The build passed `npm ci`, Deno Edge Function type-checking, `npm test`, and `npm run build`. Deploy #47 checked out that exact commit, embedded `GITHUB_SHA` in `dist/build-info.json`, and deployed Cloudflare version #88 (`b8e2ea72-a24f-40fa-a6c0-d3e8d3518eaa`), which Cloudflare reports at 100% production traffic.
 - No live payouts, settlement, FX conversion, custody or blockchain-verified crypto payments are available. PAYBRIDGE is not presented as a licensed or production-ready financial service.
 
 ## One consistent 90-second demo
@@ -50,7 +50,7 @@ The Paystack dashboard remains the source for Paystack-side transaction informat
 2. **Request (15s):** Show the Business dashboard and one prepared payment request with its unique reference.
 3. **Provider verification (20s):** Show the hosted Paystack sandbox result and the provider-verified status for a completed sandbox payment. Explain that the backend checks reference, currency and exact amount before accepting it.
 4. **Ledger (15s):** Open the merchant ledger and show the posted journal with equal debit and credit totals.
-5. **Reconciliation (10s):** Show the latest recorded reconciliation result.
+5. **Reconciliation (10s):** Show the latest reconciliation result: 4 items matched, 0 exceptions.
 6. **Scope (10s):** Briefly show Personal and clearly label its wallet and transfer features as simulations.
 7. **Close (10s):** “PAYBRIDGE helps merchants verify the payment, then trace the record. This is a sandbox prototype, and our next step is validating the workflow with merchants.”
 
