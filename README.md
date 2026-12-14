@@ -8,9 +8,10 @@ PAYBRIDGE is a dual-account payment-collection and verification prototype. It he
 
 ### Personal accounts
 - Separate Personal sign-up, sign-in and dashboard.
-- Personal account profile and demo account identifier.
+- Persistent Personal account profile and generated `PB-PER-` sandbox identifier.
+- Personal sandbox wallet with a database-backed operation record and isolated Personal ledger namespace.
 - Payment activity, wallet-style views and a six-digit demo PIN gate.
-- PAYBRIDGE-to-PAYBRIDGE sample transfer flow.
+- PAYBRIDGE-to-PAYBRIDGE fixed-recipient simulation.
 - Bank-directory browsing and clearly labelled simulated transfer flows. Personal accounts do not execute provider-backed bank transfers.
 - Gift-card catalogue and demo order flow.
 
@@ -19,6 +20,8 @@ PAYBRIDGE is a dual-account payment-collection and verification prototype. It he
 - Persistent payment requests with unique references.
 - Hosted Paystack test checkout and provider-side verification.
 - The provider-backed Paystack sandbox transfer fixture is restricted to the Business-side demo path; it is not a personal bank-transfer service.
+- Persistent Business account profile and generated `PB-BIZ-` sandbox identifier.
+- Ledger-backed sandbox Business wallet operations, with available balance derived from posted ledger entries.
 - Payment activity, receipts, webhook handling, reconciliation tools and a read-only ledger journal view. The ledger endpoint is restricted to authenticated Business accounts and only returns transactions linked to that merchant's own payment intents.
 - Business-only controls for payment requests and webhook endpoints.
 
@@ -61,6 +64,8 @@ Hosted Supabase checks recorded:
 - A Paystack `charge.success` sandbox webhook with `signature_verified = true` and `status = processed`.
 - Two paid sandbox payment intents and two posted ledger transactions.
 - Both posted ledger transactions have matching debit and credit totals.
+
+The project owner also reports completing all nine Business UI checks, including sandbox checkout, provider verification, ledger update and persistence after refresh, and separately confirmed the Personal sandbox wallet flow works. These are owner-run UI checks, not independent visual QA.
 
 These checks demonstrate the sandbox flow only. They do not establish readiness to process real funds.
 
