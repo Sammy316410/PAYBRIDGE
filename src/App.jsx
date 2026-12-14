@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFiatCheckout, createPaymentRequest, listFiatPaymentIntents, listMerchantLedger, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
+import { createFiatCheckout, createPaymentRequest, getMerchantBalance, listFiatPaymentIntents, listMerchantLedger, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
 import { verifyPaymentEvent } from "./verification.js";
 import WalletFlows from "./WalletFlows.jsx";
 import { formatCurrency, fromMinorUnits } from "./lib/currency.js";
@@ -124,6 +124,9 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
   const [showLedger, setShowLedger] = useState(false);
   const [ledgerEntries, setLedgerEntries] = useState([]);
   const [loadingLedger, setLoadingLedger] = useState(false);
+  const [merchantBalances, setMerchantBalances] = useState([]);
+  const [loadingBalances, setLoadingBalances] = useState(false);
+  const [balanceUpdatedAt, setBalanceUpdatedAt] = useState(null);
   const [reconciliationItems, setReconciliationItems] = useState([]);
   const [loadingReconciliation, setLoadingReconciliation] = useState(false);
   const [runningReconciliation, setRunningReconciliation] = useState(false);
@@ -164,6 +167,31 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
       })
       .catch(error => setNotice("Checkout returned, but provider verification needs retry: " + error.message));
   }, [demoMode, session?.access_token]);
+
+  useEffect(() => {
+    if (demoMode || !session?.access_token || profile?.account_type !== "business") {
+      setMerchantBalances([]);
+      return;
+    }
+    let active = true;
+    const refresh = async () => {
+      try {
+        const balances = await getMerchantBalance(session.access_token);
+        if (active) {
+          setMerchantBalances(balances);
+          setBalanceUpdatedAt(new Date());
+        }
+      } catch {
+        // Keep the last confirmed ledger snapshot visible during transient refresh errors.
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 10000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [demoMode, session?.access_token, profile?.account_type]);
 
   const filtered = useMemo(() => requests.filter((r) => {
     const tabMatch = activeTab === "All requests" || (activeTab === "Active" && !["expired", "failed", "cancelled"].includes(r.status)) || (activeTab === "Verified" && r.status === "paid") || (activeTab === "Pending" && r.status === "pending") || (activeTab === "Needs review" && r.status === "attention") || (activeTab === "Expired" && r.status === "expired");
@@ -349,6 +377,23 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
     }
   }
 
+  async function refreshMerchantBalance() {
+    if (demoMode || !session?.access_token) {
+      setMerchantBalances([]);
+      return;
+    }
+    setLoadingBalances(true);
+    try {
+      const balances = await getMerchantBalance(session.access_token);
+      setMerchantBalances(balances);
+      setBalanceUpdatedAt(new Date());
+    } catch (error) {
+      setNotice("Available balance could not be refreshed: " + error.message);
+    } finally {
+      setLoadingBalances(false);
+    }
+  }
+
   async function refreshLedger() {
     if (demoMode) {
       setLedgerEntries([]);
@@ -513,6 +558,33 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         <section className="welcome-row">
           <div><div className="eyebrow"><Sparkles size={13}/> PAYMENT OPERATIONS</div><h1>Welcome, {displayName}</h1><p>Here's what's happening with your payment activity.</p></div>
           <button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/>Create payment request</button>
+        </section>
+
+        <section className="business-balance-card" aria-label="Business available balance">
+          <div className="business-balance-heading">
+            <div>
+              <p className="business-balance-kicker">BUSINESS BALANCE · SANDBOX</p>
+              <h2>Available balance</h2>
+              <span>Based on verified payments posted to your merchant ledger.</span>
+            </div>
+            <button type="button" className="business-balance-refresh" onClick={refreshMerchantBalance} disabled={loadingBalances}>
+              <Activity size={15}/>{loadingBalances ? "Refreshing…" : "Refresh balance"}
+            </button>
+          </div>
+          <div className="business-balance-grid">
+            {(merchantBalances.length ? merchantBalances : [{ currencyCode:"NGN", availableMinor:"0", totalReceivedMinor:"0" }]).map((balance) => {
+              const currency = String(balance.currencyCode || "NGN").trim().toUpperCase();
+              return <article className="business-balance-currency" key={currency}>
+                <span className="business-balance-currency-code">{currency}</span>
+                <strong>{money(fromMinorUnits(balance.availableMinor, currency), currency)}</strong>
+                <div className="business-balance-received"><span>Total received</span><b>{money(fromMinorUnits(balance.totalReceivedMinor, currency), currency)}</b></div>
+              </article>;
+            })}
+          </div>
+          <div className="business-balance-foot">
+            <span><ShieldCheck size={14}/> Only verified, posted ledger entries count. No live funds or withdrawals.</span>
+            <small>{balanceUpdatedAt ? "Updated " + balanceUpdatedAt.toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : demoMode ? "Demo records do not change this ledger balance" : "Waiting for ledger balance…"}</small>
+          </div>
         </section>
 
         <section className="metric-grid">
