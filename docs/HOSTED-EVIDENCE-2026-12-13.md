@@ -73,6 +73,11 @@ The two completed reconciliation runs remain:
 
 The hosted invalid-signature 401 and unpaid-checkout observations remain owner-reported unless independently reproduced. A valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery, and ledger-mutation rejection remain unverified.
 
-The current production Worker is active, but exact commit parity with main commit 3a3a108 remains unverified until the deployed /build-info.json response is checked. The endpoint was inaccessible from the independent audit environment.
+Production source-to-deployment parity is verified for PR #22 merge commit 383d42b2c425be60618a87fc0cd2e24ac316f819. GitHub Actions Deploy PAYBRIDGE to Cloudflare run #44 completed successfully, embedded GITHUB_SHA in dist/build-info.json, uploaded /build-info.json, and deployed version 91f7f551-2da1-4d12-81c5-c8d0aeec5da2. Cloudflare's deployment API independently reports this version at 100% production traffic. The public endpoint itself remained inaccessible to the audit environment.
 
 All evidence is sandbox-only. No real funds were sent or received.
+
+Deployment proof recorded after PR #22:
+- GitHub Actions Build check #642: success.
+- GitHub Actions Deploy PAYBRIDGE to Cloudflare #44: success for merge commit 383d42b2c425be60618a87fc0cd2e24ac316f819.
+- Deployed Cloudflare version: 91f7f551-2da1-4d12-81c5-c8d0aeec5da2; deployment ID d88f6f21-91a5-4a3c-857f-62b0848dea8c; 100% traffic.
