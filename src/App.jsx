@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFiatCheckout, createPaymentRequest, getMerchantBalance, listFiatPaymentIntents, listMerchantLedger, listMerchantReconciliation, listPaymentRequests, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
 import { verifyPaymentEvent } from "./verification.js";
 import WalletFlows from "./WalletFlows.jsx";
+import BusinessWalletActions from "./BusinessWalletActions.jsx";
 import { formatCurrency, fromMinorUnits } from "./lib/currency.js";
 import SecurityCenter from "./SecurityCenter.jsx";
 import {
@@ -565,7 +566,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
             <div>
               <p className="business-balance-kicker">BUSINESS BALANCE · SANDBOX</p>
               <h2>Available balance</h2>
-              <span>Based on verified payments posted to your merchant ledger.</span>
+              <span>Based on posted, balanced entries in your business ledger.</span>
             </div>
             <button type="button" className="business-balance-refresh" onClick={refreshMerchantBalance} disabled={loadingBalances}>
               <Activity size={15}/>{loadingBalances ? "Refreshing…" : "Refresh balance"}
@@ -581,8 +582,17 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
               </article>;
             })}
           </div>
+          {demoMode
+            ? <div className="sandbox-notice"><ShieldCheck size={16}/><span>Sign in to a Business account to post sandbox wallet operations to the hosted ledger.</span></div>
+            : <BusinessWalletActions
+                accessToken={session?.access_token}
+                onPosted={async () => {
+                  await Promise.all([refreshMerchantBalance(), refreshLedger()]);
+                  setShowLedger(true);
+                }}
+              />}
           <div className="business-balance-foot">
-            <span><ShieldCheck size={14}/> Only verified, posted ledger entries count. No live funds or withdrawals.</span>
+            <span><ShieldCheck size={14}/> Ledger-backed sandbox balance. No live funds move.</span>
             <small>{balanceUpdatedAt ? "Updated " + balanceUpdatedAt.toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" }) : demoMode ? "Demo records do not change this ledger balance" : "Waiting for ledger balance…"}</small>
           </div>
         </section>
@@ -596,7 +606,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
 
         {showLedger && <section className="content-card ledger-card">
           <div className="table-heading">
-            <div><h2>Posted ledger</h2><p>Journal entries linked to your verified Paystack sandbox payments. Read-only view.</p></div>
+            <div><h2>Posted ledger</h2><p>All posted business activity, including verified customer payments and sandbox wallet operations.</p></div>
             <div className="table-tools"><button className="secondary-button" onClick={refreshLedger} disabled={loadingLedger}><Activity size={15}/>{loadingLedger ? "Refreshing…" : "Refresh ledger"}</button></div>
           </div>
           {demoMode && <div className="sandbox-notice"><ShieldCheck size={16}/><span>Sign in to a Business account to view hosted ledger records. Demo data is not connected to the ledger.</span></div>}

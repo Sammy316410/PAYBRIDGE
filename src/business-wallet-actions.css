@@ -1,0 +1,23 @@
+.business-wallet-actions{margin-top:20px;padding:20px;border:1px solid #e4ebe7;border-radius:16px;background:#fbfdfc}
+.business-wallet-actions-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.business-wallet-actions-heading h3{margin:5px 0 4px;font:800 17px Manrope,sans-serif;color:#172d23}
+.business-wallet-actions-heading p{margin:0;color:#718078;font-size:12px;line-height:1.5}
+.business-wallet-eyebrow{font-size:10px;letter-spacing:1.1px;font-weight:800;color:#07865b}
+.business-wallet-safe{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border-radius:20px;background:#e8f7ef;color:#087a51;font-size:11px;font-weight:700;white-space:nowrap}
+.business-wallet-tabs{display:flex;gap:8px;margin:18px 0 15px;flex-wrap:wrap}
+.business-wallet-tabs button{display:inline-flex;align-items:center;gap:7px;border:1px solid #dfe8e2;background:#fff;color:#5c6e64;border-radius:10px;padding:9px 13px;font-size:12px;font-weight:700;cursor:pointer}
+.business-wallet-tabs button.active{background:#087c55;border-color:#087c55;color:#fff}
+.business-wallet-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.business-wallet-form label{display:grid;gap:7px;color:#42564b;font-size:12px;font-weight:700}
+.business-wallet-form label:first-child{grid-column:1/-1}
+.business-wallet-form input,.business-wallet-form select{width:100%;min-width:0;border:1px solid #dce5df;border-radius:9px;padding:11px 12px;background:#fff;color:#1c3026;font:inherit;font-size:13px;font-weight:500;outline:none}
+.business-wallet-form input:focus,.business-wallet-form select:focus{border-color:#0b9b68;box-shadow:0 0 0 3px #0b9b6818}
+.business-wallet-amount-row{display:grid;grid-template-columns:1fr 112px;gap:9px}
+.business-wallet-form label small{font-size:10px;font-weight:500;color:#829087}
+.business-wallet-submit{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:8px;border:0;border-radius:10px;padding:12px 16px;background:#087c55;color:#fff;font-weight:800;font-size:13px;cursor:pointer}
+.business-wallet-submit:disabled{opacity:.55;cursor:not-allowed}
+.business-wallet-feedback{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:9px;font-size:12px;line-height:1.5}
+.business-wallet-feedback.error{background:#fff0ef;color:#a9322b}
+.business-wallet-feedback.success{background:#eaf8f0;color:#08764e}
+.business-wallet-disclaimer{margin:12px 0 0;color:#8a9690;font-size:10px;line-height:1.5}
+@media(max-width:640px){.business-wallet-actions{padding:15px}.business-wallet-actions-heading{display:grid}.business-wallet-form{grid-template-columns:1fr}.business-wallet-form label:first-child{grid-column:auto}.business-wallet-submit,.business-wallet-feedback{grid-column:auto}.business-wallet-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.business-wallet-tabs button{justify-content:center;padding:9px 6px;font-size:11px}.business-wallet-amount-row{grid-template-columns:1fr 94px}}
