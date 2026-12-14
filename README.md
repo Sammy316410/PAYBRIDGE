@@ -58,14 +58,23 @@ This is a **sandbox demonstration**, not a live bank, wallet or payment service.
 
 ## Current verification evidence
 
-The official submission branch is `main`. Final-audit PR #14 was merged into `main` on 2026-12-14 as merge commit `b8a6c5f204d9f59cf622ce9b82e7c2abc3f2dfe3`. On the PR head `c61c5cd`, GitHub Actions Build check passed dependency installation, Deno type-checking of Edge Function entrypoints, `npm test` (**87 passed, 0 failed**), and `npm run build`; the isolated Supabase pgTAP database regression workflow also passed. These are PR-head checks; a separate post-merge GitHub Actions run is not claimed here. Cloudflare's API shows the `paybridge` Worker on a 100% production deployment created at 2026-12-14 04:46:50 UTC, shortly after the merge. The deployed build identity could not be independently read from `/build-info.json`, so exact source-to-production parity remains unverified. The combined GitHub status previously included a failed legacy Vercel check; Vercel is not the deployment target, so this is not an all-statuses-green claim.
+The official submission branch is main. Documentation PR #21 was merged on 2026-12-14 as commit 3a3a108d588e66b060d20a7f9ee848a868e59f09; its Build check passed dependency installation, Deno Edge Function type-checking, npm test, and npm run build. This was a documentation-only change and did not require a new application deployment.
 
-Hosted Supabase checks recorded:
-- A Paystack `charge.success` sandbox webhook with `signature_verified = true` and `status = processed`.
-- Two paid sandbox payment intents and two posted ledger transactions.
-- Both posted ledger transactions have matching debit and credit totals.
+A read-only hosted Supabase audit on 2026-12-14 observed:
+- **4 paid sandbox payment intents**, all 4 with a linked ledger transaction.
+- **3 processed charge.success webhook events** with signature_verified = true.
+- **11 posted ledger transactions** containing 22 entries; all 11 have equal debit and credit totals, with no unbalanced or incomplete posted transaction found.
+- **2 completed reconciliation runs**, each covering 2 items; all 4 recorded items were matched with 0 exceptions.
 
-The project owner also reports completing all nine Business UI checks, including sandbox checkout, provider verification, ledger update and persistence after refresh, and separately confirmed the Personal sandbox wallet flow works. These are owner-run UI checks, not independent visual QA.
+**Reconciliation limitation:** those two runs pre-date the two newest paid intents. The 4 matched items must not be described as reconciliation coverage of all 4 currently paid intents. Run a fresh authenticated Business reconciliation batch and inspect its result before making that claim.
+
+The project owner reports completing all nine Business UI checks and separately confirming the Personal sandbox wallet flow works. These remain owner-reported UI checks, not independent visual QA.
+
+The latest Cloudflare production Worker is active, but exact source-to-production parity with main commit 3a3a108 is not yet verified. The deployment workflow embeds the GitHub SHA in /build-info.json; the endpoint could not be retrieved from the independent verification environment. Confirm the deployed JSON reports the expected commit before claiming parity. The Git-connected Cloudflare Workers Build is for preview, not the production deployment path.
+
+Hosted negative cases still requiring independent execution include a valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery, and a ledger-mutation rejection. Automated unit coverage is not a substitute for hosted endpoint evidence.
+
+The combined GitHub status previously included a failed legacy Vercel context. Vercel is not the deployment target; do not describe all status contexts as green.
 
 These checks demonstrate the sandbox flow only. They do not establish readiness to process real funds.
 
