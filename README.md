@@ -64,13 +64,11 @@ A read-only hosted Supabase audit on 2026-12-14 observed:
 - **4 paid sandbox payment intents**, all 4 with a linked ledger transaction.
 - **3 processed charge.success webhook events** with signature_verified = true.
 - **11 posted ledger transactions** containing 22 entries; all 11 have equal debit and credit totals, with no unbalanced or incomplete posted transaction found.
-- **2 completed reconciliation runs**, each covering 2 items; all 4 recorded items were matched with 0 exceptions.
-
-**Reconciliation limitation:** those two runs pre-date the two newest paid intents. The 4 matched items must not be described as reconciliation coverage of all 4 currently paid intents. Run a fresh authenticated Business reconciliation batch and inspect its result before making that claim.
+- **Latest reconciliation run** `e784e623-45ce-4afb-807d-3088cab49d4b`: completed 2026-12-14 10:35:13 UTC, 4 items, 4 matched, 0 exceptions. This run covers all 4 paid sandbox intents.
 
 The project owner reports completing all nine Business UI checks and separately confirming the Personal sandbox wallet flow works. These remain owner-reported UI checks, not independent visual QA.
 
-**Production source-to-deployment parity is verified for the current release.** After PR #22 merged as commit 383d42b2c425be60618a87fc0cd2e24ac316f819, GitHub Actions Deploy PAYBRIDGE to Cloudflare run #44 completed successfully for that commit. Its log confirms the workflow embedded GITHUB_SHA in dist/build-info.json, uploaded /build-info.json, and deployed version 91f7f551-2da1-4d12-81c5-c8d0aeec5da2. Cloudflare's deployment API independently reports that version at 100% production traffic. The public endpoint itself was not readable from the audit environment, but the exact-commit workflow and matching Cloudflare version establish the release path. The Git-connected Cloudflare Workers Build remains a preview path, not the production deployment path.
+**Latest main-branch CI and deployment:** commit `dfd6427ddea54d34e18d6b4cde40a3940a979d71` passed Build check #646 and Deploy PAYBRIDGE to Cloudflare #46 on 2026-12-14. The build check completed dependency installation, Deno Edge Function type-checking, `npm test`, and `npm run build`. Deployment #46 embedded `GITHUB_SHA` in `dist/build-info.json`, uploaded `/build-info.json`, and reported Cloudflare version `2ea7e462-0750-4a4a-a5b7-6eb65d98b595`; Cloudflare's deployment API reported that version at 100% traffic. A later Wrangler upload created version #87 (`b6c80083-cfad-49b7-9c57-530f2f7a869a`) and a 100% deployment, but its Cloudflare metadata does not expose a source commit. The public `/build-info.json` endpoint could not be fetched from the verification environment, so exact commit parity for that later version remains unconfirmed. Do not claim otherwise.
 
 Hosted negative cases still requiring independent execution include a valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery, and a ledger-mutation rejection. Automated unit coverage is not a substitute for hosted endpoint evidence.
 

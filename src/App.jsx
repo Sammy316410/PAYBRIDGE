@@ -565,8 +565,8 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
           <div className="business-balance-heading">
             <div>
               <p className="business-balance-kicker">BUSINESS BALANCE · SANDBOX</p>
-              <h2>Available balance</h2>
-              <span>Based on posted, balanced entries in your business ledger.</span>
+              <h2>Available sandbox balance</h2>
+              <span>Includes sandbox wallet funding and verified Paystack test receipts. No real funds are held or moved.</span>
             </div>
             <button type="button" className="business-balance-refresh" onClick={refreshMerchantBalance} disabled={loadingBalances}>
               <Activity size={15}/>{loadingBalances ? "Refreshing…" : "Refresh balance"}
@@ -578,7 +578,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
               return <article className="business-balance-currency" key={currency}>
                 <span className="business-balance-currency-code">{currency}</span>
                 <strong>{money(fromMinorUnits(balance.availableMinor, currency), currency)}</strong>
-                <div className="business-balance-received"><span>Total received</span><b>{money(fromMinorUnits(balance.totalReceivedMinor, currency), currency)}</b></div>
+                <div className="business-balance-received"><span>Customer payments received</span><b>{money(fromMinorUnits(balance.totalReceivedMinor, currency), currency)}</b></div>
               </article>;
             })}
           </div>
