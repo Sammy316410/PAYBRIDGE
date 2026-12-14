@@ -606,7 +606,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
 
         {showLedger && <section className="content-card ledger-card">
           <div className="table-heading">
-            <div><h2>Posted ledger</h2><p>Journal entries linked to your verified Paystack sandbox payments. Read-only view.</p></div>
+            <div><h2>Posted ledger</h2><p>All posted business activity, including verified customer payments and sandbox wallet operations.</p></div>
             <div className="table-tools"><button className="secondary-button" onClick={refreshLedger} disabled={loadingLedger}><Activity size={15}/>{loadingLedger ? "Refreshing…" : "Refresh ledger"}</button></div>
           </div>
           {demoMode && <div className="sandbox-notice"><ShieldCheck size={16}/><span>Sign in to a Business account to view hosted ledger records. Demo data is not connected to the ledger.</span></div>}
