@@ -65,15 +65,11 @@ A subsequent read-only Supabase query observed the following current totals:
 | Posted transactions balanced | 11 of 11 | Sum of debit and credit entries per posted transaction |
 | Ledger entries | 22 | Read-only Supabase query |
 
-The two completed reconciliation runs remain:
-- 2026-12-13 13:22 UTC: 2 items, 2 matched, 0 exceptions.
-- 2026-12-13 13:23 UTC: 2 items, 2 matched, 0 exceptions.
-
-**Important scope limitation:** the two latest paid intents were created after those reconciliation runs. The 4 matched reconciliation items therefore do not establish that all 4 currently paid intents have been reconciled. A fresh authenticated Business reconciliation run is required.
+Those two earlier runs were superseded by the completed Paystack sandbox reconciliation run `e784e623-45ce-4afb-807d-3088cab49d4b` on 2026-12-14 10:35:13 UTC. The latest run contains 4 items, 4 matched and 0 exceptions, covering all 4 currently paid sandbox intents.
 
 The hosted invalid-signature 401 and unpaid-checkout observations remain owner-reported unless independently reproduced. A valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery, and ledger-mutation rejection remain unverified.
 
-Production source-to-deployment parity is verified for PR #22 merge commit 383d42b2c425be60618a87fc0cd2e24ac316f819. GitHub Actions Deploy PAYBRIDGE to Cloudflare run #44 completed successfully, embedded GITHUB_SHA in dist/build-info.json, uploaded /build-info.json, and deployed version 91f7f551-2da1-4d12-81c5-c8d0aeec5da2. Cloudflare's deployment API independently reports this version at 100% production traffic. The public endpoint itself remained inaccessible to the audit environment.
+Latest main commit `dfd6427ddea54d34e18d6b4cde40a3940a979d71` passed Build check #646 and Deploy run #46. The deployment log confirms `GITHUB_SHA` was embedded in `dist/build-info.json`, `/build-info.json` was uploaded, and Cloudflare version `2ea7e462-0750-4a4a-a5b7-6eb65d98b595` was deployed; Cloudflare's deployment API reported it at 100% traffic. A later Wrangler upload created version #87 (`b6c80083-cfad-49b7-9c57-530f2f7a869a`) at 100% traffic, but its metadata does not include a source commit. The public build-info endpoint was inaccessible to the verification environment, so exact source parity for version #87 remains unconfirmed.
 
 All evidence is sandbox-only. No real funds were sent or received.
 
