@@ -20,8 +20,7 @@
 //     (success), reversed (failed), or visibly held (pending / unknown / review).
 //   - A reversal is only ever posted for a debit that is known to exist.
 //
-// The wallet reversal is posted as a sandbox top-up whose counterparty and note say
-// "Reversal of <reference>". The ledger has no dedicated reversal operation yet.
+// Reversals use a dedicated ledger operation linked to the original debit.
 
 export const TRANSFER_STALE_MS = 90_000;
 
@@ -89,6 +88,7 @@ export function createTransferOrchestrator(deps) {
       },
       reversal: {
         idempotencyKey: keys.reversalKey, reference: keys.reversalReference, amountMinor,
+        originalReference: keys.debitReference,
         counterparty: "Reversal of " + body.reference, note: "Reversal of failed sandbox transfer " + body.reference
       }
     };
@@ -104,7 +104,7 @@ export function createTransferOrchestrator(deps) {
   // Compensating credit, only ever posted against a debit confirmed to exist.
   async function reverse(ctx) {
     if ((await ensureDebit(ctx)) === "absent") return "not_debited";
-    await wallet.credit(ctx.reversal);
+    await wallet.reverse(ctx.reversal, ctx.debit.reference);
     return "reversed";
   }
 
