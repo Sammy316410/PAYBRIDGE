@@ -27,12 +27,13 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   const {data:profile,error:profileError}=await ctx.supabaseAdmin.from("merchant_profiles")
     .select("account_type").eq("user_id",userId).maybeSingle();
   if(profileError)return reply({error:"account_lookup_failed"},500);
-  if(!profile||profile.account_type!=="personal")return reply({error:"personal_account_required"},403);
+  if(!profile||!["personal","business"].includes(profile.account_type))return reply({error:"wallet_account_required"},403);
+  const ledgerCode=profile.account_type==="personal"?"personal:"+userId:"merchant:"+userId;
+  const walletAccountCode=profile.account_type==="personal"?"personal_wallet":"merchant_payable";
 
   if(req.method==="GET"){
-    const ledgerCode="personal:"+userId;
     const {data:accounts,error:accountError}=await ctx.supabaseAdmin.from("pb_ledger_accounts")
-      .select("id,currency_code").eq("ledger_code",ledgerCode).eq("account_code","personal_wallet");
+      .select("id,currency_code").eq("ledger_code",ledgerCode).eq("account_code",walletAccountCode);
     if(accountError)return reply({error:"personal_wallet_accounts_load_failed"},500);
     const accountCurrencies=new Map<string,string>();
     const balances=new Map<string,bigint>();
@@ -74,6 +75,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   const currencyCode=String(input.currencyCode||"").trim().toUpperCase();
   const idempotencyKey=String(input.idempotencyKey||""), reference=String(input.reference||"");
   const counterparty=String(input.counterparty||"").trim(), note=String(input.note||"").trim();\n  const recipientAccountNumber=String(input.recipientAccountNumber||"").trim();
+  if(profile.account_type!=="personal"&&operation!=="internal_transfer")return reply({error:"business_wallet_operation_not_allowed"},403);
   if(!["sandbox_topup","sandbox_receive","sandbox_send","sandbox_transfer","sandbox_withdrawal","internal_transfer"].includes(operation))
     return reply({error:"personal_wallet_operation_not_allowed"},400);
   if(!/^\d{1,15}$/.test(amountMinor)||BigInt(amountMinor)<=0n)return reply({error:"personal_wallet_amount_invalid"},400);
