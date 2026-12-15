@@ -16,7 +16,7 @@ A Paystack transfer and a wallet debit are two systems, so they cannot be made a
 - Payment activity and wallet-style views backed by the saved ledger; activity survives refresh. A payment PIN is not enabled.
 - PAYBRIDGE-to-PAYBRIDGE account-number transfers post the sender debit and recipient credit together in the sandbox ledger.
 - Bank-directory browsing and clearly labelled simulated transfer flows. Personal accounts do not execute provider-backed bank transfers. Airtime, data, TV and electricity tiles are not offered because no provider is connected.
-- Gift-card catalogue and demo order flow.
+- Gift cards, airtime, data, TV and electricity are not offered in the Personal dashboard because no fulfilment provider is connected.
 
 ### Business accounts
 - Separate Business sign-up, sign-in and merchant dashboard.
@@ -66,16 +66,16 @@ The official submission branch is main. Documentation PR #21 was merged on 2026-
 A read-only hosted Supabase audit on 2026-12-14 observed:
 - **4 paid sandbox payment intents**, all 4 with a linked ledger transaction.
 - **3 processed charge.success webhook events** with signature_verified = true.
-- **19 posted ledger transactions** containing 38 entries at the time of the December 2026 audit; every transaction had equal debit and credit totals, with no unbalanced or incomplete posted transaction found.
+- **11 posted ledger transactions** containing 22 entries at the 2026-12-14 audit; all 11 had equal debit and credit totals, with no unbalanced or incomplete posted transaction found at that time.
 - **Latest reconciliation run** `e784e623-45ce-4afb-807d-3088cab49d4b`: completed 2026-12-14 10:35:13 UTC, 4 items, 4 matched, 0 exceptions. This run covers all 4 paid sandbox intents.
 
-The project owner reports completing all nine Business UI checks and separately confirming the Personal sandbox wallet flow works. These remain owner-reported UI checks, not independent visual QA.
+The project owner has reported completing Business UI checks and Personal sandbox wallet checks. These remain owner-reported checks, not independent visual QA; automated tests do not replace a complete manual browser walkthrough.
 
 **Latest main-branch CI and deployment:** commit `dfd6427ddea54d34e18d6b4cde40a3940a979d71` passed Build check #646 and Deploy PAYBRIDGE to Cloudflare #46 on 2026-12-14. The build check completed dependency installation, Deno Edge Function type-checking, `npm test`, and `npm run build`. Deployment #46 embedded `GITHUB_SHA` in `dist/build-info.json`, uploaded `/build-info.json`, and reported Cloudflare version `2ea7e462-0750-4a4a-a5b7-6eb65d98b595`; Cloudflare's deployment API reported that version at 100% traffic. A later Wrangler upload created version #87 (`b6c80083-cfad-49b7-9c57-530f2f7a869a`) and a 100% deployment, but its Cloudflare metadata does not expose a source commit. The public `/build-info.json` endpoint could not be fetched from the verification environment, so exact commit parity for that later version remains unconfirmed. Do not claim otherwise.
 
 Hosted negative cases still requiring independent execution include a valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery, and a ledger-mutation rejection. Automated unit coverage is not a substitute for hosted endpoint evidence.
 
-The combined GitHub status previously included a failed legacy Vercel context. Vercel is not the deployment target; do not describe all status contexts as green.
+
 
 These checks demonstrate the sandbox flow only. They do not establish readiness to process real funds.
 
