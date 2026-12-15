@@ -3,7 +3,7 @@ import { ShieldCheck, Fingerprint, Globe2, LockKeyhole, Smartphone, AlertTriangl
 import "./security-center.css";
 import { getMarketProfile } from "./lib/global-profile.js";
 
-export default function SecurityCenter({ open, onClose, profile, demoPinConfigured = false, onSetDemoPin }) {
+export default function SecurityCenter({ open, onClose, profile }) {
   const [country, setCountry] = useState("NG");
   const [accountType, setAccountType] = useState("individual");
   const [kycStatus, setKycStatus] = useState("Not started");
@@ -55,14 +55,8 @@ export default function SecurityCenter({ open, onClose, profile, demoPinConfigur
         <section className="sc-section">
           <div className="sc-section-heading"><div><h3>Account protection</h3><p>Separate account access from payment authorisation.</p></div><ShieldCheck size={20}/></div>
           <div className="sc-control-row"><div className="sc-control-icon"><LockKeyhole size={17}/></div><div><strong>Login protection</strong><small>Password/passkey and session controls</small></div><span className="sc-enabled">Core</span></div>
-          <div className="sc-control-row"><div className="sc-control-icon"><LockKeyhole size={17}/></div><div><strong>Separate payment PIN</strong><small>{demoPinConfigured ? "A session-only demo PIN is set" : "Create a six-digit PIN for checkout testing"}</small></div><span className={demoPinConfigured ? "sc-enabled" : "sc-pending"}>{demoPinConfigured ? "Set" : "Not set"}</span></div>
-          <div className="sc-pin-setup">
-            <label className="sc-label">New six-digit demo PIN<input inputMode="numeric" autoComplete="off" maxLength={6} value={pinEntry} onChange={event => { setPinEntry(event.target.value.replace(/\D/g, "").slice(0,6)); setPinMessage(""); }} placeholder="Enter 6 digits" /></label>
-            <label className="sc-label">Confirm demo PIN<input inputMode="numeric" autoComplete="off" maxLength={6} value={pinConfirm} onChange={event => { setPinConfirm(event.target.value.replace(/\D/g, "").slice(0,6)); setPinMessage(""); }} placeholder="Re-enter 6 digits" /></label>
-            {pinMessage && <p className="sc-pin-message" role="status">{pinMessage}</p>}
-            <button className="sc-pin-save" onClick={() => { if (!/^\d{6}$/.test(pinEntry)) { setPinMessage("Enter exactly six digits."); return; } if (pinEntry !== pinConfirm) { setPinMessage("The PIN entries do not match."); return; } onSetDemoPin?.(pinEntry); setPinEntry(""); setPinConfirm(""); setPinMessage("Demo PIN set for this session. It will reset when you leave or reload."); }}>Save demo PIN</button>
-            {demoPinConfigured && <button className="sc-pin-reset" onClick={() => { onSetDemoPin?.(""); setPinEntry(""); setPinConfirm(""); setPinMessage("Demo PIN cleared."); }}>Clear demo PIN</button>}
-          </div>
+          <div className="sc-control-row"><div className="sc-control-icon"><LockKeyhole size={17}/></div><div><strong>Payment PIN</strong><small>Not enabled. Checkout does not claim PIN protection.</small></div><span className="sc-pending">Unavailable</span></div>
+          <small className="sc-disclaimer">A payment PIN will only be offered after secure server-side enrollment, salted password hashing, verification, rate limiting and lockout are implemented and tested. No browser-only PIN is collected.</small>
           <div className="sc-control-row"><div className="sc-control-icon"><ShieldCheck size={17}/></div><div><strong>Request throttling</strong><small>Server-side rate limits on payment, transfer and wallet functions</small></div><span className="sc-enabled">Active</span></div>
           <div className="sc-control-row"><div className="sc-control-icon"><Smartphone size={17}/></div><div><strong>New-device alerts and fraud monitoring</strong><small>Not built yet</small></div><span className="sc-pending">Not available</span></div>
           <small className="sc-disclaimer">This is a session-only checkout demonstration. The PIN is held in browser memory, is not stored securely or sent to a server, and is not suitable for real payments.</small>
