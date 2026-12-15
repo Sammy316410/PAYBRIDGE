@@ -7,22 +7,22 @@ PAYBRIDGE is a dual-account payment-collection and verification prototype. It he
 ## What is implemented
 
 ### Transfer reliability (Business, Paystack sandbox)
-A Paystack transfer and a wallet debit are two systems, so they cannot be made atomic. PAYBRIDGE does not claim that. The server holds the debit first, then calls Paystack, then settles: success keeps the debit, a definitive failure posts a compensating credit, and pending or unknown outcomes keep the debit held until a status check settles them. Every step uses idempotency keys derived from the request, so retries never double-post. See `supabase/functions/_shared/transfer-orchestration.js` and `tests/transfer-orchestration.test.js`. Reversals reuse the `sandbox_topup` ledger operation with a "Reversal of <reference>" counterparty; there is no dedicated reversal type yet.
+A Paystack transfer and a wallet debit are two systems, so they cannot be made atomic. PAYBRIDGE does not claim that. The server holds the debit first, then calls Paystack, then settles: success keeps the debit, a definitive failure posts a compensating credit, and pending or unknown outcomes keep the debit held until a status check settles them. Every step uses idempotency keys derived from the request, so retries never double-post. Failed provider transfers use a dedicated, idempotent `pb_reverse_sandbox_wallet_debit` database function linked to the original posted debit. See `supabase/functions/_shared/transfer-orchestration.js`, the Supabase migration, and `tests/transfer-orchestration.test.js`.
 
 ### Personal accounts
 - Separate Personal sign-up, sign-in and dashboard.
 - Persistent Personal account profile and generated `PB-PER-` sandbox identifier.
 - Personal sandbox wallet with a database-backed operation record and isolated Personal ledger namespace.
-- Payment activity, wallet-style views and a six-digit demo PIN gate.
-- PAYBRIDGE-to-PAYBRIDGE fixed-recipient simulation.
-- Bank-directory browsing and clearly labelled simulated transfer flows. Personal accounts do not execute provider-backed bank transfers. Activity is read from the saved ledger and survives refresh. Airtime, data, TV, electricity and gift-card tiles were removed because no provider is connected.
+- Payment activity and wallet-style views backed by the saved ledger; activity survives refresh. A payment PIN is not enabled.
+- PAYBRIDGE-to-PAYBRIDGE account-number transfers post the sender debit and recipient credit together in the sandbox ledger.
+- Bank-directory browsing and clearly labelled simulated transfer flows. Personal accounts do not execute provider-backed bank transfers. Airtime, data, TV and electricity tiles are not offered because no provider is connected.
 - Gift-card catalogue and demo order flow.
 
 ### Business accounts
 - Separate Business sign-up, sign-in and merchant dashboard.
 - Persistent payment requests with unique references.
 - Hosted Paystack test checkout and provider-side verification.
-- The provider-backed Paystack sandbox transfer fixture is restricted to the Business-side demo path; it is not a personal bank-transfer service.
+- The provider-backed Paystack sandbox transfer fixture is restricted to the Business-side demo path; failed transfers use a dedicated linked reversal in the sandbox ledger. It is not a personal bank-transfer service.
 - Persistent Business account profile and generated `PB-BIZ-` sandbox identifier.
 - Ledger-backed sandbox Business wallet operations, with available balance derived from posted ledger entries.
 - Payment activity, receipts, webhook handling, reconciliation tools and a read-only ledger journal view. The ledger endpoint is restricted to authenticated Business accounts and only returns transactions linked to that merchant's own payment intents.
