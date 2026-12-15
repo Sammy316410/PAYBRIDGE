@@ -33,8 +33,7 @@ declare
   v_incoming_reference text;
 begin
   if p_sender_user_id is null then raise exception 'internal_transfer_sender_required'; end if;
-  if p_recipient_account_number is null or p_recipient_account_number !~ '^PB-(PER|BIZ)-[0-9]{10} then
-    raise exception 'internal_transfer_recipient_account_invalid';
+  if p_recipient_account_number is null or p_recipient_account_number !~ '^PB-(PER|BIZ)-[0-9]{10}$''internal_transfer_recipient_account_invalid';
   end if;
   if p_amount_minor is null or p_amount_minor <= 0 or p_amount_minor <> trunc(p_amount_minor)
      or p_amount_minor > 100000000000000 then raise exception 'internal_transfer_amount_invalid'; end if;
