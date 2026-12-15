@@ -524,7 +524,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         <footer className="wallet-footer"><span>PAYBRIDGE</span><span>Sandbox environment · No real funds are transferred</span></footer>
       </main>
       {notice && <div className="toast"><CheckCircle2 size={17}/>{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
-      <WalletFlows accessToken={session?.access_token} action={walletAction} receipt={walletReceipt} onClose={()=>setWalletAction(null)} onReceiptClose={()=>setWalletReceipt(null)} onComplete={async (record,receipt)=>{if(!demoMode&&receipt?.kind==="transfer"){const done=await completeTransfer({record,receipt,postDebit:input=>postSandboxWalletOperation(session.access_token,{operation:"sandbox_send",...input})});record=done.record;receipt=done.receipt;await Promise.all([refreshMerchantBalance(),refreshLedger()]);}setWalletActionRecords(prev=>[record,...prev]);setWalletReceipt(receipt);setWalletAction(null);}}/>
+      <WalletFlows accessToken={session?.access_token} action={walletAction} receipt={walletReceipt} onClose={()=>setWalletAction(null)} onReceiptClose={()=>setWalletReceipt(null)} onComplete={async (record,receipt)=>{if(!demoMode&&receipt?.kind==="transfer"&&!receipt?.internalTransfer){const done=await completeTransfer({record,receipt,postDebit:input=>postSandboxWalletOperation(session.access_token,{operation:"sandbox_send",...input})});record=done.record;receipt=done.receipt;await Promise.all([refreshMerchantBalance(),refreshLedger()]);}setWalletActionRecords(prev=>[record,...prev]);setWalletReceipt(receipt);setWalletAction(null);}}/>
       <SecurityCenter profile={profile} open={showSecurityCenter} onClose={() => setShowSecurityCenter(false)} />
     </div>;
   }
