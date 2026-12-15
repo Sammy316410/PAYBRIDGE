@@ -2,8 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   amountToMinorUnits, completeTransfer, describeTransferOutcome,
-  transferNeedsSettlement, describeLedgerActivity
+  transferNeedsSettlement, describeLedgerActivity, normalizePaybridgeAccountNumber, isValidPaybridgeAccountNumber
 } from "../src/lib/transfer-flow.js";
+
+test("accepts canonical Personal and Business PAYBRIDGE account identifiers", () => {
+  assert.equal(normalizePaybridgeAccountNumber("PB-PER-1234567890"), "PB-PER-1234567890");
+  assert.equal(normalizePaybridgeAccountNumber(" pb-biz-0987654321 "), "PB-BIZ-0987654321");
+  assert.equal(isValidPaybridgeAccountNumber("PB-BIZ-0987654321"), true);
+  assert.equal(normalizePaybridgeAccountNumber("1234567890"), "");
+  assert.equal(normalizePaybridgeAccountNumber("PB-PER-123456789"), "");
+  assert.equal(normalizePaybridgeAccountNumber("PB-OTHER-1234567890"), "");
+  assert.equal(isValidPaybridgeAccountNumber("PB-PER-123"), false);
+});
 
 test("converts amounts to exact minor units", () => {
   assert.equal(amountToMinorUnits("100", "NGN"), "10000");

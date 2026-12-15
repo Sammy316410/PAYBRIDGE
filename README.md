@@ -4,6 +4,26 @@
 
 PAYBRIDGE is a dual-account payment-collection and verification prototype. It helps a business create a payment request, collect through a hosted Paystack sandbox checkout, verify the provider's confirmation, and see the result recorded in a balanced double-entry ledger. Personal tools are included as clearly labelled simulations.
 
+## Problem and initial customer
+
+The initial customer is a small or growing merchant that accepts remote payments and needs to know whether a customer has actually paid before releasing an order or service. A screenshot, browser redirect or customer-submitted message is not reliable proof of settlement, while checking provider dashboards and matching records manually can be slow and error-prone.
+
+PAYBRIDGE brings the core merchant workflow into one place: create a payment request, send the customer to a hosted Paystack test checkout, verify the transaction server-side, process signed provider events, record the verified result in a double-entry ledger, and reconcile payment records against provider outcomes. The intended impact is fewer fulfilment decisions based on unverified claims and a clearer audit trail for payment operations.
+
+This is a prototype, not a measured production outcome. No merchant adoption, time savings or fraud reduction is claimed until independently validated with real users.
+
+## Suggested judging walkthrough
+
+**Quick preview without an account**
+1. On the sign-in screen, choose **Back to the demo**.
+2. Show the Business payment-links screen and Operations workspace. The sample records are illustrative only; they are not real provider transactions and do not update a live ledger.
+
+**Authenticated sandbox demonstration**
+3. Sign in to a Business test account, create a payment request, open its hosted Paystack sandbox checkout, and verify the result with the provider.
+4. Open the Business Operations workspace to show verified activity, the double-entry ledger and reconciliation.
+5. Sign in separately to a Personal test account to show its distinct dashboard and PAYBRIDGE account-number transfer. Transfers between `PB-PER-` and `PB-BIZ-` account IDs are sandbox ledger entries only.
+
+
 ## What is implemented
 
 ### Transfer reliability (Business, Paystack sandbox)
@@ -16,7 +36,7 @@ A Paystack transfer and a wallet debit are two systems, so they cannot be made a
 - Payment activity and wallet-style views backed by the saved ledger; activity survives refresh. A payment PIN is not enabled.
 - PAYBRIDGE-to-PAYBRIDGE account-number transfers post the sender debit and recipient credit together in the sandbox ledger.
 - Bank-directory browsing and clearly labelled simulated transfer flows. Personal accounts do not execute provider-backed bank transfers. Airtime, data, TV and electricity tiles are not offered because no provider is connected.
-- Gift-card catalogue and demo order flow.
+- Gift cards, airtime, data, TV and electricity are not offered in the Personal dashboard because no fulfilment provider is connected.
 
 ### Business accounts
 - Separate Business sign-up, sign-in and merchant dashboard.
@@ -66,16 +86,17 @@ The official submission branch is main. Documentation PR #21 was merged on 2026-
 A read-only hosted Supabase audit on 2026-12-14 observed:
 - **4 paid sandbox payment intents**, all 4 with a linked ledger transaction.
 - **3 processed charge.success webhook events** with signature_verified = true.
-- **19 posted ledger transactions** containing 38 entries at the time of the December 2026 audit; every transaction had equal debit and credit totals, with no unbalanced or incomplete posted transaction found.
+- **11 posted ledger transactions** containing 22 entries at the 2026-12-14 audit; all 11 had equal debit and credit totals, with no unbalanced or incomplete posted transaction found at that time.
 - **Latest reconciliation run** `e784e623-45ce-4afb-807d-3088cab49d4b`: completed 2026-12-14 10:35:13 UTC, 4 items, 4 matched, 0 exceptions. This run covers all 4 paid sandbox intents.
 
-The project owner reports completing all nine Business UI checks and separately confirming the Personal sandbox wallet flow works. These remain owner-reported UI checks, not independent visual QA.
+The project owner has reported completing Business UI checks and Personal sandbox wallet checks. These remain owner-reported checks, not independent visual QA; automated tests do not replace a complete manual browser walkthrough.
 
-**Latest main-branch CI and deployment:** commit `dfd6427ddea54d34e18d6b4cde40a3940a979d71` passed Build check #646 and Deploy PAYBRIDGE to Cloudflare #46 on 2026-12-14. The build check completed dependency installation, Deno Edge Function type-checking, `npm test`, and `npm run build`. Deployment #46 embedded `GITHUB_SHA` in `dist/build-info.json`, uploaded `/build-info.json`, and reported Cloudflare version `2ea7e462-0750-4a4a-a5b7-6eb65d98b595`; Cloudflare's deployment API reported that version at 100% traffic. A later Wrangler upload created version #87 (`b6c80083-cfad-49b7-9c57-530f2f7a869a`) and a 100% deployment, but its Cloudflare metadata does not expose a source commit. The public `/build-info.json` endpoint could not be fetched from the verification environment, so exact commit parity for that later version remains unconfirmed. Do not claim otherwise.
+**Latest main-branch CI and deployment (2026-12-15):** commit `9d41f2f88ed5f7938061c8cae6663346d16d2ccb` passed the Build check (`npm ci`, Deno Edge Function type-checking, `npm test`, and `npm run build`) and the Cloudflare production deployment workflow. The database regression job failed before migration application because the disposable Supabase Docker database could not bind host port `54322`; pgTAP assertions were skipped. This is a test-environment startup failure, not evidence that the SQL assertions passed or failed. The remediation branch adds a clean-start retry and new transfer-specific database coverage.
+
 
 Hosted negative cases still requiring independent execution include a valid signed duplicate webhook replay, hosted amount/currency mismatch, provider timeout/recovery, and a ledger-mutation rejection. Automated unit coverage is not a substitute for hosted endpoint evidence.
 
-The combined GitHub status previously included a failed legacy Vercel context. Vercel is not the deployment target; do not describe all status contexts as green.
+
 
 These checks demonstrate the sandbox flow only. They do not establish readiness to process real funds.
 

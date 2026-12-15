@@ -85,7 +85,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     return reply({error:"personal_wallet_reference_invalid"},400);
   if(counterparty.length>100||note.length>160)return reply({error:"personal_wallet_text_too_long"},400);
   if(operation!=="sandbox_topup"&&operation!=="internal_transfer"&&!counterparty)return reply({error:"personal_wallet_counterparty_required"},400);
-  if(operation==="internal_transfer"&&!/^[0-9]{8,20}$/.test(recipientAccountNumber))return reply({error:"internal_transfer_recipient_account_invalid"},400);
+  if(operation==="internal_transfer"&&!/^PB-(PER|BIZ)-[0-9]{10}$/.test(recipientAccountNumber))return reply({error:"internal_transfer_recipient_account_invalid"},400);
   // Self-credit operations are sandbox conveniences; cap a single credit so the demo ledger stays plausible.
   if((operation==="sandbox_topup"||operation==="sandbox_receive")&&BigInt(amountMinor)>MAX_SELF_CREDIT_MINOR)
     return reply({error:"personal_wallet_credit_limit_exceeded",message:"Sandbox credits are limited to 1,000,000 per entry."},400);

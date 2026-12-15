@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getPersonalWallet, listPaystackBanks, postPersonalWalletOperation } from "./lib/payments-api.js";
 import { currencyFractionDigits } from "./lib/currency.js";
-import { amountToMinorUnits, completeTransfer, describeLedgerActivity } from "./lib/transfer-flow.js";
+import { amountToMinorUnits, completeTransfer, describeLedgerActivity, normalizePaybridgeAccountNumber } from "./lib/transfer-flow.js";
 import PersonalWalletPanel from "./PersonalWalletPanel.jsx";
 import WalletFlows from "./WalletFlows.jsx";
 import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directory.js";
@@ -115,8 +115,8 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
   async function completeDemoAction(e) {
     e.preventDefault();
     if (action !== "paybridge" || sending) return;
-    const recipient = form.recipient.trim();
-    if (!/^[0-9]{8,20}$/.test(recipient)) { setNotice("Enter the recipient’s PAYBRIDGE account number."); return; }
+    const recipient = normalizePaybridgeAccountNumber(form.recipient);
+    if (!recipient) { setNotice("Enter a valid PAYBRIDGE account ID (PB-PER-########## or PB-BIZ-##########)."); return; }
     let amountMinor;
     try { amountMinor = amountToMinorUnits(form.amount, currency); }
     catch (error) { setNotice(error.message.replace(" No balance was changed.", "")); return; }
@@ -154,7 +154,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
         <p className="pb-modal-intro">Debits your sandbox wallet and records the entry. Both sandbox ledgers update atomically. No real money moves.</p>
         <form onSubmit={completeDemoAction} className="pb-action-form">
           {action === "paybridge" && <>
-            <label>Recipient PAYBRIDGE account number<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="10-digit PAYBRIDGE account number" required/></label>
+            <label>Recipient PAYBRIDGE account number<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value.toUpperCase().replace(/\s/g,"")})} maxLength={17} placeholder="PB-PER-1234567890" required/></label>
             <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="e.g. 2500" required/></label>
             <label>Note (optional)<input value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="What's it for?"/></label>
           </>}
