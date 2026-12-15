@@ -2,7 +2,7 @@
 -- Runs only against the disposable local Supabase database.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(20);
 
 insert into auth.users (
   id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -83,6 +83,38 @@ select throws_ok(
     '1234567890',1000,'NGN','pb_internal_bad_account_01','PBINTERNALBAD0001',null
   )$test$,'P0001','internal_transfer_recipient_account_invalid','numeric-only legacy account IDs are rejected'
 );
+create temporary table pb_internal_business_topup as
+select public.pb_post_sandbox_wallet_operation(
+  '74000000-0000-4000-8000-000000000002','sandbox_topup',30000,'NGN',
+  'pb_internal_business_topup_001','PBINTBIZTOPUP0001',null,'Business transfer test'
+) as result;
+select is((select result->>'status' from pb_internal_business_topup),'posted','business sender receives sandbox test balance');
+
+create temporary table pb_internal_reverse_transfer as
+select public.pb_transfer_sandbox_between_accounts(
+  '74000000-0000-4000-8000-000000000002',
+  (select account_number from pb_internal_test_accounts where account_type='personal'),
+  5000,'NGN','pb_internal_business_to_personal_001','PBINTERNALBIZTRANSFER0001','Reverse direction test'
+) as result;
+select is((select result->>'status' from pb_internal_reverse_transfer),'posted','business-to-personal transfer is accepted');
+select is((select result->>'recipientAccountNumber' from pb_internal_reverse_transfer),(select account_number from pb_internal_test_accounts where account_type='personal'),'business transfer resolves the canonical Personal account ID');
+select is(
+  (select coalesce(sum(case when e.direction='credit' then e.amount_minor else -e.amount_minor end),0)
+   from public.pb_ledger_entries e join public.pb_ledger_transactions t on t.id=e.transaction_id
+   join public.pb_ledger_accounts a on a.id=e.account_id
+   where a.ledger_code='merchant:74000000-0000-4000-8000-000000000002'
+     and a.account_code='merchant_payable' and a.currency_code='NGN' and t.status='posted'),
+  25000::numeric,'business sender balance is debited exactly once'
+);
+select is(
+  (select coalesce(sum(case when e.direction='credit' then e.amount_minor else -e.amount_minor end),0)
+   from public.pb_ledger_entries e join public.pb_ledger_transactions t on t.id=e.transaction_id
+   join public.pb_ledger_accounts a on a.id=e.account_id
+   where a.ledger_code='personal:74000000-0000-4000-8000-000000000001'
+     and a.account_code='personal_wallet' and a.currency_code='NGN' and t.status='posted'),
+  43000::numeric,'Personal recipient balance receives the Business transfer'
+);
+
 select throws_ok(
   $test$select public.pb_transfer_sandbox_between_accounts(
     '74000000-0000-4000-8000-000000000001',
