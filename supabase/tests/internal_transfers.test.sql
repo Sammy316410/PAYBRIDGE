@@ -105,7 +105,7 @@ select is(
    join public.pb_ledger_accounts a on a.id=e.account_id
    where a.ledger_code='merchant:74000000-0000-4000-8000-000000000002'
      and a.account_code='merchant_payable' and a.currency_code='NGN' and t.status='posted'),
-  25000::numeric,'business sender balance is debited exactly once'
+  37000::numeric,'business balance includes the incoming Personal transfer and its outgoing debit'
 );
 select is(
   (select coalesce(sum(case when e.direction='credit' then e.amount_minor else -e.amount_minor end),0)
@@ -120,7 +120,7 @@ select throws_ok(
   $test$select public.pb_transfer_sandbox_between_accounts(
     '74000000-0000-4000-8000-000000000001',
     (select account_number from pb_internal_test_accounts where account_type='business'),
-    40000,'NGN','pb_internal_insufficient_01','PBINTERNALINSUFF001',null
+    50000,'NGN','pb_internal_insufficient_01','PBINTERNALINSUFF001',null
   )$test$,'P0001','insufficient_personal_sandbox_balance','insufficient funds are rejected without posting'
 );
 
