@@ -38,7 +38,7 @@ verify_jwt = false
 
 [functions.merchant-ledger]
 # The @supabase/server wrapper validates the signed-in user and enforces Business ownership.
-verify_jwt = false
+verify_jwt = true
 
 [functions.merchant-reconciliation]
 # The @supabase/server wrapper validates the merchant JWT and enforces Business ownership.
@@ -50,12 +50,12 @@ verify_jwt = false
 
 [functions.merchant-balance]
 # The @supabase/server wrapper validates the signed-in user and enforces Business ownership.
-verify_jwt = false
+verify_jwt = true
 
 [functions.sandbox-wallet-operation]
 # The @supabase/server wrapper validates the signed-in user and enforces Business ownership.
-verify_jwt = false
+verify_jwt = true
 
 [functions.personal-wallet]
 # The @supabase/server wrapper validates the signed-in user; this endpoint supports Personal wallet actions and sandbox transfers between Personal/Business account IDs.
-verify_jwt = false
+verify_jwt = true
