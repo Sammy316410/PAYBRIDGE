@@ -30,8 +30,19 @@ jobs:
         with:
           version: 3.0.0
 
+      - name: Clean up any pre-existing local Supabase stack
+        run: supabase stop --no-backup || true
+
       - name: Start isolated local Supabase
-        run: supabase start --exclude mailpit
+        run: |
+          for attempt in 1 2 3; do
+            if supabase start --exclude mailpit; then
+              exit 0
+            fi
+            supabase stop --no-backup || true
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 5)); fi
+          done
+          exit 1
         env:
           SUPABASE_TELEMETRY_DISABLED: "1"
 
