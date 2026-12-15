@@ -57,5 +57,5 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.personal-wallet]
-# The @supabase/server wrapper validates the signed-in user and enforces Personal ownership.
+# The @supabase/server wrapper validates the signed-in user; this endpoint supports Personal wallet actions and sandbox transfers between Personal/Business account IDs.
 verify_jwt = false
