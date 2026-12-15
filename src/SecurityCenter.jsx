@@ -10,8 +10,6 @@ export default function SecurityCenter({ open, onClose, profile, demoPinConfigur
   const [pinEntry, setPinEntry] = useState("");
   const [pinConfirm, setPinConfirm] = useState("");
   const [pinMessage, setPinMessage] = useState("");
-  const [deviceAlerts, setDeviceAlerts] = useState(true);
-  const [fraudMonitoring, setFraudMonitoring] = useState(true);
   if (!open) return null;
   const policy = getMarketProfile(country);
   const verificationMethod = accountType === "business" ? "Business verification (KYB)" : policy.verificationMethod;
@@ -50,11 +48,8 @@ export default function SecurityCenter({ open, onClose, profile, demoPinConfigur
             <ol>{verificationSteps.map(step => <li key={step}>{step}</li>)}</ol>
             <p>{policy.complianceNote}</p>
           </div>
-          <div className="sc-kyc-footer">
-            <span className={kycStatus === "Demo passed" ? "sc-pass" : "sc-pending"}>{kycStatus === "Demo passed" ? <CheckCircle2 size={15}/> : <AlertTriangle size={15}/>} {kycStatus}</span>
-            <button onClick={() => setKycStatus("Demo passed")}>Run demo verification</button>
-          </div>
-          <small className="sc-disclaimer">Simulation only. No BVN, NIN, SSN, Ghana Card number, document or biometric data is collected or checked.</small>
+          <div className="sc-kyc-footer"><span className="sc-pending"><AlertTriangle size={15}/> Verification not connected</span></div>
+          <small className="sc-disclaimer">Reference information only: PAYBRIDGE does not run identity verification yet. No BVN, NIN, SSN, Ghana Card number, document or biometric data is collected or checked.</small>
         </section>
 
         <section className="sc-section">
@@ -68,8 +63,8 @@ export default function SecurityCenter({ open, onClose, profile, demoPinConfigur
             <button className="sc-pin-save" onClick={() => { if (!/^\d{6}$/.test(pinEntry)) { setPinMessage("Enter exactly six digits."); return; } if (pinEntry !== pinConfirm) { setPinMessage("The PIN entries do not match."); return; } onSetDemoPin?.(pinEntry); setPinEntry(""); setPinConfirm(""); setPinMessage("Demo PIN set for this session. It will reset when you leave or reload."); }}>Save demo PIN</button>
             {demoPinConfigured && <button className="sc-pin-reset" onClick={() => { onSetDemoPin?.(""); setPinEntry(""); setPinConfirm(""); setPinMessage("Demo PIN cleared."); }}>Clear demo PIN</button>}
           </div>
-          <div className="sc-control-row"><div className="sc-control-icon"><Smartphone size={17}/></div><div><strong>New-device alerts</strong><small>Notify users about unfamiliar sign-ins</small></div><button className={deviceAlerts ? "sc-toggle on" : "sc-toggle"} onClick={() => setDeviceAlerts(value => !value)}>{deviceAlerts ? "On" : "Off"}</button></div>
-          <div className="sc-control-row"><div className="sc-control-icon"><ShieldCheck size={17}/></div><div><strong>Fraud monitoring</strong><small>Risk checks, velocity limits and review flags</small></div><button className={fraudMonitoring ? "sc-toggle on" : "sc-toggle"} onClick={() => setFraudMonitoring(value => !value)}>{fraudMonitoring ? "On" : "Off"}</button></div>
+          <div className="sc-control-row"><div className="sc-control-icon"><ShieldCheck size={17}/></div><div><strong>Request throttling</strong><small>Server-side rate limits on payment, transfer and wallet functions</small></div><span className="sc-enabled">Active</span></div>
+          <div className="sc-control-row"><div className="sc-control-icon"><Smartphone size={17}/></div><div><strong>New-device alerts and fraud monitoring</strong><small>Not built yet</small></div><span className="sc-pending">Not available</span></div>
           <small className="sc-disclaimer">This is a session-only checkout demonstration. The PIN is held in browser memory, is not stored securely or sent to a server, and is not suitable for real payments.</small>
         </section>
       </section>
