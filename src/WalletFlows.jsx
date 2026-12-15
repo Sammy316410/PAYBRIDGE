@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, Gift, Search, ShieldC
 import "./wallet-flows.css";
 import { BANKS, BANK_COUNTRIES, BANK_COUNTRY_BY_CODE } from "./data/bank-directory.js";
 import { listPaystackBanks, resolvePaystackSandboxRecipient, createPaystackSandboxTransfer, verifyPaystackSandboxTransfer, postPersonalWalletOperation } from "./lib/payments-api.js";
-import { amountToMinorUnits } from "./lib/transfer-flow.js";
+import { amountToMinorUnits, normalizePaybridgeAccountNumber } from "./lib/transfer-flow.js";
 
 const giftCards = [
   {name:"YouTube",category:"Entertainment",tone:"neutral",mark:"DIGITAL GIFT"},
@@ -81,8 +81,10 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
   async function lookupRecipient() {
     setError("");
     if(route==="paybridge") {
-      if(!/^[0-9]{8,20}$/.test(transfer.account)) { setError("Enter a valid 8–20 digit PAYBRIDGE account number."); setResolved(null); return; }
-      setResolved({name:"PAYBRIDGE account ending "+transfer.account.slice(-4),account:transfer.account,country:"PAYBRIDGE",verified:false,internalTransfer:true});
+      const accountNumber = normalizePaybridgeAccountNumber(transfer.account);
+      if(!accountNumber) { setError("Enter a valid PAYBRIDGE account ID (PB-PER-########## or PB-BIZ-##########)."); setResolved(null); return; }
+      setTransfer(current=>({...current,account:accountNumber}));
+      setResolved({name:"PAYBRIDGE account ending "+accountNumber.slice(-4),account:accountNumber,country:"PAYBRIDGE",verified:false,internalTransfer:true});
       setTransferRequestKey("pbx-"+crypto.randomUUID());
       setError("");
       return;
@@ -140,14 +142,14 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
         try {
           const amountMinor=amountToMinorUnits(transfer.amount,transfer.currency);
           const transaction=await postPersonalWalletOperation(accessToken,{
-            operation:"internal_transfer",recipientAccountNumber:transfer.account,amountMinor,
+            operation:"internal_transfer",recipientAccountNumber:normalizePaybridgeAccountNumber(transfer.account),amountMinor,
             currencyCode:transfer.currency,idempotencyKey:transferRequestKey,
             reference:"PBI-"+crypto.randomUUID().replaceAll("-","").slice(0,32),note:transfer.note||""
           });
           if(transaction?.status!=="posted") throw new Error("The sandbox transfer was not confirmed. No receipt was created.");
           const id="PB-"+Date.now().toString(36).toUpperCase();
-          const record={id,reference:transaction.reference||transferRequestKey,customer:resolved.name,email:"",amount,currencyCode:transfer.currency,asset:transfer.currency,amountMinor:Number(amountMinor),network:"PAYBRIDGE account transfer · sandbox",status:"success",created:"Just now",tx:transaction.reference||transferRequestKey,note:transfer.note||"PAYBRIDGE internal transfer",actionType:"transfer",destination:transfer.account,lastCheck:"Recipient credit and sender debit posted to the sandbox ledger"};
-          await onComplete(record,{...record,kind:"transfer",route,country,internalTransfer:true,walletDebited:true,recipientAccountNumber:transfer.account});
+          const record={id,reference:transaction.reference||transferRequestKey,customer:resolved.name,email:"",amount,currencyCode:transfer.currency,asset:transfer.currency,amountMinor:Number(amountMinor),network:"PAYBRIDGE account transfer · sandbox",status:"success",created:"Just now",tx:transaction.reference||transferRequestKey,note:transfer.note||"PAYBRIDGE internal transfer",actionType:"transfer",destination:normalizePaybridgeAccountNumber(transfer.account),lastCheck:"Recipient credit and sender debit posted to the sandbox ledger"};
+          await onComplete(record,{...record,kind:"transfer",route,country,internalTransfer:true,walletDebited:true,recipientAccountNumber:normalizePaybridgeAccountNumber(transfer.account)});
         } catch(error) { setError(error.message||"PAYBRIDGE sandbox transfer failed."); }
         finally { setTransferSubmitting(false); }
         return;
@@ -237,8 +239,8 @@ export default function WalletFlows({action,onClose,onComplete,receipt,onReceipt
         </div> : step===1 ? <div className="pb-transfer-entry">
           {route==="paybridge" ? <>
             <div className="pb-route-summary"><Globe2 size={18}/><span><b>PAYBRIDGE demo recipient</b><small>Account-number transfer · Sandbox ledger</small></span></div>
-            <label className="pb-field-label">PAYBRIDGE account number<input inputMode="numeric" maxLength={20} value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.replace(/\D/g,"").slice(0,20)});setResolved(null);setTransferRequestKey("pbx-"+crypto.randomUUID());}} placeholder="Enter recipient account number"/></label>
-            <div className="pb-demo-hint">Enter the recipient’s PAYBRIDGE account number. The server validates the account when you submit the transfer.</div>
+            <label className="pb-field-label">PAYBRIDGE account number<input inputMode="text" autoCapitalize="characters" maxLength={17} value={transfer.account} onChange={e=>{setTransfer({...transfer,account:e.target.value.toUpperCase().replace(/\s/g,"").slice(0,17)});setResolved(null);setTransferRequestKey("pbx-"+crypto.randomUUID());}} placeholder="PB-PER-1234567890"/></label>
+            <div className="pb-demo-hint">Enter the full PAYBRIDGE account ID shown in the recipient’s profile. Personal IDs begin PB-PER-; Business IDs begin PB-BIZ-.</div>
             <button className="pb-secondary-action" onClick={lookupRecipient}><Search size={15}/> Continue with account number</button>
           </> : <>
             <div className="pb-route-summary"><Landmark size={18}/><span><b>PAYBRIDGE to local bank</b><small>Domestic transfer simulation only</small></span></div>
