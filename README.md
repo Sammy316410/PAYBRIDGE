@@ -6,13 +6,16 @@ PAYBRIDGE is a dual-account payment-collection and verification prototype. It he
 
 ## What is implemented
 
+### Transfer reliability (Business, Paystack sandbox)
+A Paystack transfer and a wallet debit are two systems, so they cannot be made atomic. PAYBRIDGE does not claim that. The server holds the debit first, then calls Paystack, then settles: success keeps the debit, a definitive failure posts a compensating credit, and pending or unknown outcomes keep the debit held until a status check settles them. Every step uses idempotency keys derived from the request, so retries never double-post. See `supabase/functions/_shared/transfer-orchestration.js` and `tests/transfer-orchestration.test.js`. Reversals reuse the `sandbox_topup` ledger operation with a "Reversal of <reference>" counterparty; there is no dedicated reversal type yet.
+
 ### Personal accounts
 - Separate Personal sign-up, sign-in and dashboard.
 - Persistent Personal account profile and generated `PB-PER-` sandbox identifier.
 - Personal sandbox wallet with a database-backed operation record and isolated Personal ledger namespace.
 - Payment activity, wallet-style views and a six-digit demo PIN gate.
 - PAYBRIDGE-to-PAYBRIDGE fixed-recipient simulation.
-- Bank-directory browsing and clearly labelled simulated transfer flows. Personal accounts do not execute provider-backed bank transfers.
+- Bank-directory browsing and clearly labelled simulated transfer flows. Personal accounts do not execute provider-backed bank transfers. Activity is read from the saved ledger and survives refresh. Airtime, data, TV, electricity and gift-card tiles were removed because no provider is connected.
 - Gift-card catalogue and demo order flow.
 
 ### Business accounts
@@ -63,7 +66,7 @@ The official submission branch is main. Documentation PR #21 was merged on 2026-
 A read-only hosted Supabase audit on 2026-12-14 observed:
 - **4 paid sandbox payment intents**, all 4 with a linked ledger transaction.
 - **3 processed charge.success webhook events** with signature_verified = true.
-- **11 posted ledger transactions** containing 22 entries; all 11 have equal debit and credit totals, with no unbalanced or incomplete posted transaction found.
+- **19 posted ledger transactions** containing 38 entries at the time of the December 2026 audit; every transaction had equal debit and credit totals, with no unbalanced or incomplete posted transaction found.
 - **Latest reconciliation run** `e784e623-45ce-4afb-807d-3088cab49d4b`: completed 2026-12-14 10:35:13 UTC, 4 items, 4 matched, 0 exceptions. This run covers all 4 paid sandbox intents.
 
 The project owner reports completing all nine Business UI checks and separately confirming the Personal sandbox wallet flow works. These remain owner-reported UI checks, not independent visual QA.
