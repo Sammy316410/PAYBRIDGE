@@ -338,6 +338,7 @@ export async function postPersonalWalletOperation(accessToken, input) {
       operation:input.operation, amountMinor:String(input.amountMinor),
       currencyCode:String(input.currencyCode||"NGN").toUpperCase(),
       idempotencyKey:input.idempotencyKey, reference:input.reference,
+      recipientAccountNumber:input.recipientAccountNumber||"",
       counterparty:input.counterparty||"", note:input.note||""
     })
   });
