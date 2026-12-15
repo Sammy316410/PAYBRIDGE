@@ -20,7 +20,7 @@ function makeWorld({ balance = 50000 } = {}) {
   const world = {
     balance,
     clock: 1_000_000,
-    calls: { transfer: 0, verify: 0, debit: 0, credit: 0 },
+    calls: { transfer: 0, verify: 0, debit: 0, reversal: 0 },
     behaviour: {
       resolve: () => ({ ok: true, accountName: "Test Recipient" }),
       recipient: () => ({ ok: true, code: "RCP_test123" }),
@@ -31,7 +31,7 @@ function makeWorld({ balance = 50000 } = {}) {
     records,
     ledger
   };
-  function post(operation, entry) {
+  function post(operation, entry, originalReference = null) {
     if (world.behaviour.walletFault === "throw-before-apply") { world.behaviour.walletFault = null; throw new Error("network down"); }
     if (ledger.has(entry.idempotencyKey)) return { status: "posted", replayed: true };
     const amount = Number(entry.amountMinor);
@@ -41,7 +41,7 @@ function makeWorld({ balance = 50000 } = {}) {
     } else {
       world.balance += amount;
     }
-    ledger.set(entry.idempotencyKey, { operation, amountMinor: entry.amountMinor });
+    ledger.set(entry.idempotencyKey, { operation, amountMinor: entry.amountMinor, reference: entry.reference, originalReference });
     if (world.behaviour.walletFault === "throw-after-apply") { world.behaviour.walletFault = null; throw new Error("response lost"); }
     return { status: "posted", replayed: false };
   }
@@ -66,7 +66,7 @@ function makeWorld({ balance = 50000 } = {}) {
     },
     wallet: {
       async debit(entry) { world.calls.debit += 1; return post("sandbox_send", entry); },
-      async credit(entry) { world.calls.credit += 1; return post("sandbox_topup", entry); }
+      async reverse(entry, originalReference) { world.calls.reversal += 1; return post("sandbox_reversal", entry, originalReference); }
     },
     provider: {
       async resolveAccount() { return world.behaviour.resolve(); },
