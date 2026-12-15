@@ -114,7 +114,7 @@ begin
   if v_balance<p_amount_minor then raise exception 'insufficient_personal_sandbox_balance'; end if;
 
   v_incoming_key := 'incoming-transfer:'||p_sender_user_id::text||':'||p_idempotency_key;
-  v_incoming_reference := 'PBR-'||substr(encode(public.digest((p_sender_user_id::text||'|'||p_idempotency_key),'sha256'),'hex'),1,40);
+  v_incoming_reference := 'PBR-'||substr(encode(extensions.digest((p_sender_user_id::text||'|'||p_idempotency_key),'sha256'),'hex'),1,40);
 
   insert into public.pb_ledger_transactions(ledger_code,external_reference,idempotency_key,currency_code,description,metadata)
   values(v_sender_ledger,p_reference,'internal-transfer:'||p_idempotency_key,v_currency,
