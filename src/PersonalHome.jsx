@@ -17,7 +17,7 @@ import "./personal-home.css";
 // Only flows that are actually wired are listed. Airtime, data, TV, electricity and gift cards have
 // no provider integration, so they are not offered as tiles.
 const SERVICES = [
-  { id:"paybridge", title:"To PAYBRIDGE", detail:"Ledger entry · recipient not credited", icon:ArrowLeftRight, tone:"mint" },
+  { id:"paybridge", title:"To PAYBRIDGE", detail:"Instant internal transfer · sandbox ledger", icon:ArrowLeftRight, tone:"mint" },
   { id:"bank", title:"To other banks", detail:"Paystack sandbox / simulation", icon:Landmark, tone:"blue" }
 ];
 
@@ -116,7 +116,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
     e.preventDefault();
     if (action !== "paybridge" || sending) return;
     const recipient = form.recipient.trim();
-    if (!recipient) { setNotice("Enter a PAYBRIDGE username or email."); return; }
+    if (!/^[0-9]{8,20}$/.test(recipient)) { setNotice("Enter the recipient’s PAYBRIDGE account number."); return; }
     let amountMinor;
     try { amountMinor = amountToMinorUnits(form.amount, currency); }
     catch (error) { setNotice(error.message.replace(" No balance was changed.", "")); return; }
@@ -128,16 +128,16 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
     setSending(true);
     try {
       const result = await postPersonalWalletOperation(accessToken, {
-        operation:"sandbox_send", amountMinor, currencyCode:currency,
+        operation:"internal_transfer", recipientAccountNumber:recipient, amountMinor, currencyCode:currency,
         idempotencyKey:payKeyRef.current.key,
         reference:"PBP-" + payKeyRef.current.key.slice(-16),
-        counterparty:recipient.slice(0, 100), note:form.message.trim().slice(0, 140) || "PAYBRIDGE sandbox send"
+        note:form.message.trim().slice(0, 140) || "PAYBRIDGE sandbox transfer"
       });
       if (result?.status !== "posted") throw new Error("The ledger entry was not confirmed. Nothing was recorded.");
       payKeyRef.current = { signature:"", key:"" };
       setAction(null);
       setWalletRefreshKey(value => value + 1);
-      setNotice("Recorded in your sandbox ledger. The recipient was not credited, because recipient accounts are not connected yet.");
+      setNotice("PAYBRIDGE sandbox transfer posted. The recipient’s account was credited in the same ledger transaction.");
     } catch (error) {
       setNotice(error?.message || "Could not record this transfer. Your balance is unchanged unless it appears in Activity.");
     } finally {
@@ -151,10 +151,10 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
     return <div className="pb-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setAction(null); }}>
       <section className="pb-modal" role="dialog" aria-modal="true" aria-labelledby="pb-modal-title">
         <div className="pb-modal-top"><div><span className="pb-modal-kicker">PAYBRIDGE SANDBOX</span><h2 id="pb-modal-title">{title}</h2></div><button className="pb-close" onClick={() => setAction(null)} aria-label="Close"><X size={20}/></button></div>
-        <p className="pb-modal-intro">Debits your sandbox wallet and records the entry. The recipient is not credited and no money moves.</p>
+        <p className="pb-modal-intro">Debits your sandbox wallet and records the entry. Both sandbox ledgers update atomically. No real money moves.</p>
         <form onSubmit={completeDemoAction} className="pb-action-form">
           {action === "paybridge" && <>
-            <label>Recipient PAYBRIDGE username<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="e.g. alex@example.test" required/></label>
+            <label>Recipient PAYBRIDGE username<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} placeholder="10-digit PAYBRIDGE account number" required/></label>
             <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="e.g. 2500" required/></label>
             <label>Note (optional)<input value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="What's it for?"/></label>
           </>}
