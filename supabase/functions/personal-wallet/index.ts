@@ -1,4 +1,8 @@
 import { withSupabase } from "npm:@supabase/server";
+import { consumeUserRateLimit } from "../_shared/rate-limit.ts";
+
+// 1,000,000.00 in minor units (NGN kobo / USD cents).
+const MAX_SELF_CREDIT_MINOR=100_000_000n;
 
 function corsHeadersFor(req: Request) {
   const configured = Deno.env.get("PAYBRIDGE_ALLOWED_ORIGINS") || "";
@@ -78,6 +82,11 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     return reply({error:"personal_wallet_reference_invalid"},400);
   if(counterparty.length>100||note.length>160)return reply({error:"personal_wallet_text_too_long"},400);
   if(operation!=="sandbox_topup"&&!counterparty)return reply({error:"personal_wallet_counterparty_required"},400);
+  // Self-credit operations are sandbox conveniences; cap a single credit so the demo ledger stays plausible.
+  if((operation==="sandbox_topup"||operation==="sandbox_receive")&&BigInt(amountMinor)>MAX_SELF_CREDIT_MINOR)
+    return reply({error:"personal_wallet_credit_limit_exceeded",message:"Sandbox credits are limited to 1,000,000 per entry."},400);
+  const withinRateLimit=await consumeUserRateLimit(ctx.supabaseAdmin,userId,"personal-wallet",30,60);
+  if(!withinRateLimit)return reply({error:"rate_limit_exceeded",retryAfterSeconds:60},429);
   const {data,error}=await ctx.supabaseAdmin.rpc("pb_post_sandbox_personal_wallet_operation",{
     p_user_id:userId,p_operation:operation,p_amount_minor:amountMinor,p_currency_code:currencyCode,
     p_idempotency_key:idempotencyKey,p_reference:reference,p_counterparty:counterparty||null,p_note:note||null
