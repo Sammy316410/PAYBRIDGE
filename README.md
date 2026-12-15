@@ -14,11 +14,15 @@ This is a prototype, not a measured production outcome. No merchant adoption, ti
 
 ## Suggested judging walkthrough
 
-1. Open the demo from the sign-in screen and choose the Business experience.
-2. Create a payment request and open its hosted Paystack sandbox checkout.
-3. Show that a redirect alone is not treated as proof; provider verification determines the status.
-4. Open the Business Operations workspace to show payment activity, ledger and reconciliation.
-5. Switch to the Personal experience to show the separate account dashboard and sandbox-only account-to-account transfer.
+**Quick preview without an account**
+1. On the sign-in screen, choose **Back to the demo**.
+2. Show the Business payment-links screen and Operations workspace. The sample records are illustrative only; they are not real provider transactions and do not update a live ledger.
+
+**Authenticated sandbox demonstration**
+3. Sign in to a Business test account, create a payment request, open its hosted Paystack sandbox checkout, and verify the result with the provider.
+4. Open the Business Operations workspace to show verified activity, the double-entry ledger and reconciliation.
+5. Sign in separately to a Personal test account to show its distinct dashboard and PAYBRIDGE account-number transfer. Transfers between `PB-PER-` and `PB-BIZ-` account IDs are sandbox ledger entries only.
+
 
 ## What is implemented
 
