@@ -7,9 +7,6 @@ export default function SecurityCenter({ open, onClose, profile }) {
   const [country, setCountry] = useState("NG");
   const [accountType, setAccountType] = useState("individual");
   const [kycStatus, setKycStatus] = useState("Not started");
-  const [pinEntry, setPinEntry] = useState("");
-  const [pinConfirm, setPinConfirm] = useState("");
-  const [pinMessage, setPinMessage] = useState("");
   if (!open) return null;
   const policy = getMarketProfile(country);
   const verificationMethod = accountType === "business" ? "Business verification (KYB)" : policy.verificationMethod;
@@ -59,7 +56,6 @@ export default function SecurityCenter({ open, onClose, profile }) {
           <small className="sc-disclaimer">A payment PIN will only be offered after secure server-side enrollment, salted password hashing, verification, rate limiting and lockout are implemented and tested. No browser-only PIN is collected.</small>
           <div className="sc-control-row"><div className="sc-control-icon"><ShieldCheck size={17}/></div><div><strong>Request throttling</strong><small>Server-side rate limits on payment, transfer and wallet functions</small></div><span className="sc-enabled">Active</span></div>
           <div className="sc-control-row"><div className="sc-control-icon"><Smartphone size={17}/></div><div><strong>New-device alerts and fraud monitoring</strong><small>Not built yet</small></div><span className="sc-pending">Not available</span></div>
-          <small className="sc-disclaimer">This is a session-only checkout demonstration. The PIN is held in browser memory, is not stored securely or sent to a server, and is not suitable for real payments.</small>
         </section>
       </section>
     </div>
