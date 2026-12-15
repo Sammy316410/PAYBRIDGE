@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, Eye, EyeOff, Plus, RefreshCw, ShieldCheck, Wallet, X } from "lucide-react";
 import { getPersonalWallet, postPersonalWalletOperation } from "./lib/payments-api.js";
 import { currencyFractionDigits, fromMinorUnits, formatCurrency } from "./lib/currency.js";
@@ -32,6 +32,7 @@ export default function PersonalWalletPanel({accessToken,currency="NGN",accountN
   const [action,setAction]=useState(""),[amount,setAmount]=useState(""),[counterparty,setCounterparty]=useState("");
   const [source,setSource]=useState(SOURCES[0]),[note,setNote]=useState(""),[busy,setBusy]=useState(false);
   const [error,setError]=useState(""),[success,setSuccess]=useState(""),[showAll,setShowAll]=useState(false);
+  const attemptRef=useRef({signature:"",idempotencyKey:"",reference:""});
   const refresh=useCallback(async quiet=>{
     if(!accessToken)return;
     quiet?setRefreshing(true):setLoading(true);
@@ -51,13 +52,20 @@ export default function PersonalWalletPanel({accessToken,currency="NGN",accountN
     const party=action==="sandbox_topup"?source:counterparty.trim();
     if(!party){setError(action==="sandbox_receive"?"Enter a sender label.":"Enter a recipient or destination label.");return;}
     setBusy(true);
+    // An identical retry reuses the same key and reference, so a failed or repeated submit can never post twice.
+    const signature=[action,amountMinor,currency,party,note.trim()].join("|");
+    if(attemptRef.current.signature!==signature){
+      const id=crypto.randomUUID().replaceAll("-","");
+      attemptRef.current={signature,idempotencyKey:"pbpersonal_"+id,reference:"PBPER"+id.slice(0,18).toUpperCase()};
+    }
     try{
       const result=await postPersonalWalletOperation(accessToken,{
         operation:action,amountMinor,currencyCode:currency,
-        idempotencyKey:"pbpersonal_"+crypto.randomUUID().replaceAll("-",""),
-        reference:"PBPER"+crypto.randomUUID().replaceAll("-","").slice(0,18).toUpperCase(),
+        idempotencyKey:attemptRef.current.idempotencyKey,
+        reference:attemptRef.current.reference,
         counterparty:party,note:note.trim()
       });
+      attemptRef.current={signature:"",idempotencyKey:"",reference:""};
       setSuccess(TITLES[action]+" posted · "+formatCurrency(fromMinorUnits(result.amountMinor,currency),currency,currency==="NGN"?"en-NG":"en-US"));
       await refresh(true);
       setAction("");

@@ -47,3 +47,15 @@ verify_jwt = false
 [functions.reconcile-paystack]
 # Internal service-key authentication is enforced by withSupabase(auth: "secret").
 verify_jwt = false
+
+[functions.merchant-balance]
+# The @supabase/server wrapper validates the signed-in user and enforces Business ownership.
+verify_jwt = false
+
+[functions.sandbox-wallet-operation]
+# The @supabase/server wrapper validates the signed-in user and enforces Business ownership.
+verify_jwt = false
+
+[functions.personal-wallet]
+# The @supabase/server wrapper validates the signed-in user and enforces Personal ownership.
+verify_jwt = false

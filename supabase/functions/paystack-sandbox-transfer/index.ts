@@ -7,6 +7,7 @@ import {
   buildPaystackSandboxRecipientPayload,
   buildPaystackSandboxTransferPayload
 } from "../_shared/paystack-transfers.js";
+import { createTransferOrchestrator } from "../_shared/transfer-orchestration.js";
 
 async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -53,13 +54,14 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
       headers: { ...corsHeaders, "Cache-Control": "no-store" }
     });
   }
-  
+
   if (req.method !== "POST") return reply({ error: "method_not_allowed" }, 405);
   const merchantId = ctx.userClaims?.id ?? ctx.jwtClaims?.sub;
   if (!merchantId) return reply({ error: "unauthorized" }, 401);
   const accountAccess = await requireBusinessAccount(ctx, merchantId);
   if (!accountAccess.ok) return reply({ error: accountAccess.error }, accountAccess.status);
-  const withinRateLimit = await consumeUserRateLimit(ctx.supabaseAdmin, merchantId, "paystack-sandbox-transfer", 5, 60);
+  // Resolve, send and status checks share one budget; recovery needs a few retries.
+  const withinRateLimit = await consumeUserRateLimit(ctx.supabaseAdmin, merchantId, "paystack-sandbox-transfer", 12, 60);
   if (!withinRateLimit) return reply({ error: "rate_limit_exceeded", retryAfterSeconds: 60 }, 429);
 
   // This function intentionally refuses live credentials. It is a sandbox-only test fixture.
@@ -83,11 +85,12 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     return reply({ error: error instanceof Error ? error.message : "sandbox_fixture_required" }, 400);
   }
 
+  const resolveUrl = "/bank/resolve?account_number=" + encodeURIComponent(fixture.accountNumber) +
+    "&bank_code=" + encodeURIComponent(fixture.bankCode);
+
   if (action === "resolve") {
     try {
-      const url = "/bank/resolve?account_number=" + encodeURIComponent(fixture.accountNumber) +
-        "&bank_code=" + encodeURIComponent(fixture.bankCode);
-      const response = await providerRequest(url, secretKey);
+      const response = await providerRequest(resolveUrl, secretKey);
       const data = await readProvider(response);
       if (!response.ok || data?.status !== true || !data?.data?.account_name) {
         return reply({ error: "paystack_recipient_verification_failed", providerMessage: data?.message || null }, 422);
@@ -111,141 +114,123 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
   if (!/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) return reply({ error: "valid_idempotency_key_required" }, 400);
   const scope = "paystack_sandbox_transfer:" + merchantId;
 
-  if (action === "verify") {
-    const { data: existing, error } = await ctx.supabaseAdmin.from("pb_idempotency_records")
-      .select("request_hash,response_status,response_body")
-      .eq("scope", scope).eq("idempotency_key", idempotencyKey).maybeSingle();
-    if (error) return reply({ error: "transfer_lookup_failed" }, 500);
-    if (!existing?.response_body?.reference) return reply({ error: "sandbox_transfer_not_found" }, 404);
-    const reference = String(existing.response_body.reference);
-    try {
-      const response = await providerRequest("/transfer/verify/" + encodeURIComponent(reference), secretKey);
-      const data = await readProvider(response);
-      if (!response.ok || data?.status !== true || !data?.data) {
-        return reply({ error: "paystack_transfer_verification_unavailable", status: existing.response_body.status || "unknown" }, 502);
-      }
-      const providerAmount = Number(data.data.amount || 0);
-      const providerCurrency = String(data.data.currency || "").toUpperCase();
-      const providerReference = String(data.data.reference || "");
-      const expectedAmount = Number(existing.response_body.amount || 0);
-      const exactMatch = providerReference === reference && providerCurrency === "NGN" &&
-        Number.isSafeInteger(providerAmount) && providerAmount === expectedAmount;
-      const verified = {
-        status: exactMatch ? String(data.data.status || "unknown").toLowerCase() : "review",
-        reference,
-        amount: providerAmount,
-        currency: providerCurrency || "NGN",
-        environment: "sandbox",
-        provider: "paystack",
-        ...(exactMatch ? {} : { error: "provider_verification_mismatch" }),
-        message: "Provider status retrieved. No PAYBRIDGE wallet balance was changed."
-      };
-      await ctx.supabaseAdmin.from("pb_idempotency_records")
-        .update({ response_status: 200, response_body: verified })
-        .eq("scope", scope).eq("idempotency_key", idempotencyKey);
-      return reply(verified);
-    } catch {
-      return reply({ error: "paystack_transfer_verification_unavailable" }, 502);
+  // Idempotency records and wallet postings are keyed by the merchant, never by the client.
+  const store = {
+    async get(recordScope: string, key: string) {
+      const { data, error } = await ctx.supabaseAdmin.from("pb_idempotency_records")
+        .select("request_hash,response_status,response_body")
+        .eq("scope", recordScope).eq("idempotency_key", key).maybeSingle();
+      if (error) throw new Error("transfer_lookup_failed");
+      return data;
+    },
+    async insert(recordScope: string, key: string, requestHash: string, status: number, responseBody: unknown) {
+      const { error } = await ctx.supabaseAdmin.from("pb_idempotency_records").insert({
+        scope: recordScope, idempotency_key: key, request_hash: requestHash,
+        response_status: status, response_body: responseBody
+      });
+      if (!error) return "ok";
+      return error.code === "23505" ? "duplicate" : "error";
+    },
+    async update(recordScope: string, key: string, status: number, responseBody: unknown) {
+      const { error } = await ctx.supabaseAdmin.from("pb_idempotency_records")
+        .update({ response_status: status, response_body: responseBody })
+        .eq("scope", recordScope).eq("idempotency_key", key);
+      return !error;
     }
-  }
-
-  let amountMinor: string;
-  try { amountMinor = parseSandboxTransferAmount(body.amount); }
-  catch (error) { return reply({ error: error instanceof Error ? error.message : "invalid_sandbox_amount" }, 400); }
-
-  const requestHash = await sha256(JSON.stringify({
-    amountMinor, countryCode: fixture.countryCode, currencyCode: fixture.currencyCode,
-    bankCode: fixture.bankCode, accountNumber: fixture.accountNumber, environment: "sandbox"
-  }));
-  const { data: existing, error: lookupError } = await ctx.supabaseAdmin.from("pb_idempotency_records")
-    .select("request_hash,response_status,response_body")
-    .eq("scope", scope).eq("idempotency_key", idempotencyKey).maybeSingle();
-  if (lookupError) return reply({ error: "transfer_idempotency_lookup_failed" }, 500);
-  if (existing) {
-    if (existing.request_hash !== requestHash) return reply({ error: "idempotency_key_reused_with_different_request" }, 409);
-    return reply(existing.response_body || { status: "processing", message: "The original request is still being processed." }, existing.response_status || 202);
-  }
-
-  const reference = "PBX-" + crypto.randomUUID().replaceAll("-", "").toUpperCase();
-  const initial = { status: "processing", reference, amount: Number(amountMinor), currency: "NGN", environment: "sandbox" };
-  const { error: insertError } = await ctx.supabaseAdmin.from("pb_idempotency_records").insert({
-    scope, idempotency_key: idempotencyKey, request_hash: requestHash,
-    response_status: 202, response_body: initial
-  });
-  if (insertError) {
-    if (insertError.code === "23505") return reply({ error: "transfer_request_already_started_retry_with_same_key" }, 409);
-    return reply({ error: "transfer_idempotency_record_failed" }, 500);
-  }
-
-  const saveResult = async (result: Record<string, unknown>, status = 200) => {
-    const { error } = await ctx.supabaseAdmin.from("pb_idempotency_records")
-      .update({ response_status: status, response_body: result })
-      .eq("scope", scope).eq("idempotency_key", idempotencyKey);
-    return !error;
   };
 
+  async function postWallet(operation: string, entry: { idempotencyKey: string; reference: string; amountMinor: string; counterparty: string; note: string }) {
+    const { data, error } = await ctx.supabaseAdmin.rpc("pb_post_sandbox_wallet_operation", {
+      p_user_id: merchantId,
+      p_operation: operation,
+      p_amount_minor: entry.amountMinor,
+      p_currency_code: "NGN",
+      p_idempotency_key: entry.idempotencyKey,
+      p_reference: entry.reference,
+      p_counterparty: entry.counterparty,
+      p_note: entry.note
+    });
+    if (error) {
+      const message = String(error.message || "");
+      throw Object.assign(new Error(message), { code: message.includes("insufficient_sandbox_balance") ? "insufficient_balance" : "wallet_error" });
+    }
+    if (data?.status !== "posted") throw Object.assign(new Error("wallet_transaction_not_posted"), { code: "wallet_error" });
+    return data;
+  }
+  async function reverseWallet(entry: any, originalReference: string) {
+    const { data, error } = await ctx.supabaseAdmin.rpc("pb_reverse_sandbox_wallet_debit", {
+      p_user_id: merchantId,
+      p_account_type: "business",
+      p_original_reference: originalReference,
+      p_idempotency_key: entry.idempotencyKey,
+      p_reversal_reference: entry.reference,
+      p_note: entry.note
+    });
+    if (error) throw new Error(String(error.message || "sandbox_reversal_failed"));
+    if (data?.status !== "posted") throw new Error("sandbox_reversal_not_posted");
+    return data;
+  }
+  const wallet = {
+    debit: (entry: any) => postWallet("sandbox_send", entry),
+    reverse: reverseWallet
+  };
+
+  const provider = {
+    async resolveAccount() {
+      const response = await providerRequest(resolveUrl, secretKey);
+      const data = await readProvider(response);
+      return { ok: response.ok && data?.status === true && Boolean(data?.data?.account_name), accountName: String(data?.data?.account_name || "") };
+    },
+    async createRecipient(payload: unknown) {
+      const response = await providerRequest("/transferrecipient", secretKey, { method: "POST", body: JSON.stringify(payload) });
+      const data = await readProvider(response);
+      return { ok: response.ok && data?.status === true && Boolean(data?.data?.recipient_code), code: data?.data?.recipient_code, message: data?.message || null };
+    },
+    async transfer(payload: unknown) {
+      const response = await providerRequest("/transfer", secretKey, { method: "POST", body: JSON.stringify(payload) });
+      const data = await readProvider(response);
+      return {
+        ok: response.ok && data?.status === true && Boolean(data?.data),
+        data: data?.data,
+        message: data?.message || null,
+        // A 5xx may mean the provider created the transfer anyway, so the outcome is unknown.
+        ambiguous: response.status >= 500
+      };
+    },
+    async verifyTransfer(reference: string) {
+      const response = await providerRequest("/transfer/verify/" + encodeURIComponent(reference), secretKey);
+      const data = await readProvider(response);
+      return { ok: response.ok && data?.status === true && Boolean(data?.data), notFound: response.status === 404, data: data?.data };
+    }
+  };
+
+  const orchestrator = createTransferOrchestrator({
+    store, wallet, provider,
+    buildRecipientPayload: buildPaystackSandboxRecipientPayload,
+    buildTransferPayload: buildPaystackSandboxTransferPayload
+  });
+
   try {
-    const resolveResponse = await providerRequest(
-      "/bank/resolve?account_number=" + encodeURIComponent(fixture.accountNumber) +
-      "&bank_code=" + encodeURIComponent(fixture.bankCode), secretKey
-    );
-    const resolved = await readProvider(resolveResponse);
-    if (!resolveResponse.ok || resolved?.status !== true || !resolved?.data?.account_name) {
-      const failure = { status: "failed", reference, error: "paystack_recipient_verification_failed", environment: "sandbox" };
-      await saveResult(failure, 422);
-      return reply(failure, 422);
+    if (action === "verify") {
+      const result = await orchestrator.verify({ scope, idempotencyKey });
+      return reply(result.body, result.status);
     }
 
-    const recipientResponse = await providerRequest("/transferrecipient", secretKey, {
-      method: "POST",
-      body: JSON.stringify(buildPaystackSandboxRecipientPayload(resolved.data.account_name))
-    });
-    const recipient = await readProvider(recipientResponse);
-    if (!recipientResponse.ok || recipient?.status !== true || !recipient?.data?.recipient_code) {
-      const failure = { status: "failed", reference, error: "paystack_recipient_creation_failed", providerMessage: recipient?.message || null, environment: "sandbox" };
-      await saveResult(failure, 502);
-      return reply(failure, 502);
-    }
+    let amountMinor: string;
+    try { amountMinor = parseSandboxTransferAmount(body.amount); }
+    catch (error) { return reply({ error: error instanceof Error ? error.message : "invalid_sandbox_amount" }, 400); }
 
-    const transferPayload = buildPaystackSandboxTransferPayload({
-      amountMinor, recipientCode: recipient.data.recipient_code, reference
+    const requestHash = await sha256(JSON.stringify({
+      amountMinor, countryCode: fixture.countryCode, currencyCode: fixture.currencyCode,
+      bankCode: fixture.bankCode, accountNumber: fixture.accountNumber, environment: "sandbox"
+    }));
+    const result = await orchestrator.send({
+      scope, idempotencyKey, requestHash, amountMinor,
+      newReference: "PBX-" + crypto.randomUUID().replaceAll("-", "").toUpperCase()
     });
-    const transferResponse = await providerRequest("/transfer", secretKey, {
-      method: "POST", body: JSON.stringify(transferPayload)
-    });
-    const transfer = await readProvider(transferResponse);
-    if (!transferResponse.ok || transfer?.status !== true || !transfer?.data) {
-      const failure = { status: "failed", reference, error: "paystack_sandbox_transfer_rejected", providerMessage: transfer?.message || null, environment: "sandbox" };
-      await saveResult(failure, 502);
-      return reply(failure, 502);
-    }
-
-    const providerAmount = Number(transfer.data.amount || 0);
-    const providerCurrency = String(transfer.data.currency || "").toUpperCase();
-    const providerReference = String(transfer.data.reference || "");
-    const exactMatch = providerReference === reference && providerCurrency === "NGN" &&
-      Number.isSafeInteger(providerAmount) && providerAmount === Number(amountMinor);
-    const result = {
-      status: exactMatch ? String(transfer.data.status || "unknown").toLowerCase() : "review",
-      reference,
-      amount: providerAmount,
-      currency: providerCurrency || "NGN",
-      providerTransferCode: transfer.data.transfer_code || null,
-      environment: "sandbox",
-      provider: "paystack",
-      ...(exactMatch ? {} : { error: "provider_response_mismatch" }),
-      message: "Paystack sandbox response received. No PAYBRIDGE wallet balance was changed."
-    };
-    const saved = await saveResult(result, 200);
-    if (!saved) return reply({ ...result, status: "unknown", error: "provider_response_received_but_status_persistence_failed" }, 202);
-    return reply(result);
+    return reply(result.body, result.status);
   } catch {
-    const unknown = {
-      status: "unknown", reference, amount: Number(amountMinor), currency: "NGN",
-      environment: "sandbox", error: "provider_response_unknown_verify_before_retry"
-    };
-    await saveResult(unknown, 202);
-    return reply(unknown, 202);
+    return reply({ error: "transfer_service_error_retry_with_same_key" }, 500);
   }
 });
 
