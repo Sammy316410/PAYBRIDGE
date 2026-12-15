@@ -4,6 +4,22 @@
 
 PAYBRIDGE is a dual-account payment-collection and verification prototype. It helps a business create a payment request, collect through a hosted Paystack sandbox checkout, verify the provider's confirmation, and see the result recorded in a balanced double-entry ledger. Personal tools are included as clearly labelled simulations.
 
+## Problem and initial customer
+
+The initial customer is a small or growing merchant that accepts remote payments and needs to know whether a customer has actually paid before releasing an order or service. A screenshot, browser redirect or customer-submitted message is not reliable proof of settlement, while checking provider dashboards and matching records manually can be slow and error-prone.
+
+PAYBRIDGE brings the core merchant workflow into one place: create a payment request, send the customer to a hosted Paystack test checkout, verify the transaction server-side, process signed provider events, record the verified result in a double-entry ledger, and reconcile payment records against provider outcomes. The intended impact is fewer fulfilment decisions based on unverified claims and a clearer audit trail for payment operations.
+
+This is a prototype, not a measured production outcome. No merchant adoption, time savings or fraud reduction is claimed until independently validated with real users.
+
+## Suggested judging walkthrough
+
+1. Open the demo from the sign-in screen and choose the Business experience.
+2. Create a payment request and open its hosted Paystack sandbox checkout.
+3. Show that a redirect alone is not treated as proof; provider verification determines the status.
+4. Open the Business Operations workspace to show payment activity, ledger and reconciliation.
+5. Switch to the Personal experience to show the separate account dashboard and sandbox-only account-to-account transfer.
+
 ## What is implemented
 
 ### Transfer reliability (Business, Paystack sandbox)
