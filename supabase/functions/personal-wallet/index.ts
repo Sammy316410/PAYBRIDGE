@@ -63,7 +63,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
       transactions:(transactions||[]).map((tx:any)=>({
         id:tx.id,reference:tx.external_reference,description:tx.description,
         currencyCode:String(tx.currency_code||"NGN").trim(),amountMinor:String(tx.metadata?.amountMinor||"0"),
-        operation:tx.metadata?.operation||"wallet_activity",counterparty:tx.metadata?.counterparty||null,
+        operation:tx.metadata?.operation||"wallet_activity",counterparty:tx.metadata?.counterparty||tx.metadata?.recipientAccountNumber||tx.metadata?.counterpartyAccountNumber||null,
         note:tx.metadata?.note||null,postedAt:tx.posted_at||tx.created_at
       }))
     });
