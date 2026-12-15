@@ -157,9 +157,22 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     if (data?.status !== "posted") throw Object.assign(new Error("wallet_transaction_not_posted"), { code: "wallet_error" });
     return data;
   }
+  async function reverseWallet(entry: any, originalReference: string) {
+    const { data, error } = await ctx.supabaseAdmin.rpc("pb_reverse_sandbox_wallet_debit", {
+      p_user_id: merchantId,
+      p_account_type: "business",
+      p_original_reference: originalReference,
+      p_idempotency_key: entry.idempotencyKey,
+      p_reversal_reference: entry.reference,
+      p_note: entry.note
+    });
+    if (error) throw new Error(String(error.message || "sandbox_reversal_failed"));
+    if (data?.status !== "posted") throw new Error("sandbox_reversal_not_posted");
+    return data;
+  }
   const wallet = {
     debit: (entry: any) => postWallet("sandbox_send", entry),
-    credit: (entry: any) => postWallet("sandbox_topup", entry)
+    reverse: reverseWallet
   };
 
   const provider = {
