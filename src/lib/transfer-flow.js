@@ -115,11 +115,14 @@ export function transferNeedsSettlement(receipt = {}) {
 /** Label and counterparty summary for a persisted wallet ledger entry. */
 export function describeLedgerActivity(tx = {}) {
   const operation = String(tx.operation || "wallet_activity");
-  const incoming = operation === "sandbox_receive" || operation === "sandbox_topup";
-  const isReversal = incoming && /^Reversal of /.test(String(tx.counterparty || ""));
+  const incoming = ["sandbox_receive", "sandbox_topup", "sandbox_reversal"].includes(operation);
+  const isReversal = operation === "sandbox_reversal" ||
+    (operation === "sandbox_topup" && /^Reversal of /.test(String(tx.counterparty || "")));
   const labels = {
     sandbox_receive: "Money received",
     sandbox_topup: isReversal ? "Transfer reversal" : "Wallet funding",
+    sandbox_reversal: "Transfer reversal",
+    sandbox_internal_transfer: "Sent to PAYBRIDGE account",
     sandbox_send: "Sandbox send",
     sandbox_transfer: "Simulated bank transfer",
     sandbox_withdrawal: "Withdrawal simulation"

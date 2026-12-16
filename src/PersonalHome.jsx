@@ -155,7 +155,7 @@ export default function PersonalHome({ user, profile, accessToken, onSignOut }) 
         <form onSubmit={completeDemoAction} className="pb-action-form">
           {action === "paybridge" && <>
             <label>Recipient PAYBRIDGE account number<input value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value.toUpperCase().replace(/\s/g,"")})} maxLength={17} placeholder="PB-PER-1234567890" required/></label>
-            <label>Amount ({currency})<input type="number" min="1" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="e.g. 2500" required/></label>
+            <label>Amount ({currency})<input type="number" inputMode="decimal" step="0.01" min="0.01" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="e.g. 2500" required/></label>
             <label>Note (optional)<input value={form.message} onChange={e=>setForm({...form,message:e.target.value})} placeholder="What's it for?"/></label>
           </>}
           <div className="pb-demo-warning"><ShieldCheck size={17}/> Sandbox only. The sender and recipient test ledgers are credited/debited atomically. No real money moves.</div>
