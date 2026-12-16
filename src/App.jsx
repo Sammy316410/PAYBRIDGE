@@ -418,6 +418,19 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
           <div className="table-footer"><span>Showing <b>{filtered.length}</b> of <b>{requests.length}</b> requests</span></div>
         </section>
 
+        <section className="content-card activity-card">
+          <div className="small-card-heading">
+            <div><h3>Provider verification activity</h3><p>Recent Paystack sandbox payment checks</p></div>
+            <span className="activity-label"><span className="live-dot"/>SANDBOX ACTIVITY</span>
+          </div>
+          {recentVerificationActivity.length
+            ? recentVerificationActivity.map(item => <div className="activity-item" key={item.id}>
+                <span className={"activity-icon " + (item.status === "paid" ? "success" : "warning")}>{item.status === "paid" ? <Check size={15}/> : <CircleAlert size={15}/>}</span>
+                <div><b>{item.status === "paid" ? "Paystack test payment verified" : "Payment awaiting review or confirmation"}</b><small>{item.customer} · {item.network}</small></div>
+                <time>{item.reference}</time>
+              </div>)
+            : <div className="empty-state">No provider verification activity yet.</div>}
+        </section>
         <footer className="page-footer"><span>PAYBRIDGE <span>·</span> Payment verification, made clear.</span><span><ShieldCheck size={13}/> Sandbox environment — no real funds are transferred.</span></footer>
       </div>
     </main>
