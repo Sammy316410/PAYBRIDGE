@@ -121,3 +121,29 @@ We have not yet run a merchant pilot or formal interviews. The initial customer 
 
 **What impact has PAYBRIDGE measured?**  
 No real-world fraud reduction, dispute reduction or time saving has been measured. The current evidence is technical sandbox evidence: provider verification, ledger linkage and reconciliation results.
+
+## Stronger judge presentation
+
+### 90-second spoken pitch
+
+"Every day, a merchant can hear 'I've paid' and receive a screenshot. But a screenshot is a claim, not confirmation that the merchant received the exact payment.
+
+PAYBRIDGE is building the merchant-side verification and reconciliation layer between that payment claim and the business record.
+
+In our current prototype, a business creates a payment request. The customer completes a hosted Paystack sandbox checkout. PAYBRIDGE independently verifies the provider transaction, checks the exact reference, currency and amount, processes signed provider events and records the accepted payment in a balanced double-entry ledger. The merchant can then inspect the payment trail and reconciliation result.
+
+That is more than a payment link: it connects provider evidence to an auditable business record.
+
+We are careful about what this demo proves. It is sandbox-only. It does not yet verify ordinary transfers into a merchant's existing bank account, and we have not claimed measured fraud reduction or merchant adoption. Our next proof points are hosted negative-case testing, an authorised incoming-payment integration and a measured merchant pilot.
+
+PAYBRIDGE's principle is simple: don't trust the screenshot. Verify the payment."
+
+### Three things to show, not just tell
+1. Create or open a Business payment request and show its unique reference.
+2. Show the provider-verified sandbox result and the corresponding balanced ledger transaction.
+3. Show reconciliation and explain what an exception means for the merchant's fulfilment decision.
+
+Do not spend the main demo on Personal wallet simulations, crypto payload review, decorative dashboard tiles or unconnected settings.
+
+### Evidence discipline
+Use the companion document `docs/JUDGE-EVIDENCE-AND-IMPACT-MEASUREMENT.md` for the feature evidence matrix, honest judge Q&A, pilot metrics and hosted negative-case release gate. Do not quote historical database counts as current results without taking a fresh read-only snapshot.
