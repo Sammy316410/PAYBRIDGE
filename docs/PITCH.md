@@ -18,6 +18,26 @@ This is the problem hypothesis behind PAYBRIDGE. The workflow described above is
 
 We have not yet conducted formal merchant interviews, measured merchant adoption, or run a live merchant pilot. No customer endorsement or measured business outcome is claimed.
 
+## The one-year vision
+
+**The ambition:** become the merchant-side payment intelligence and reconciliation layer that helps a business know which customer payment arrived, which sale it belongs to, what was actually received, and whether its records balance — across the payment providers the business is authorised to connect.
+
+PAYBRIDGE is not trying to replace banks, wallets or payment processors. The opportunity is to connect their payment evidence to the merchant's day-to-day operations. A merchant should not have to treat a customer screenshot, a voice alert, a bank notification and a sales record as disconnected pieces of information.
+
+### A credible 12-month direction
+
+1. **Prove the foundation:** finish hosted negative-case testing for webhook replay, amount/currency mismatch and timeout recovery; harden authentication and session handling; preserve an auditable ledger and reconciliation trail.
+2. **Connect real incoming-payment evidence:** pursue an authorised integration with a Nigerian bank, wallet or payment-data provider that can report credits to a merchant's existing account. Build this only with provider approval, appropriate safeguards and a clearly scoped pilot.
+3. **Validate with merchants:** run a small, consent-based pilot with merchants who receive frequent digital payments. Measure confirmation time, unmatched payments, reconciliation effort and exception rates against a documented baseline; publish results only when actually measured.
+4. **Expand the merchant operating layer:** based on pilot evidence, add provider-neutral transaction matching, payment-request-to-sale references, exception handling, searchable records and exports that fit merchants' existing workflows.
+5. **Expand carefully:** consider additional providers and markets only after reliability, compliance, security and unit economics are understood.
+
+These are future milestones, not current features, signed partnerships or guaranteed outcomes.
+
+### Why this can matter
+
+The defensible value is not another payment button. It is the trusted record between a payment claim and a merchant's books: verified transaction evidence, a sale-linked reference, a balanced accounting entry and a clear exception trail. If PAYBRIDGE can reliably connect those pieces across authorised providers, it can reduce fragmented checking and manual reconciliation. That benefit is a hypothesis to measure in pilots, not an impact claim we make today.
+
 ## How the current prototype works
 1. A Business account creates a payment request with a unique reference.
 2. The customer completes a hosted Paystack sandbox checkout.
