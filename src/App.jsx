@@ -104,21 +104,10 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
   const [showSecurityCenter, setShowSecurityCenter] = useState(false);
   const [demoPaymentPin, setDemoPaymentPin] = useState("");
   const [activeScreen, setActiveScreen] = useState(() => profile?.account_type === "business" ? "operations" : "home");
-  const [walletAction, setWalletAction] = useState(null);
-  const [walletActionRecords, setWalletActionRecords] = useState(() => demoMode ? [
-    { id:"DEMO-TX-10482", reference:"PB-DEMO-10482", customer:"Amara Okafor", email:"", amount:85000, currencyCode:"NGN", asset:"NGN", network:"PAYBRIDGE demo transfer", status:"paid", created:"Today, 11:24 AM", tx:"DEMO-10482", note:"Sample transfer receipt · No funds moved", actionType:"transfer", route:"paybridge", destination:"Demo PAYBRIDGE account", lastCheck:"Simulation only — no funds moved" },
-    { id:"DEMO-GC-10481", reference:"PB-DEMO-10481", customer:"Daniel Eze", email:"", amount:25000, currencyCode:"NGN", asset:"NGN", network:"PAYBRIDGE demo gift card", status:"paid", created:"Today, 10:08 AM", tx:"GIFT-10481", note:"Sample gift order · Not redeemable", actionType:"gift", destination:"Demo gift card catalogue", lastCheck:"Simulation only — no supplier charged" }
-  ] : []);
-  const [transferForm, setTransferForm] = useState({ recipient:"", account:"", amount:"", currency:"NGN", note:"" });
-  const [giftForm, setGiftForm] = useState({ category:"Shopping", value:"25", currency:"USD", recipient:"", email:"", message:"" });
-  const [walletReceipt, setWalletReceipt] = useState(null);
   const [showReconciliation, setShowReconciliation] = useState(false);
   const [showLedger, setShowLedger] = useState(false);
   const [ledgerEntries, setLedgerEntries] = useState([]);
   const [loadingLedger, setLoadingLedger] = useState(false);
-  const [merchantBalances, setMerchantBalances] = useState([]);
-  const [loadingBalances, setLoadingBalances] = useState(false);
-  const [balanceUpdatedAt, setBalanceUpdatedAt] = useState(null);
   const [reconciliationItems, setReconciliationItems] = useState([]);
   const [loadingReconciliation, setLoadingReconciliation] = useState(false);
   const [runningReconciliation, setRunningReconciliation] = useState(false);
@@ -133,8 +122,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
     setLoadingRequests(true);
     Promise.all([
       listFiatPaymentIntents(session.access_token)
-    ])
-      .then(([fiatIntents]) => { if (active) setRequests(fiatIntents.map(fromFiatRow)); })
+    ]).then(([fiatIntents]) => { if (active) setRequests(fiatIntents.map(fromFiatRow)); })
       .catch((error) => { if (active) setNotice("Could not load payment requests: " + error.message); })
       .finally(() => { if (active) setLoadingRequests(false); });
     return () => { active = false; };
@@ -158,31 +146,6 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
       })
       .catch(error => setNotice("Checkout returned, but provider verification needs retry: " + error.message));
   }, [demoMode, session?.access_token]);
-
-  useEffect(() => {
-    if (demoMode || !session?.access_token || profile?.account_type !== "business") {
-      setMerchantBalances([]);
-      return;
-    }
-    let active = true;
-    const refresh = async () => {
-      try {
-        const balances = await getMerchantBalance(session.access_token);
-        if (active) {
-          setMerchantBalances(balances);
-          setBalanceUpdatedAt(new Date());
-        }
-      } catch {
-        // Keep the last confirmed ledger snapshot visible during transient refresh errors.
-      }
-    };
-    refresh();
-    const timer = window.setInterval(refresh, 10000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [demoMode, session?.access_token, profile?.account_type]);
 
   const filtered = useMemo(() => requests.filter((r) => {
     const tabMatch = activeTab === "All requests" || (activeTab === "Active" && !["expired", "failed", "cancelled"].includes(r.status)) || (activeTab === "Verified" && r.status === "paid") || (activeTab === "Pending" && r.status === "pending") || (activeTab === "Needs review" && r.status === "attention") || (activeTab === "Expired" && r.status === "expired");
@@ -367,23 +330,6 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
     }
   }
 
-  async function refreshMerchantBalance() {
-    if (demoMode || !session?.access_token) {
-      setMerchantBalances([]);
-      return;
-    }
-    setLoadingBalances(true);
-    try {
-      const balances = await getMerchantBalance(session.access_token);
-      setMerchantBalances(balances);
-      setBalanceUpdatedAt(new Date());
-    } catch (error) {
-      setNotice("Available balance could not be refreshed: " + error.message);
-    } finally {
-      setLoadingBalances(false);
-    }
-  }
-
   async function refreshLedger() {
     if (demoMode) {
       setLedgerEntries([]);
@@ -414,47 +360,6 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
   }, {});
   const recentHomeItems = requests.slice(0, 4);
 
-  function completeWalletAction(event) {
-    event.preventDefault();
-    const id = "PB-" + Date.now().toString(36).toUpperCase();
-    const reference = id + "-" + Math.random().toString(36).slice(2,6).toUpperCase();
-    if (walletAction === "transfer") {
-      const amount = Number(transferForm.amount);
-      if (!transferForm.recipient.trim() || !transferForm.account.trim() || !Number.isFinite(amount) || amount <= 0) {
-        setNotice("Enter a recipient, account or wallet reference, and a valid amount.");
-        return;
-      }
-      const record = {
-        id, reference, customer: transferForm.recipient.trim(), email:"", amount,
-        currencyCode:transferForm.currency, asset:transferForm.currency, network:"PAYBRIDGE demo transfer",
-        status:"paid", created:"Just now", tx:"SIM-" + reference.slice(-6),
-        note:transferForm.note || "Sandbox transfer simulation", actionType:"transfer",
-        destination:transferForm.account.trim(), lastCheck:"Simulated successfully — no funds moved"
-      };
-      setWalletActionRecords(prev => [record, ...prev]);
-      setWalletReceipt({ ...record, kind:"transfer", recipientDetail:transferForm.account.trim() });
-      setTransferForm({ recipient:"", account:"", amount:"", currency:"NGN", note:"" });
-    } else if (walletAction === "gift") {
-      const amount = Number(giftForm.value);
-      if (!giftForm.recipient.trim() || !giftForm.email.trim() || !Number.isFinite(amount) || amount <= 0) {
-        setNotice("Enter the recipient's name and a valid email address.");
-        return;
-      }
-      const record = {
-        id, reference, customer:giftForm.recipient.trim(), email:giftForm.email.trim(),
-        amount, currencyCode:giftForm.currency, asset:giftForm.currency, network:"PAYBRIDGE demo gift card",
-        status:"paid", created:"Just now", tx:"GIFT-" + reference.slice(-6),
-        note:giftForm.category + " gift card · " + giftForm.message,
-        actionType:"gift", destination:"Demo gift card catalogue",
-        lastCheck:"Demo purchase completed — not redeemable"
-      };
-      setWalletActionRecords(prev => [record, ...prev]);
-      setWalletReceipt({ ...record, kind:"gift", category:giftForm.category });
-      setGiftForm({ category:"Shopping", value:"25", currency:"USD", recipient:"", email:"", message:"" });
-    }
-    setWalletAction(null);
-  }
-
   if (activeScreen === "home") {
     return <div className="wallet-home">
       <header className="wallet-header">
@@ -473,7 +378,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         <section className="wallet-balance-card wallet-verification-card">
           <div className="wallet-balance-top"><span>PAYMENT VERIFICATION</span><span className="wallet-secure"><ShieldCheck size={14}/> SANDBOX</span></div>
           <div className="wallet-verification-title">Know when a payment is confirmed.</div>
-          <p className="wallet-balance-note">PAYBRIDGE checks the provider payment result before a merchant fulfils an order. Customer payments settle with Paystack, not with PAYBRIDGE. The sandbox wallet balance elsewhere in this workspace is a separate test ledger used for transfer demos.</p>
+          <p className="wallet-balance-note">PAYBRIDGE checks the provider payment result before a merchant fulfils an order. Customer payments settle with Paystack, not with PAYBRIDGE. This workspace does not hold customer funds; Paystack processes sandbox checkout payments.</p>
           <div className="wallet-verified-heading">Verified Paystack test volume</div>
           {Object.keys(verifiedByCurrency).length
             ? <div className="wallet-currency-totals">{Object.entries(verifiedByCurrency).map(([currency, amount]) => <div key={currency}><strong>{money(amount, currency.length === 3 ? currency : "USD")}</strong><small>{currency} · sandbox verified</small></div>)}</div>
@@ -549,7 +454,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
 
         {showLedger && <section className="content-card ledger-card">
           <div className="table-heading">
-            <div><h2>Posted ledger</h2><p>All posted business activity, including verified customer payments and sandbox wallet operations.</p></div>
+            <div><h2>Posted ledger</h2><p>Provider-confirmed payments and their balanced accounting entries.</p></div>
             <div className="table-tools"><button className="secondary-button" onClick={refreshLedger} disabled={loadingLedger}><Activity size={15}/>{loadingLedger ? "Refreshing…" : "Refresh ledger"}</button></div>
           </div>
           {demoMode && <div className="sandbox-notice"><ShieldCheck size={16}/><span>Sign in to a Business account to view hosted ledger records. Demo data is not connected to the ledger.</span></div>}
