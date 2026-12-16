@@ -7,7 +7,6 @@ Sandbox only. Never use live credentials or real funds.
 - Prepare one completed sandbox payment request with a provider-verified result.
 - Open the matching payment activity, Ledger and Reconciliation views in advance.
 - Confirm the journal is balanced and the latest recorded reconciliation result is still accurate.
-- Check the Personal preview on the recording phone; identify all wallet/transfer actions as simulations.
 - Rehearse the screen flow once on the actual phone. Keep the recording to one continuous, legible walkthrough if possible.
 - If any screen or network call behaves differently from the rehearsed result, skip that step and describe only what the evidence supports.
 
@@ -16,8 +15,8 @@ Sandbox only. Never use live credentials or real funds.
 2. **Request (15s):** Show the Business dashboard and a prepared payment request with its unique reference.
 3. **Provider verification (20s):** Show the completed Paystack sandbox payment and its provider-verified status. Explain that the backend checks reference, currency and exact amount before accepting it. Be clear that this does not verify ordinary transfers into a merchant's existing bank account.
 4. **Ledger (15s):** Open the merchant ledger and show the posted journal with equal debit and credit totals.
-5. **Reconciliation (10s):** Show the latest recorded reconciliation result.
-6. **Scope (10s):** Briefly show Personal and clearly say its wallet, transfers and gift cards are simulations.
+5. **Reconciliation (10s):** Run reconciliation and show the matched result.
+6. **Scope (10s):** “This is Paystack test mode. It does not yet check ordinary transfers into your bank account.” Stay on the Business screens.
 7. **Close (10s):** “PAYBRIDGE helps merchants verify the payment, then trace the record. This is a sandbox prototype, and our next step is validating the workflow with merchants.”
 
 ## Optional negative-case evidence
