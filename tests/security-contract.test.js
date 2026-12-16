@@ -41,12 +41,13 @@ test("browser code never ships a Paystack secret key", () => {
   }
 });
 
-test("browser does not post a second debit for provider-backed transfers", () => {
-  for (const file of ["src/App.jsx", "src/PersonalHome.jsx"]) {
-    const source = read(file);
-    assert.match(source, /completeTransfer\(/, file);
-    assert.doesNotMatch(source, /walletDebitStatus:"posted"/, file);
-  }
+test("Business workspace no longer exposes sandbox wallet transfers; Personal keeps its guarded transfer flow", () => {
+  const business = read("src/App.jsx");
+  assert.doesNotMatch(business, /completeTransfer\(|WalletFlows|postSandboxWalletOperation/);
+  assert.doesNotMatch(business, /Gift card simulation|Transfer simulation|Digital asset|USDC|USDT|Polygon|Arbitrum/);
+  const personal = read("src/PersonalHome.jsx");
+  assert.match(personal, /completeTransfer\(/);
+  assert.doesNotMatch(personal, /walletDebitStatus:"posted"/);
 });
 
 test("personal activity is loaded from the saved ledger, not local state", () => {
