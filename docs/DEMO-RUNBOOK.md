@@ -14,7 +14,7 @@ Sandbox only. Never use live credentials or real funds.
 ## One 90-second demo
 1. **Problem (10s):** “A customer says they've paid and sends a screenshot. How does a business know?”
 2. **Request (15s):** Show the Business dashboard and a prepared payment request with its unique reference.
-3. **Provider verification (20s):** Show the completed Paystack sandbox payment and its provider-verified status. Explain that the backend checks reference, currency and exact amount before accepting it.
+3. **Provider verification (20s):** Show the completed Paystack sandbox payment and its provider-verified status. Explain that the backend checks reference, currency and exact amount before accepting it. Be clear that this does not verify ordinary transfers into a merchant's existing bank account.
 4. **Ledger (15s):** Open the merchant ledger and show the posted journal with equal debit and credit totals.
 5. **Reconciliation (10s):** Show the latest recorded reconciliation result.
 6. **Scope (10s):** Briefly show Personal and clearly say its wallet, transfers and gift cards are simulations.

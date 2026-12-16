@@ -1,8 +1,8 @@
 # PAYBRIDGE
 
-**Payments and payment verification, made clear.**
+**Don't trust the screenshot. Verify the payment.**
 
-PAYBRIDGE is a dual-account payment-collection and verification prototype. It helps a business create a payment request, collect through a hosted Paystack sandbox checkout, verify the provider's confirmation, and see the result recorded in a balanced double-entry ledger. Personal tools are included as clearly labelled simulations.
+PAYBRIDGE is a merchant payment-verification and reconciliation prototype. A Business user creates a payment request, the customer completes a hosted Paystack sandbox checkout, the backend verifies the provider's transaction, and the accepted result is recorded in a balanced double-entry ledger. Personal wallet and transfer tools are clearly labelled simulations.
 
 ## Problem and initial customer
 
@@ -10,7 +10,7 @@ The initial customer is a small or growing merchant that accepts remote payments
 
 PAYBRIDGE brings the core merchant workflow into one place: create a payment request, send the customer to a hosted Paystack test checkout, verify the transaction server-side, process signed provider events, record the verified result in a double-entry ledger, and reconcile payment records against provider outcomes. The intended impact is fewer fulfilment decisions based on unverified claims and a clearer audit trail for payment operations.
 
-This is a prototype, not a measured production outcome. No merchant adoption, time savings or fraud reduction is claimed until independently validated with real users.
+This is a prototype, not a measured production outcome. The initial Nigerian merchant workflow hypothesis is informed by the builder's everyday observations; no formal merchant interviews, merchant adoption, time savings or fraud reduction are claimed.
 
 ## Suggested judging walkthrough
 
@@ -76,10 +76,14 @@ This is a **sandbox demonstration**, not a live bank, wallet or payment service.
 - Internal webhook, idempotency, reconciliation and ledger tables have RLS enabled and are granted only to `service_role` and `postgres`; they intentionally have no direct `anon` or `authenticated` table grants. Access is through server-side functions.
 - Paystack credentials remain in Supabase Edge Function secrets. The browser receives only the public Supabase key.
 - The deployed webhook receiver validates signed test-mode events; the processor re-verifies the provider transaction before ledger posting.
-- Leaked-password protection is currently disabled at the Supabase Auth project level. This remains a hardening item.
-- The current Vite prototype uses tab-scoped `sessionStorage` for its short-lived auth session. This is suitable only for a hackathon prototype, not a production financial service. A real production service would require a separate security, privacy, compliance and session-architecture review.
+- Leaked-password protection is currently disabled at the Supabase Auth project level; the latest Supabase security audit still reports this warning.
+- The current Vite prototype uses tab-scoped `sessionStorage` for its short-lived auth session. HSTS and browser response headers are hardened, but this does not replace the outstanding server-managed session redesign. The current auth approach is not production-grade.
+- Ordinary incoming transfers to a merchant's existing bank account are not currently verified by PAYBRIDGE. This requires a separate authorised bank/payment-provider integration.
 
 ## Current verification evidence
+
+Latest main commit before the final documentation refresh: `fb6f01f3f0bc2316813cbdac397299089a91bd6a` (PR #34). It adds HSTS to the existing Cloudflare response security headers and a regression test; its Build check passed. The main-branch Cloudflare deployment workflow is configured to run on pushes to `main`, so merged application and documentation commits are deployed automatically when that workflow succeeds. The submitted GitHub repository URL remains the same; the live Worker URL remains `https://paybridge.samuelobinna31.workers.dev`.
+
 
 The official submission branch is main. Documentation PR #21 was merged on 2026-12-14 as commit 3a3a108d588e66b060d20a7f9ee848a868e59f09; its Build check passed dependency installation, Deno Edge Function type-checking, npm test, and npm run build. This was a documentation-only change and did not require a new application deployment.
 
