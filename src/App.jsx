@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFiatCheckout, createPaymentRequest, getMerchantBalance, listFiatPaymentIntents, listMerchantLedger, listMerchantReconciliation, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
+import { createFiatCheckout, createPaymentRequest, listFiatPaymentIntents, listMerchantLedger, listMerchantReconciliation, runMerchantReconciliation, verifyFiatCheckout, verifySandboxPayment } from "./lib/payments-api.js";
 import { verifyPaymentEvent } from "./verification.js";
 import { formatCurrency, fromMinorUnits } from "./lib/currency.js";
 import SecurityCenter from "./SecurityCenter.jsx";
@@ -396,7 +396,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         <section className="wallet-lower-grid">
           <div className="wallet-panel">
             <div className="wallet-section-heading"><div><h2>Recent activity</h2><span>Your latest payment requests</span></div><button onClick={() => setActiveScreen("operations")}>See all <ChevronRight size={15}/></button></div>
-            {recentHomeItems.length ? <div className="wallet-activity-list">{recentHomeItems.map(item => <button key={item.id} className="wallet-activity-row" onClick={() => { if (item.actionType) setWalletReceipt({ ...item, kind:item.actionType, recipientDetail:item.destination, category:item.note }); else { setActiveScreen("operations"); setShowDetails(item.id); } }}>
+            {recentHomeItems.length ? <div className="wallet-activity-list">{recentHomeItems.map(item => <button key={item.id} className="wallet-activity-row" onClick={() => { setActiveScreen("operations"); setShowDetails(item.id); }}>
               <span className={"wallet-activity-icon " + (item.status === "paid" ? "is-paid" : item.status === "attention" ? "is-attention" : "is-pending")}>{item.status === "paid" ? <CheckCircle2 size={17}/> : item.status === "attention" ? <CircleAlert size={17}/> : <Clock3 size={17}/>}</span>
               <span className="wallet-activity-copy"><b>{item.customer}</b><small>{item.created} · {item.network}</small></span>
               <span className="wallet-activity-amount"><b>{money(item.amount, item.currencyCode || "USD")}</b><small>{item.actionType ? "Demo completed" : (statusLabel[item.status] || item.status)}</small></span>
