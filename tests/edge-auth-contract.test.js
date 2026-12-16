@@ -21,7 +21,7 @@ test("user-facing financial Edge Functions require a verified Supabase user cont
     const source = read("supabase/functions/" + name + "/index.ts");
     assert.match(source, /withSupabase\(\{\s*auth:\s*["']user["']\s*\}/, name + " must use withSupabase auth:user");
     assert.match(source, /ctx\.(?:userClaims\?\.id|jwtClaims\?\.sub)/, name + " must derive identity from verified claims");
-    const expectedVerifyJwt = ["merchant-balance", "sandbox-wallet-operation"].includes(name) ? "true" : "false";
+    const expectedVerifyJwt = ["merchant-balance", "sandbox-wallet-operation", "personal-wallet"].includes(name) ? "true" : "false";
     assert.match(config, new RegExp("\\[functions\\." + name + "\\][\\s\\S]*?verify_jwt\\s*=\\s*" + expectedVerifyJwt), name + " must use the expected gateway JWT setting");
   }
 });
