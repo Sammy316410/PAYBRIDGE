@@ -9,8 +9,6 @@ import {
   Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, X, Zap
 } from "lucide-react";
 
-const seedRequests = [];
-
 const money = (value, currency = "USD") => formatCurrency(value, currency, "en-US");
 const formatDateTime = (value) => { const date = new Date(value); return Number.isNaN(date.getTime()) ? "Date unavailable" : date.toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" }); };
 const statusLabel = { paid:"Verified · sandbox", pending:"Awaiting payment", attention:"Needs review", failed:"Failed", expired:"Expired", cancelled:"Cancelled" };
@@ -49,21 +47,6 @@ function verificationMessage(status, reasons = [], accepted = false) {
   return "Provider status: " + state.replaceAll("_", " ") + ". Do not fulfil until confirmed.";
 }
 
-function fromDbRow(row) {
-  const metadata = row.metadata || {};
-  const rawStatus = row.status;
-  return {
-    id: row.reference, dbId: row.id, reference: row.reference,
-    customer: metadata.customer || row.description || "Customer payment",
-    email: metadata.email || "", amount: Number(row.amount), asset: row.asset,
-    network: row.network,
-    status: rawStatus === "pending" ? "pending" : rawStatus === "failed" ? "failed" : rawStatus === "expired" ? "expired" : rawStatus === "cancelled" ? "cancelled" : "attention",
-    created: formatDateTime(row.created_at), tx: "—", txHash: "",
-    note: row.description || metadata.note || "", destination: row.destination,
-    lastCheck: rawStatus === "pending" ? "" : rawStatus === "paid" ? "Legacy sandbox payload — not independently verified" : Array.isArray(metadata.reviewReasons || metadata.review_reasons || metadata.verificationReasons) && (metadata.reviewReasons || metadata.review_reasons || metadata.verificationReasons).length ? verificationMessage("review", metadata.reviewReasons || metadata.review_reasons || metadata.verificationReasons) : rawStatus === "failed" ? "Payment failed. Do not fulfil." : rawStatus === "expired" ? "Payment request expired." : "Manual review required before fulfilment."
-  };
-}
-
 function fromFiatRow(row) {
   const raw = String(row.status || "pending");
   const status = ["paid", "reconciled"].includes(raw) ? "paid"
@@ -97,7 +80,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
   const [showVerify, setShowVerify] = useState(null);
   const [showDetails, setShowDetails] = useState(null);
   const [notice, setNotice] = useState("");
-  const [form, setForm] = useState({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"fiat", currencyCode:"NGN" });
+  const [form, setForm] = useState({ customer:"", email:"", amount:"", note:"", paymentType:"fiat", currencyCode:"NGN" });
   const [mobileNav, setMobileNav] = useState(false);
   const [showSecurityCenter, setShowSecurityCenter] = useState(false);
   const [demoPaymentPin, setDemoPaymentPin] = useState("");
@@ -182,7 +165,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
             lastCheck: "Awaiting provider payment"
           };
           setRequests(prev => [item, ...prev]);
-          setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"fiat", currencyCode:"NGN" });
+          setForm({ customer:"", email:"", amount:"", note:"", paymentType:"fiat", currencyCode:"NGN" });
           setShowCreate(false);
           setShowDetails(result.reference);
           setNotice("PAYBRIDGE payment link is ready. Share it with your customer; they choose when to continue to Paystack.");
@@ -197,11 +180,10 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
     if (demoMode) {
       const id = "PB-" + Date.now().toString(36).toUpperCase();
       const item = {
-        ...form, id, amount, asset: form.paymentType === "fiat" ? form.currencyCode : form.asset,
-        currencyCode: form.paymentType === "fiat" ? form.currencyCode : undefined,
-        network: form.paymentType === "fiat" ? "Paystack demo" : form.network,
+        ...form, id, amount, asset: form.currencyCode, currencyCode: form.currencyCode,
+        network: "Paystack demo",
         reference:id + "-" + Math.random().toString(36).slice(2,6).toUpperCase(),
-        destination:"sandbox:merchant:" + (form.paymentType === "fiat" ? "paystack" : form.network.toLowerCase()), status:"pending",
+        destination:"sandbox:merchant:paystack", status:"pending",
         created:"Just now", tx:"—", txHash:""
       };
       setRequests(prev => [item, ...prev]);
@@ -210,22 +192,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
       setNotice("Demo payment request created locally.");
       return;
     }
-    try {
-      const reference = "PB-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2,6).toUpperCase();
-      const row = await createPaymentRequest(session.access_token, {
-        merchantId: user.id, reference, idempotencyKey: crypto.randomUUID(), amount,
-        asset: form.asset, network: form.network,
-        destination: "sandbox:merchant:" + form.network.toLowerCase(),
-        description: form.note || null,
-        metadata: { customer: form.customer, email: form.email, note: form.note }
-      });
-      if (row) setRequests(prev => [fromDbRow(row), ...prev]);
-      setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"fiat", currencyCode:"NGN" });
-      setShowCreate(false);
-      setNotice("Payment request saved to the PAYBRIDGE database.");
-    } catch (error) {
-      setNotice("Request creation failed: " + error.message);
-    }
+
   }
 
   async function runVerification() {
@@ -459,9 +426,9 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
 
     {showCreate && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowCreate(false)}}><div className="modal"><div className="modal-header"><div><span className="eyebrow">NEW REQUEST</span><h2>Create payment request</h2><p>Create a provider-backed Paystack sandbox checkout.</p></div><button className="icon-button" onClick={()=>setShowCreate(false)}><X size={19}/></button></div><form onSubmit={createRequest}><label>Customer or business name<input required value={form.customer} onChange={e=>setForm({...form,customer:e.target.value})} placeholder="e.g. Acme Studio"/></label><label>Customer email <span className="optional">REQUIRED</span><input type="email" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="accounts@example.com"/></label><div className="form-row"><label>Amount ({form.currencyCode})<input required type="number" min="0.01" step="0.01" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})} placeholder="250.00"/></label><label>Currency<select value={form.currencyCode} onChange={e=>setForm({...form,currencyCode:e.target.value})}><option>NGN</option><option>USD</option><option>GHS</option><option>KES</option><option>ZAR</option></select></label></div><label>Payment description <span className="optional">OPTIONAL</span><input value={form.note} onChange={e=>setForm({...form,note:e.target.value})} placeholder="What is this payment for?"/></label><div className="sandbox-notice"><ShieldCheck size={16}/><span>Paystack test mode only. Provider checkout must be configured with a test secret; no live funds are processed.</span></div><div className="modal-actions"><button type="button" className="secondary-button" onClick={()=>setShowCreate(false)}>Cancel</button><button type="submit" className="primary-button"><Plus size={16}/>Create request</button></div></form></div></div>}
 
-    {showVerify && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowVerify(null)}}><div className="modal compact-modal"><div className="modal-header"><div><span className="eyebrow">{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "PROVIDER VERIFICATION" : "SANDBOX SIMULATOR"}</span><h2>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "Check provider payment status" : "Review sandbox payload"}</h2><p>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "PAYBRIDGE will query Paystack and compare the exact reference, currency and amount." : "Choose a payload to test matching checks; it cannot prove an on-chain payment."}</p></div><button className="icon-button" onClick={()=>setShowVerify(null)}><X size={19}/></button></div><div className="request-summary"><b>{requests.find(r=>r.id===showVerify)?.customer}</b><span>{money(requests.find(r=>r.id===showVerify)?.amount||0, requests.find(r=>r.id===showVerify)?.currencyCode || "USD")} {requests.find(r=>r.id===showVerify)?.asset} · {requests.find(r=>r.id===showVerify)?.network}</span><small>Reference: {requests.find(r=>r.id===showVerify)?.reference}</small></div><div className="sandbox-notice"><ShieldCheck size={16}/><span>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "Provider API check in sandbox mode. PAYBRIDGE will not trust the browser redirect as proof of payment." : "Simulated event only. This does not query a blockchain or move funds."}</span></div><div className="modal-actions"><button className="secondary-button" onClick={()=>setShowVerify(null)}>Cancel</button><button className="primary-button" onClick={runVerification} disabled={demoMode || !requests.find(r=>r.id===showVerify)?.fiatIntentId}><Zap size={16}/>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "Verify with Paystack" : "Run verification"}</button></div></div></div>}
+    {showVerify && <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowVerify(null)}}><div className="modal compact-modal"><div className="modal-header"><div><span className="eyebrow">{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "PROVIDER VERIFICATION" : "DEMO ONLY"}</span><h2>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "Check provider payment status" : "Provider verification unavailable"}</h2><p>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "PAYBRIDGE will query Paystack and compare the exact reference, currency and amount." : "This local demo request is not connected to Paystack. Sign in to create a provider-backed sandbox checkout."}</p></div><button className="icon-button" onClick={()=>setShowVerify(null)}><X size={19}/></button></div><div className="request-summary"><b>{requests.find(r=>r.id===showVerify)?.customer}</b><span>{money(requests.find(r=>r.id===showVerify)?.amount||0, requests.find(r=>r.id===showVerify)?.currencyCode || "USD")} {requests.find(r=>r.id===showVerify)?.asset} · {requests.find(r=>r.id===showVerify)?.network}</span><small>Reference: {requests.find(r=>r.id===showVerify)?.reference}</small></div><div className="sandbox-notice"><ShieldCheck size={16}/><span>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "Provider API check in sandbox mode. PAYBRIDGE will not trust the browser redirect as proof of payment." : "Simulated event only. This does not query a blockchain or move funds."}</span></div><div className="modal-actions"><button className="secondary-button" onClick={()=>setShowVerify(null)}>Cancel</button><button className="primary-button" onClick={runVerification} disabled={demoMode || !requests.find(r=>r.id===showVerify)?.fiatIntentId}><Zap size={16}/>{requests.find(r=>r.id===showVerify)?.fiatIntentId ? "Verify with Paystack" : "Run verification"}</button></div></div></div>}
 
-    {showDetails && (()=>{const r=requests.find(x=>x.id===showDetails);if(!r)return null;return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowDetails(null)}}><div className="modal details-modal"><div className="modal-header"><div><span className="eyebrow">PAYMENT REQUEST</span><h2>{r.id}</h2><p>Created {r.created.toLowerCase()}</p></div><button className="icon-button" onClick={()=>setShowDetails(null)}><X size={19}/></button></div><div className="detail-amount">{money(r.amount, r.currencyCode || "USD")} <span>{r.currencyCode ? "" : r.asset}</span></div><Badge status={r.status}/><div className="verification-trail"><div className="verification-step is-done"><i/><span><b>Payment request created</b><small>{r.created}</small></span></div><div className={"verification-step " + (r.fiatIntentId ? "is-done" : "is-muted")}><i/><span><b>{r.fiatIntentId ? "Paystack sandbox checkout" : "No Paystack checkout attached"}</b><small>{r.fiatIntentId ? "Provider-backed sandbox checkout" : "This is a digital-asset sandbox request, not a Paystack payment."}</small></span></div><div className={"verification-step " + (r.status === "paid" ? "is-done" : r.status === "attention" ? "is-review" : "is-pending")}><i/><span><b>Provider verification</b><small>{r.lastCheck || "Awaiting provider confirmation."}</small></span></div></div><div className="detail-list"><div><span>Customer</span><b>{r.customer}</b></div><div><span>Email</span><b>{r.email||"Not provided"}</b></div><div><span>Provider</span><b>{r.network}</b></div><div><span>Payment reference</span><b>{r.reference}</b></div>{r.paymentUrl&&<div><span>PAYBRIDGE payment link</span><b className="payment-link-value">{r.paymentUrl}</b></div>}<div><span>Transaction reference</span><b>{r.tx}</b></div><div><span>Description</span><b>{r.note||"—"}</b></div>{r.lastCheck&&<div><span>Last verification</span><b>{r.lastCheck}</b></div>}</div><div className="detail-actions">{r.checkoutUrl&&r.checkoutUrl.startsWith("https://checkout.paystack.com/")&&<a className="primary-button" href={r.checkoutUrl}><ExternalLink size={15}/>Continue to Paystack checkout</a>}{r.paymentUrl&&<><button className="secondary-button" onClick={()=>copyText(r.paymentUrl)}><Copy size={15}/>Copy payment link</button><a className="secondary-button" href={"https://wa.me/?text="+encodeURIComponent("Please complete your payment securely through PAYBRIDGE: "+r.paymentUrl)} target="_blank" rel="noreferrer"><ExternalLink size={15}/>Share link</a></>}<button className="secondary-button" onClick={()=>copyText(r.reference)}><Copy size={15}/>Copy reference</button>{r.status!=="paid"&&!["expired","failed","cancelled"].includes(r.status)&&<button className="primary-button" onClick={()=>{setShowDetails(null);setShowVerify(r.id)}}><ShieldCheck size={16}/>{r.fiatIntentId ? "Verify provider payment" : "Sign in to verify"}</button>}</div></div></div>})()}
+    {showDetails && (()=>{const r=requests.find(x=>x.id===showDetails);if(!r)return null;return <div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setShowDetails(null)}}><div className="modal details-modal"><div className="modal-header"><div><span className="eyebrow">PAYMENT REQUEST</span><h2>{r.id}</h2><p>Created {r.created.toLowerCase()}</p></div><button className="icon-button" onClick={()=>setShowDetails(null)}><X size={19}/></button></div><div className="detail-amount">{money(r.amount, r.currencyCode || "USD")} <span>{r.currencyCode ? "" : r.asset}</span></div><Badge status={r.status}/><div className="verification-trail"><div className="verification-step is-done"><i/><span><b>Payment request created</b><small>{r.created}</small></span></div><div className={"verification-step " + (r.fiatIntentId ? "is-done" : "is-muted")}><i/><span><b>{r.fiatIntentId ? "Paystack sandbox checkout" : "No Paystack checkout attached"}</b><small>{r.fiatIntentId ? "Provider-backed sandbox checkout" : "This is a local demo request only, not a provider-confirmed payment."}</small></span></div><div className={"verification-step " + (r.status === "paid" ? "is-done" : r.status === "attention" ? "is-review" : "is-pending")}><i/><span><b>Provider verification</b><small>{r.lastCheck || "Awaiting provider confirmation."}</small></span></div></div><div className="detail-list"><div><span>Customer</span><b>{r.customer}</b></div><div><span>Email</span><b>{r.email||"Not provided"}</b></div><div><span>Provider</span><b>{r.network}</b></div><div><span>Payment reference</span><b>{r.reference}</b></div>{r.paymentUrl&&<div><span>PAYBRIDGE payment link</span><b className="payment-link-value">{r.paymentUrl}</b></div>}<div><span>Transaction reference</span><b>{r.tx}</b></div><div><span>Description</span><b>{r.note||"—"}</b></div>{r.lastCheck&&<div><span>Last verification</span><b>{r.lastCheck}</b></div>}</div><div className="detail-actions">{r.checkoutUrl&&r.checkoutUrl.startsWith("https://checkout.paystack.com/")&&<a className="primary-button" href={r.checkoutUrl}><ExternalLink size={15}/>Continue to Paystack checkout</a>}{r.paymentUrl&&<><button className="secondary-button" onClick={()=>copyText(r.paymentUrl)}><Copy size={15}/>Copy payment link</button><a className="secondary-button" href={"https://wa.me/?text="+encodeURIComponent("Please complete your payment securely through PAYBRIDGE: "+r.paymentUrl)} target="_blank" rel="noreferrer"><ExternalLink size={15}/>Share link</a></>}<button className="secondary-button" onClick={()=>copyText(r.reference)}><Copy size={15}/>Copy reference</button>{r.status!=="paid"&&!["expired","failed","cancelled"].includes(r.status)&&<button className="primary-button" onClick={()=>{setShowDetails(null);setShowVerify(r.id)}}><ShieldCheck size={16}/>{r.fiatIntentId ? "Verify provider payment" : "Sign in to verify"}</button>}</div></div></div>})()}
   </div>;
 }
 
