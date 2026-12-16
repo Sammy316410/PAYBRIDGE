@@ -187,7 +187,7 @@ function App({ session, user, profile, onSignOut, demoMode = false, onExitDemo }
         created:"Just now", tx:"—", txHash:""
       };
       setRequests(prev => [item, ...prev]);
-      setForm({ customer:"", email:"", amount:"", asset:"USDC", network:"Base", note:"", paymentType:"fiat", currencyCode:"NGN" });
+      setForm({ customer:"", email:"", amount:"", note:"", paymentType:"fiat", currencyCode:"NGN" });
       setShowCreate(false);
       setNotice("Demo payment request created locally.");
       return;
