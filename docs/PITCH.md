@@ -71,7 +71,7 @@ This is a conceptual workflow comparison, not a measured time-saving or claim th
 - Server-side provider verification of reference, currency and exact amount.
 - Signed webhook intake and duplicate-event protection.
 - Atomic double-entry ledger posting for verified sandbox payments.
-- Business ledger and reconciliation views.
+- Business ledger view of verified Paystack payments, and reconciliation of local payment records against Paystack.
 - Automated tests for core verification, signature and transfer-orchestration logic.
 - Cloudflare deployment triggered from the GitHub main branch.
 
@@ -84,17 +84,6 @@ This is a conceptual workflow comparison, not a measured time-saving or claim th
 - No merchant adoption, measured reduction in fraud/disputes, measured time savings or live bank-transfer verification is claimed.
 - Paystack checkout and provider-backed transfers are sandbox/test mode only. Personal balances and transfers are simulated ledger activity, not actual banking or movement of funds.
 - No live payouts, settlement, custody, FX conversion or blockchain-verified crypto payments are available. PAYBRIDGE is not represented as licensed or production-ready.
-
-## One 90-second demo
-1. **Problem (10s):** “A customer says they've paid and shows a receipt. The merchant still needs to know whether the payment actually arrived.”
-2. **Request (15s):** Show the Business dashboard and a prepared payment request with its unique reference.
-3. **Verification (20s):** Show the completed Paystack sandbox checkout and provider-verified status. Explain the reference, currency and exact amount checks.
-4. **Ledger (15s):** Show the posted journal with equal debit and credit totals.
-5. **Reconciliation (10s):** Show the latest recorded result: 4 matched, 0 exceptions.
-6. **Scope (10s):** Briefly show Personal and clearly state that its balances and transfers are simulations.
-7. **Close (10s):** “PAYBRIDGE demonstrates how a business can verify a provider-backed payment and trace it into its records. The next integration is authorised incoming bank-transfer data, followed by real merchant validation.”
-
-Use a prepared completed sandbox request if checkout is unreliable. Do not manufacture a provider response or claim a hosted negative test has passed unless it has been run and recorded.
 
 ## Judge Q&A
 
@@ -126,7 +115,7 @@ No real-world fraud reduction, dispute reduction or time saving has been measure
 
 ### 90-second spoken pitch
 
-"Every day, a merchant can hear 'I've paid' and receive a screenshot. But a screenshot is a claim, not confirmation that the merchant received the exact payment.
+"A customer at your counter says 'I've paid' and turns their phone to show you a receipt. Do you hand over the goods? But a screenshot is a claim, not confirmation that the merchant received the exact payment.
 
 PAYBRIDGE is building the merchant-side verification and reconciliation layer between that payment claim and the business record.
 
