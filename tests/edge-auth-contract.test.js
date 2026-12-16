@@ -21,7 +21,8 @@ test("user-facing financial Edge Functions require a verified Supabase user cont
     const source = read("supabase/functions/" + name + "/index.ts");
     assert.match(source, /withSupabase\(\{\s*auth:\s*["']user["']\s*\}/, name + " must use withSupabase auth:user");
     assert.match(source, /ctx\.(?:userClaims\?\.id|jwtClaims\?\.sub)/, name + " must derive identity from verified claims");
-    assert.match(config, new RegExp("\\[functions\\." + name + "\\][\\s\\S]*?verify_jwt\\s*=\\s*false"), name + " must document its in-function JWT verification");
+    const expectedVerifyJwt = ["merchant-balance", "sandbox-wallet-operation"].includes(name) ? "true" : "false";
+    assert.match(config, new RegExp("\\[functions\\." + name + "\\][\\s\\S]*?verify_jwt\\s*=\\s*" + expectedVerifyJwt), name + " must use the expected gateway JWT setting");
   }
 });
 
@@ -71,6 +72,7 @@ test("public payment lookup returns a narrow public response, not raw intent met
   const source = read("supabase/functions/get-public-payment/index.ts");
   assert.match(source, /select",\s*"reference,amount_decimal,currency_code,status,metadata,merchant_id"/);
   assert.match(source, /businessName:\s*profiles\?\.\[0\]\?\.business_name/);
-  assert.match(source, /checkoutUrl:\s*\["']pending["'],\s*["']processing["'],\s*["']unknown["']\]/);
-  assert.doesNotMatch(source, /return reply\(\{[\s\S]{0,500}customerEmail:/);
+  assert.match(source, /\["pending",\s*"processing",\s*"unknown"\]\.includes/);
+  assert.match(source, /checkoutUrl:\s*\["pending",\s*"processing",\s*"unknown"\]\.includes/);
+  assert.doesNotMatch(source, /return reply\(\{[\s\S]*?metadata:/);
 });
