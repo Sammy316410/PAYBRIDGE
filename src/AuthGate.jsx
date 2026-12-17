@@ -39,12 +39,13 @@ export default function AuthGate() {
   <div className="auth-switch"><button type="button" onClick={()=>{setForgotMode(false);setRecoverySent(false);setRecoveryAccessToken("");setNewPassword("");setError("");setMessage("");}}>Back to sign in</button></div>
   <div className="auth-footnote"><span className="auth-live-dot"/>Sandbox environment · No real funds are moved</div>
  </section></main>;
- return <main className="auth-shell auth-business"><section className="auth-panel">
+ const accountTheme = mode==="signup" ? signupType : "business";
+ return <main className={"auth-shell auth-"+accountTheme}><section className="auth-panel">
  <div className="auth-brand"><span className="auth-brand-mark">↙</span><span>paybridge</span></div>
- <div className="auth-eyebrow">{mode==="signup"?"GET STARTED WITH PAYBRIDGE":"POWER YOUR BUSINESS PAYMENTS"}</div>
+ <div className="auth-eyebrow">{mode==="signup"?(signupType==="business"?"START ACCEPTING PAYMENTS":"YOUR PERSONAL ACCOUNT"):"YOUR PAYBRIDGE ACCOUNT"}</div>
  <h1>{mode==="signup"?(signupType==="business"?"Create your business account":"Create your personal account"):"Welcome back"}</h1>
  <p className="auth-intro">{mode==="signup"?(signupType==="business"?"Create payment links and confirm payments before you hand over the goods.":"A sandbox preview of personal balances and transfers. All money movement is simulated."):"Business and Personal accounts sign in here."}</p>
- <div className="auth-product-summary"><b>Merchant payment verification and reconciliation</b><span>Create a checkout link, verify Paystack sandbox payments server-side, and review ledger and reconciliation records.</span><small>SANDBOX PROTOTYPE · NO REAL FUNDS ARE MOVED</small></div>
+ <div className="auth-product-summary"><b>{mode==="signup"&&signupType==="personal"?"Your money, your personal space.":mode==="signup"?"Merchant payment verification and reconciliation":"One platform. Your account."}</b><span>{mode==="signup"&&signupType==="personal"?"Explore your personal account, balances and activity. All money movement in this preview is simulated.":mode==="signup"?"Create a checkout link, verify Paystack sandbox payments server-side, and review ledger and reconciliation records.":"Sign in with your email. PAYBRIDGE will open your Personal or Business workspace automatically."}</span><small>SANDBOX PROTOTYPE · NO REAL FUNDS ARE MOVED</small></div>
  <form className="auth-form" onSubmit={submit}>
  {mode==="signup"&&awaitingConfirmation?<>
  <label>Email address<input type="email" value={email} readOnly autoComplete="email"/></label>
