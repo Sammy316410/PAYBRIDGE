@@ -306,7 +306,7 @@ function App({ session, user, onSignOut, demoMode = false, onExitDemo, active = 
       <div className="page-wrap">
         <section className="welcome-row" id="ops-overview">
           <div><div className="eyebrow"><Sparkles size={13}/> PAYMENT OPERATIONS</div><h1>Welcome, {displayName}</h1><p>Here's what's happening with your payment activity.</p></div>
-          <button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/>Create payment request</button>
+          <button className="secondary-button" onClick={() => setShowCreate(true)}><Plus size={17}/>Request in another currency</button>
         </section>
 
         <section className="metric-grid">
