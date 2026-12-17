@@ -10,17 +10,19 @@ Sandbox only. Never use live credentials or real funds.
 - Rehearse the screen flow once on the actual phone. Keep the recording to one continuous, legible walkthrough if possible.
 - If any screen or network call behaves differently from the rehearsed result, skip that step and describe only what the evidence supports.
 
-## One 90-second demo
-1. **Problem (10s):** “A customer says they've paid and sends a screenshot. How does a business know?”
-2. **Request (15s):** Show the Business dashboard and a prepared payment request with its unique reference.
-3. **Provider verification (20s):** Show the completed Paystack sandbox payment and its provider-verified status. Explain that the backend checks reference, currency and exact amount before accepting it. Be clear that this does not verify ordinary transfers into a merchant's existing bank account.
-4. **Ledger (15s):** Open the merchant ledger and show the posted journal with equal debit and credit totals.
-5. **Reconciliation (10s):** Run reconciliation and show the matched result.
-6. **Scope (10s):** “This is Paystack test mode. It does not yet check ordinary transfers into your bank account.” Stay on the Business screens.
-7. **Close (10s):** “PAYBRIDGE helps merchants verify the payment, then trace the record. This is a sandbox prototype, and our next step is validating the workflow with merchants.”
+## One 90-second demo (Business screens only)
+1. **Story (15s):** "When I buy from people, I watch how they check payment. I send money, show my screen, and they go hunting for an alert while I wait." This is your own observation. Do not call it merchant research.
+2. **Request (15s):** On Payment links, create a link for the sale.
+3. **Failure first (15s):** Before paying, tap **Verify with Paystack**. PAYBRIDGE says the payment is not confirmed: do not hand over the goods.
+4. **Success (20s):** Pay with the Paystack test checkout, verify again, and show it marked verified.
+5. **Record (15s):** In Operations, show the balanced ledger entry.
+6. **Reconciliation (5s):** Run it and show the matched result.
+7. **Close (5s):** "A screenshot is a claim. PAYBRIDGE checks it. This is a sandbox demo, and it does not yet check ordinary bank transfers."
 
-## Optional negative-case evidence
-If already rehearsed on the device, show the previously observed unpaid sandbox checkout result: unsuccessful verification, dashboard still awaiting, and no new ledger entry. State that this confirms only that observed unpaid case; it does not prove every failure mode. This is optional and should not interrupt the main paid-payment story.
+Rehearse step 3 on the deployed app before relying on it.
+
+## Extra example if asked
+The signed-out demo shows a **simulated** amount mismatch marked "Needs review". Say it is sample data, not a provider result.
 
 ## Fallback
 If the live checkout or network is unreliable, use the prepared completed sandbox request and show its provider verification, ledger and reconciliation evidence. A screen recording or screenshots may be used as backup, but do not edit or manufacture provider results.
