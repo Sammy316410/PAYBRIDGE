@@ -8,7 +8,8 @@ const naira = (value, currency = "NGN") =>
 const sample = [
   { id: "s1", reference: "SAMPLE-1042", customerName: "Amara O.", amount: "18500", currencyCode: "NGN", status: "simulated_paid" },
   { id: "s2", reference: "SAMPLE-1041", customerName: "Tunde B.", amount: "42000", currencyCode: "NGN", status: "pending" },
-  { id: "s3", reference: "SAMPLE-1040", customerName: "Chidi E.", amount: "7500", currencyCode: "NGN", status: "simulated_paid" }
+  { id: "s3", reference: "SAMPLE-1040", customerName: "Chidi E.", amount: "7500", currencyCode: "NGN", status: "simulated_paid" },
+  { id: "s4", reference: "SAMPLE-1039", customerName: "Ngozi A.", amount: "15000", currencyCode: "NGN", status: "underpaid", lastProviderVerification: { reasons: ["amount_mismatch"] } }
 ];
 
 const isPaid = (item) => !item.refundReview && ["paid", "reconciled", "simulated_paid"].includes(item.status);
@@ -28,7 +29,8 @@ function paymentLabel(item, demoMode) {
     const reasons = item.lastProviderVerification?.reasons || [];
     const labels = { amount_mismatch:"Amount mismatch", currency_mismatch:"Currency mismatch", reference_mismatch:"Reference mismatch", provider_status_not_successful:"Provider has not confirmed success", transaction_not_found:"Transaction not found", verification_unavailable:"Provider verification unavailable" };
     const reason = reasons.map(value => labels[value] || String(value).replaceAll("_"," ")).join(" · ");
-    return ["review", reason ? "Needs review · " + reason : "Needs review · Do not fulfil yet"];
+    const prefix = demoMode ? "Simulated example · " : "";
+    return ["review", prefix + (reason ? "Needs review · " + reason + " · Do not fulfil" : "Needs review · Do not fulfil yet")];
   }
   return ["waiting", "Awaiting provider confirmation · Do not fulfil yet"];
 }
@@ -249,7 +251,7 @@ export default function SellerHome({ session, user, profile, onSignOut, demoMode
                   <strong>{naira(item.amount, item.currencyCode)}</strong>
                 </div>
                 <p className={"status " + tone}><span className="status-dot" />{statusText}</p>
-                {!item.refundReview && !isPaid(item) && !isDead(item) && (demoMode
+                {!item.refundReview && !isPaid(item) && !isDead(item) && !(demoMode && isReview(item)) && (demoMode
                   ? <button type="button" className="secondary-action" onClick={() => simulate(item)}>Simulate status change</button>
                   : <button type="button" className="secondary-action" disabled={busy === item.id} onClick={() => check(item)}>{busy === item.id ? "Checking provider…" : "Verify with Paystack"}</button>)}
               </article>
