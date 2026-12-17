@@ -8,6 +8,9 @@ const gate = read("src/AuthGate.jsx");
 test("Business is the default sign-up and Personal stays available", () => {
   assert.match(gate, /\[signupType,setSignupType\]=useState\("business"\)/);
   assert.match(gate, /Create a Personal account/);
+  assert.match(gate, /auth-\"\+accountTheme/);
+  assert.match(gate, /Your money, your personal space\./);
+  assert.match(gate, /Explore your personal account, balances and activity\./);
   assert.match(gate, /<PersonalHome /);
 });
 
